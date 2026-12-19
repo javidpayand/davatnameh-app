@@ -92,6 +92,27 @@
         </form>
         <div id="workspace-notice" class="notice hidden" role="status"></div>
         <div id="invitation-list" class="invitation-list"><p class="empty-state">در حال دریافت دعوت‌نامه‌ها…</p></div>
+        <section id="design-editor" class="design-editor hidden" aria-labelledby="editor-heading">
+          <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div><button id="close-editor" class="btn secondary" type="button">بستن</button></div>
+          <form id="design-form" class="design-form">
+            <label>عنوان کارت<input name="card_title" maxlength="120" required></label>
+            <label>نام میزبان<input name="host" maxlength="120" placeholder="مثلاً خانواده پایند"></label>
+            <label>متن دعوت<textarea name="description" maxlength="1200" rows="4" placeholder="با شادی و افتخار از شما دعوت می‌کنیم…"></textarea></label>
+            <div class="form-grid">
+              <label>تاریخ مراسم<input name="date" maxlength="80" placeholder="مثلاً پنجشنبه ۲۰ دی"></label>
+              <label>ساعت مراسم<input name="time" maxlength="50" placeholder="مثلاً ساعت ۱۹"></label>
+            </div>
+            <label>عنوان مکان<input name="location" maxlength="160" placeholder="نام تالار یا محل برگزاری"></label>
+            <label>نشانی<input name="address" maxlength="300" placeholder="نشانی محل مراسم"></label>
+            <fieldset class="theme-picker"><legend>سبک ظاهری کارت</legend>
+              <label><input type="radio" name="theme" value="classic" checked><span class="theme-swatch classic-swatch">کلاسیک</span></label>
+              <label><input type="radio" name="theme" value="rose"><span class="theme-swatch rose-swatch">رزگلد</span></label>
+              <label><input type="radio" name="theme" value="midnight"><span class="theme-swatch midnight-swatch">شبانه</span></label>
+            </fieldset>
+            <div class="editor-actions"><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="preview-design" class="btn secondary" type="button">پیش‌نمایش کارت</button></div>
+          </form>
+          <p id="editor-notice" class="notice hidden" role="status"></p>
+        </section>
       </section>
     </section>
   </main>
