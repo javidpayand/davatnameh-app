@@ -12,6 +12,7 @@ const ui = {
 let supabase = null;
 let currentUser = null;
 let templates = [];
+let publicSlug = null;
 
 function message(text, error=false, target=ui.notice) {
   target.textContent = text;
@@ -72,22 +73,55 @@ async function loadWorkspace() {
     supabase.from("invitation_templates").select("id,title").eq("is_active",true).order("created_at",{ascending:false})
   ]);
   if (rowsError) { message("دریافت دعوت‌نامه‌ها ناموفق بود: "+rowsError.message,true,$("workspace-notice")); list.replaceChildren(); return; }
-  templates=templateRows||[];
-  select.replaceChildren(); addOption(select,"","بدون قالب (شروع ساده)");
+  templates=templateRows||[]; select.replaceChildren(); addOption(select,"","بدون قالب (شروع ساده)");
   if (templateError) message("قالب‌ها فعلاً بارگذاری نشدند؛ می‌توانید بدون قالب شروع کنید.",true,$("workspace-notice"));
   else templates.forEach(t=>addOption(select,t.id,t.title));
-  if (!rows?.length) {
-    const empty=document.createElement("p"); empty.className="empty-state"; empty.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید."; list.replaceChildren(empty); return;
-  }
+  if (!rows?.length) { const empty=document.createElement("p"); empty.className="empty-state"; empty.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید."; list.replaceChildren(empty); return; }
+  const {data:links}=await supabase.from("invitation_links").select("id,invitation_id,slug,is_active").in("invitation_id",rows.map(r=>r.id)).order("created_at",{ascending:false});
+  const latestLink=new Map(); (links||[]).forEach(l=>{if(l.is_active&&!latestLink.has(l.invitation_id))latestLink.set(l.invitation_id,l);});
   list.replaceChildren();
   rows.forEach(row=>{
     const card=document.createElement("article"); card.className="invitation-item";
-    const info=document.createElement("div");
-    const title=document.createElement("strong"); title.textContent=row.title;
-    const meta=document.createElement("small"); meta.textContent=`${row.status==="draft"?"پیش‌نویس":row.status==="published"?"منتشرشده":"بایگانی‌شده"} · ${new Date(row.created_at).toLocaleDateString("fa-IR")}`;
-    info.append(title,meta); card.append(info); list.append(card);
+    const info=document.createElement("div"), title=document.createElement("strong"), meta=document.createElement("small");
+    title.textContent=row.title; meta.textContent=`${row.status==="draft"?"پیش‌نویس":row.status==="published"?"منتشرشده":"بایگانی‌شده"} · ${new Date(row.created_at).toLocaleDateString("fa-IR")}`;
+    info.append(title,meta); card.append(info);
+    const actions=document.createElement("div"); actions.className="invitation-actions";
+    const link=latestLink.get(row.id), action=document.createElement("button");
+    action.type="button"; action.className="btn "+(link?"secondary":"primary"); action.textContent=link?"کپی لینک دعوت":"انتشار دعوت‌نامه";
+    action.addEventListener("click",()=>handlePublish(row.id,link?.slug||"",action)); actions.append(action);
+    if(link){const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده";view.addEventListener("click",()=>openPublicInvitation(link.slug));actions.append(view);}
+    card.append(actions);list.append(card);
   });
 }
+function makeSlug(){const bytes=new Uint8Array(18);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
+async function handlePublish(invitationId,existingSlug,button){
+  if(!currentUser||!supabase)return;button.disabled=true;const old=button.textContent;button.textContent="در حال انتشار…";
+  try{
+    let slug=existingSlug;
+    if(!slug){slug=makeSlug();const {error}=await supabase.from("invitation_links").insert({invitation_id:invitationId,slug,is_active:true});if(error)throw error;}
+    const {error:updateError}=await supabase.from("invitations").update({status:"published",published_at:new Date().toISOString()}).eq("id",invitationId).eq("owner_id",currentUser.id);
+    if(updateError){if(!existingSlug)await supabase.from("invitation_links").delete().eq("invitation_id",invitationId).eq("slug",slug);throw updateError;}
+    const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("invite",slug);
+    try{await navigator.clipboard.writeText(url.toString());}catch{}
+    message("دعوت‌نامه منتشر شد. لینک اختصاصی: "+url.toString(),false,$("workspace-notice"));await loadWorkspace();
+  }catch(error){message("انتشار دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"));button.disabled=false;button.textContent=old;}
+}
+function showPublicPage(){ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");$("public-invitation").classList.remove("hidden");}
+async function openPublicInvitation(slug){
+  publicSlug=slug;showPublicPage();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری دعوت‌نامه…",false,$("public-notice"));
+  try{
+    const response=await fetch(`${SUPABASE_URL}/functions/v1/public-invitation?slug=${encodeURIComponent(slug)}`);
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"دعوت‌نامه پیدا نشد.");
+    $("public-title").textContent=data.invitation?.title||"دعوت‌نامه";const details=$("public-details");details.replaceChildren();
+    const design=data.design&&typeof data.design==="object"?data.design:{};
+    for(const [key,label] of [["description","توضیحات"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"],["host","میزبان"]]){
+      const value=design[key]??design.details?.[key];if(typeof value==="string"&&value.trim()){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(value));details.append(p);}
+    }
+    if(!details.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم به‌زودی از سوی میزبان تکمیل می‌شود.";details.append(p);}
+    message("",false,$("public-notice"));$("rsvp-form").classList.remove("hidden");
+  }catch(error){message(error.message,true,$("public-notice"));$("public-title").textContent="دعوت‌نامه در دسترس نیست";}
+}
+
 async function start() {
   supabase=getClient();
   if (!supabase) { ui.connection.textContent="کلید عمومی تنظیم نشده"; showMode("login"); message("کلید عمومی پروژه Supabase در دسترس نیست.",true); return; }
@@ -150,4 +184,13 @@ $("logout").addEventListener("click",async()=>{const {error}=await supabase.auth
 window.addEventListener("online",()=>ui.connection.textContent="آنلاین");
 window.addEventListener("offline",()=>ui.connection.textContent="آفلاین — امکانات حساب نیازمند اینترنت است");
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
-start();
+$("public-back").addEventListener("click",()=>{location.href=location.pathname;});
+$("rsvp-form").addEventListener("submit",async e=>{
+  e.preventDefault();if(!publicSlug)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form);
+  button.disabled=true;button.textContent="در حال ثبت…";
+  try{
+    const response=await fetch(`${SUPABASE_URL}/functions/v1/submit-invitation-rsvp`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:publicSlug,name:f.get("name"),phone:f.get("phone"),response:f.get("response"),guests_count:Number(f.get("guests_count")),note:f.get("note")})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"ثبت پاسخ ناموفق بود.");message(data.message||"پاسخ شما ثبت شد.",false,$("public-notice"));form.reset();
+  }catch(error){message(error.message,true,$("public-notice"));}finally{button.disabled=false;button.textContent="ثبت پاسخ";}
+});
+const initialSlug=new URLSearchParams(location.search).get("invite");if(initialSlug)openPublicInvitation(initialSlug);else start();
