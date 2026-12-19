@@ -129,6 +129,36 @@
                 </label>
                 <label>رنگ تأکیدی<input name="accent_color" type="color" value="#a27a3c"></label>
                 <label>رنگ پس‌زمینه<input name="background_color" type="color" value="#fffdf5"></label>
+                <label>تصویر پس‌زمینه (نشانی HTTPS)
+                  <input name="background_image" type="url" maxlength="1000" placeholder="https://example.com/image.jpg">
+                </label>
+                <label>چیدمان کارت
+                  <select name="card_layout">
+                    <option value="classic">کلاسیک</option>
+                    <option value="compact">فشرده</option>
+                    <option value="poster">پوستری</option>
+                  </select>
+                </label>
+                <label>اندازه عنوان <output id="title-size-value">30</output> پیکسل
+                  <input name="title_size" type="range" min="20" max="48" step="1" value="30">
+                </label>
+                <label>اندازه متن <output id="body-size-value">15</output> پیکسل
+                  <input name="body_size" type="range" min="12" max="24" step="1" value="15">
+                </label>
+                <label>ضخامت عنوان
+                  <select name="title_weight">
+                    <option value="400">معمولی</option>
+                    <option value="600">نیمه‌ضخیم</option>
+                    <option value="700" selected>ضخیم</option>
+                  </select>
+                </label>
+                <label>قاب کارت
+                  <select name="frame_style">
+                    <option value="none">بدون قاب تزئینی</option>
+                    <option value="gold">قاب طلایی</option>
+                    <option value="double">قاب دوخطی</option>
+                  </select>
+                </label>
               </div>
             </fieldset>
             <div class="editor-actions"><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="preview-design" class="btn secondary" type="button">پیش‌نمایش کارت</button></div>
