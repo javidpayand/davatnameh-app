@@ -165,8 +165,20 @@ async function openDesignEditor(invitation) {
   const defaults=palette[theme];
   form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:defaults.accent;
   form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:defaults.background;
+  form.elements.background_image.value=typeof editingDesign.background_image==="string"?editingDesign.background_image:"";
+  form.elements.card_layout=["classic","compact","poster"].includes(editingDesign.card_layout)?editingDesign.card_layout:"classic";
+  form.elements.title_size=editingDesign.title_size||30;
+  form.elements.body_size=editingDesign.body_size||15;
+  form.elements.title_weight=String(editingDesign.title_weight||700);
+  form.elements.frame_style=["none","gold","double"].includes(editingDesign.frame_style)?editingDesign.frame_style:"gold";
+  updateSizeLabels();
   $("editor-notice").classList.add("hidden");panel.classList.remove("hidden");
   panel.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function updateSizeLabels(){
+  const form=$("design-form");
+  $("title-size-value").textContent=form.elements.title_size.value;
+  $("body-size-value").textContent=form.elements.body_size.value;
 }
 function collectDesignForm(){
   const form=$("design-form"),data={...editingDesign};
@@ -176,6 +188,13 @@ function collectDesignForm(){
   data.text_align=["center","right","left"].includes(form.elements.text_align.value)?form.elements.text_align.value:"center";
   data.accent_color=/^#[0-9a-f]{6}$/i.test(form.elements.accent_color.value)?form.elements.accent_color.value:"#a27a3c";
   data.background_color=/^#[0-9a-f]{6}$/i.test(form.elements.background_color.value)?form.elements.background_color.value:"#fffdf5";
+  const imageUrl=String(form.elements.background_image.value||"").trim();
+  try{const parsed=new URL(imageUrl);data.background_image=parsed.protocol==="https:"?parsed.href:"";}catch{data.background_image="";}
+  data.card_layout=["classic","compact","poster"].includes(form.elements.card_layout.value)?form.elements.card_layout.value:"classic";
+  data.title_size=Math.min(48,Math.max(20,Number(form.elements.title_size.value)||30));
+  data.body_size=Math.min(24,Math.max(12,Number(form.elements.body_size.value)||15));
+  data.title_weight=["400","600","700"].includes(form.elements.title_weight.value)?Number(form.elements.title_weight.value):700;
+  data.frame_style=["none","gold","double"].includes(form.elements.frame_style.value)?form.elements.frame_style.value:"gold";
   data.version=Number(editingDesign.version)||1;
   return data;
 }
@@ -186,9 +205,13 @@ function applyDesignStyles(card,design){
   card.style.fontFamily=fonts[design.font_family]||fonts.vazirmatn;
   card.style.textAlign=["center","right","left"].includes(design.text_align)?design.text_align:"center";
   if(accent)card.style.setProperty("--card-accent",accent);
-  if(background&&design.theme!=="midnight")card.style.background=background;
+  if(background)card.style.background=background;
+  card.style.backgroundImage=design.background_image&&/^https:\/\//i.test(design.background_image)?`linear-gradient(#ffffffc9,#ffffffc9),url("${design.background_image.replace(/["\\\\]/g,"")}")`:"";
+  card.dataset.layout=["classic","compact","poster"].includes(design.card_layout)?design.card_layout:"classic";
+  card.dataset.frame=["none","gold","double"].includes(design.frame_style)?design.frame_style:"gold";
   const heading=card.querySelector("h1");
-  if(heading&&accent)heading.style.color=accent;
+  if(heading){heading.style.fontSize=`${Math.min(48,Math.max(20,Number(design.title_size)||30))}px`;heading.style.fontWeight=String(design.title_weight||700);if(accent)heading.style.color=accent;}
+  card.querySelectorAll(".public-details p,.public-description").forEach(el=>el.style.fontSize=`${Math.min(24,Math.max(12,Number(design.body_size)||15))}px`);
 }
 function renderDesignPreview(){
   const form=$("design-form"),design=collectDesignForm(),card=$("public-card");
@@ -206,6 +229,13 @@ function renderDesignPreview(){
 }
 $("close-editor").addEventListener("click",()=>$("design-editor").classList.add("hidden"));
 $("preview-design").addEventListener("click",renderDesignPreview);
+$("design-form").addEventListener("input",e=>{
+  if(e.target.name==="title_size"||e.target.name==="body_size")updateSizeLabels();
+  if(!$( "public-invitation").classList.contains("hidden"))renderDesignPreview();
+});
+$("design-form").addEventListener("change",()=>{
+  if(!$("public-invitation").classList.contains("hidden"))renderDesignPreview();
+});
 $("design-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!editingInvitationId||!currentUser)return;
   const form=e.currentTarget,button=form.querySelector('button[type="submit"]');
