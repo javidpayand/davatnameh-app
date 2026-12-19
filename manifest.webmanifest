@@ -1,0 +1,20 @@
+{
+  "name": "دعوت‌نامه",
+  "short_name": "دعوت‌نامه",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8f4",
+  "theme_color": "#123b32",
+  "description": "سامانه طراحی و مدیریت کارت دعوت",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
