@@ -110,6 +110,27 @@
               <label><input type="radio" name="theme" value="rose"><span class="theme-swatch rose-swatch">رزگلد</span></label>
               <label><input type="radio" name="theme" value="midnight"><span class="theme-swatch midnight-swatch">شبانه</span></label>
             </fieldset>
+            <fieldset class="advanced-design">
+              <legend>تنظیمات پیشرفته طراحی</legend>
+              <div class="form-grid">
+                <label>نوع قلم
+                  <select name="font_family">
+                    <option value="vazirmatn">وزیرمتن</option>
+                    <option value="serif">کلاسیک</option>
+                    <option value="tahoma">Tahoma</option>
+                  </select>
+                </label>
+                <label>چیدمان متن
+                  <select name="text_align">
+                    <option value="center">وسط‌چین</option>
+                    <option value="right">راست‌چین</option>
+                    <option value="left">چپ‌چین</option>
+                  </select>
+                </label>
+                <label>رنگ تأکیدی<input name="accent_color" type="color" value="#a27a3c"></label>
+                <label>رنگ پس‌زمینه<input name="background_color" type="color" value="#fffdf5"></label>
+              </div>
+            </fieldset>
             <div class="editor-actions"><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="preview-design" class="btn secondary" type="button">پیش‌نمایش کارت</button></div>
           </form>
           <p id="editor-notice" class="notice hidden" role="status"></p>
