@@ -69,7 +69,9 @@ function renderTemplateGallery(){
     button.classList.toggle("selected",select.value===template.id);
     const category=document.createElement("small");category.textContent=design.category||"عمومی";
     const title=document.createElement("strong");title.textContent=template.title;
-    const sample=document.createElement("span");sample.className="template-sample";sample.textContent="دعوتید";
+    const sample=document.createElement("span");sample.className="template-sample";
+    const artwork={"عروسی":"wedding.svg","نامزدی":"engagement.svg","تولد":"birthday.svg","افتتاحیه":"opening.svg","فارغ‌التحصیلی":"graduation.svg","رسمی":"formal.svg"}[design.category]||"formal.svg";
+    const art=document.createElement("img");art.src="./assets/templates/"+artwork;art.alt="پیش‌نمایش هنری "+template.title;art.loading="lazy";sample.append(art);
     button.append(category,title,sample);
     button.addEventListener("click",()=>{select.value=template.id;renderTemplateGallery();});
     gallery.append(button);
