@@ -86,6 +86,7 @@ async function loadWorkspace() {
     title.textContent=row.title; meta.textContent=`${row.status==="draft"?"پیش‌نویس":row.status==="published"?"منتشرشده":"بایگانی‌شده"} · ${new Date(row.created_at).toLocaleDateString("fa-IR")}`;
     info.append(title,meta); card.append(info);
     const actions=document.createElement("div"); actions.className="invitation-actions";
+    const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="طراحی کارت";edit.addEventListener("click",()=>openDesignEditor(row));actions.append(edit);
     const link=latestLink.get(row.id), action=document.createElement("button");
     action.type="button"; action.className="btn "+(link?"secondary":"primary"); action.textContent=link?"کپی لینک دعوت":"انتشار دعوت‌نامه";
     action.addEventListener("click",()=>handlePublish(row.id,link?.slug||"",action)); actions.append(action);
@@ -114,7 +115,11 @@ async function openPublicInvitation(slug){
     const data=await response.json();if(!response.ok)throw new Error(data.error||"دعوت‌نامه پیدا نشد.");
     $("public-title").textContent=data.invitation?.title||"دعوت‌نامه";const details=$("public-details");details.replaceChildren();
     const design=data.design&&typeof data.design==="object"?data.design:{};
-    for(const [key,label] of [["description","توضیحات"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"],["host","میزبان"]]){
+    const theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
+    $("public-card").dataset.theme=theme;
+    const description=typeof design.description==="string"?design.description:"";
+    if(description){const p=document.createElement("p");p.className="public-description";p.textContent=description;details.append(p);}
+    for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
       const value=design[key]??design.details?.[key];if(typeof value==="string"&&value.trim()){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(value));details.append(p);}
     }
     if(!details.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم به‌زودی از سوی میزبان تکمیل می‌شود.";details.append(p);}
@@ -122,6 +127,61 @@ async function openPublicInvitation(slug){
   }catch(error){message(error.message,true,$("public-notice"));$("public-title").textContent="دعوت‌نامه در دسترس نیست";}
 }
 
+let editingInvitationId = null;
+let editingDesign = {};
+async function openDesignEditor(invitation) {
+  editingInvitationId=invitation.id;
+  const panel=$("design-editor"), form=$("design-form");
+  $("editor-heading").textContent="طراحی کارت: "+invitation.title;
+  form.elements.card_title.value=invitation.title||"";
+  const {data,error}=await supabase.from("invitation_designs").select("design_json,version").eq("invitation_id",invitation.id).maybeSingle();
+  if(error){message("خواندن طراحی کارت ناموفق بود: "+error.message,true,$("editor-notice"));return;}
+  editingDesign=data?.design_json&&typeof data.design_json==="object"?data.design_json:{};
+  for(const key of ["host","description","date","time","location","address"]) form.elements[key].value=typeof editingDesign[key]==="string"?editingDesign[key]:"";
+  const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
+  form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value===theme);
+  $("editor-notice").classList.add("hidden");panel.classList.remove("hidden");
+  panel.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function collectDesignForm(){
+  const form=$("design-form"),data={...editingDesign};
+  for(const key of ["host","description","date","time","location","address"]) data[key]=String(form.elements[key].value||"").trim();
+  data.theme=form.elements.theme.value||"classic";
+  data.version=Number(editingDesign.version)||1;
+  return data;
+}
+function renderDesignPreview(){
+  const form=$("design-form"),design=collectDesignForm(),card=$("public-card");
+  $("public-title").textContent=form.elements.card_title.value.trim()||"عنوان دعوت‌نامه";
+  card.dataset.theme=design.theme;
+  const details=$("public-details");details.replaceChildren();
+  if(design.description){const p=document.createElement("p");p.className="public-description";p.textContent=design.description;details.append(p);}
+  for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
+    if(design[key]){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(design[key]));details.append(p);}
+  }
+  if(!details.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم شما در این بخش نمایش داده می‌شود.";details.append(p);}
+  $("public-invitation").classList.remove("hidden");
+  $("public-card").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("close-editor").addEventListener("click",()=>$("design-editor").classList.add("hidden"));
+$("preview-design").addEventListener("click",renderDesignPreview);
+$("design-form").addEventListener("submit",async e=>{
+  e.preventDefault();if(!editingInvitationId||!currentUser)return;
+  const form=e.currentTarget,button=form.querySelector('button[type="submit"]');
+  const title=String(form.elements.card_title.value||"").trim();if(!title)return;
+  button.disabled=true;button.textContent="در حال ذخیره…";
+  try{
+    const design=collectDesignForm();
+    const {error:titleError}=await supabase.from("invitations").update({title}).eq("id",editingInvitationId).eq("owner_id",currentUser.id);
+    if(titleError)throw titleError;
+    const {error:designError}=await supabase.from("invitation_designs").upsert({invitation_id:editingInvitationId,design_json:design,version:(Number(editingDesign.version)||1)+1,updated_at:new Date().toISOString()},{onConflict:"invitation_id"});
+    if(designError)throw designError;
+    editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;
+    message("طراحی کارت با موفقیت ذخیره شد.",false,$("editor-notice"));
+    await loadWorkspace();
+  }catch(error){message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));}
+  finally{button.disabled=false;button.textContent="ذخیره طراحی کارت";}
+});
 async function start() {
   supabase=getClient();
   if (!supabase) { ui.connection.textContent="کلید عمومی تنظیم نشده"; showMode("login"); message("کلید عمومی پروژه Supabase در دسترس نیست.",true); return; }
