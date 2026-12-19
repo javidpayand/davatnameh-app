@@ -67,6 +67,17 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 .template-sample{position:relative;display:block;overflow:hidden;padding:0;background:#f5f0e5}
 .template-sample img{display:block;width:100%;height:100%;min-height:74px;object-fit:cover;border-radius:9px}
 
+/* Touch-friendly drag positioning for invitation elements */
+.position-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;border:1px dashed #c9d6c9;border-radius:13px;background:#fbfcf8}
+.position-tools small{flex-basis:100%;color:#718079;line-height:1.8}
+.invitation-element{max-width:100%;min-width:0}
+.invitation-element.dragging{z-index:20!important;outline:2px dashed var(--card-accent,#a27a3c);outline-offset:5px;border-radius:6px;cursor:grabbing;user-select:none}
+.invitation-decoration{font-size:30px;color:var(--card-accent,#a27a3c);text-align:center;min-width:34px}
+.public-card.position-mode .invitation-element{cursor:grab;touch-action:none;user-select:none}
+.public-card.position-mode .invitation-element *{user-select:none}
+.public-card.position-mode{touch-action:pan-y}
+@media(max-width:560px){.position-tools .btn{width:100%}}
+
 /* Advanced visual composition controls */
 .advanced-design input[type=range]{width:100%;accent-color:#548b71;min-height:36px}
 .advanced-design input[type=url]{font-size:12px}
