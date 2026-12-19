@@ -133,6 +133,7 @@ async function openPublicInvitation(slug){
     const design=data.design&&typeof data.design==="object"?data.design:{};
     const theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
     $("public-card").dataset.theme=theme;
+    applyDesignStyles($("public-card"),design);
     const description=typeof design.description==="string"?design.description:"";
     if(description){const p=document.createElement("p");p.className="public-description";p.textContent=description;details.append(p);}
     for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
@@ -156,6 +157,10 @@ async function openDesignEditor(invitation) {
   for(const key of ["host","description","date","time","location","address"]) form.elements[key].value=typeof editingDesign[key]==="string"?editingDesign[key]:"";
   const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
   form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value===theme);
+  form.elements.font_family.value=["vazirmatn","serif","tahoma"].includes(editingDesign.font_family)?editingDesign.font_family:"vazirmatn";
+  form.elements.text_align.value=["center","right","left"].includes(editingDesign.text_align)?editingDesign.text_align:"center";
+  form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:"#a27a3c";
+  form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:"#fffdf5";
   $("editor-notice").classList.add("hidden");panel.classList.remove("hidden");
   panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -163,13 +168,29 @@ function collectDesignForm(){
   const form=$("design-form"),data={...editingDesign};
   for(const key of ["host","description","date","time","location","address"]) data[key]=String(form.elements[key].value||"").trim();
   data.theme=form.elements.theme.value||"classic";
+  data.font_family=["vazirmatn","serif","tahoma"].includes(form.elements.font_family.value)?form.elements.font_family.value:"vazirmatn";
+  data.text_align=["center","right","left"].includes(form.elements.text_align.value)?form.elements.text_align.value:"center";
+  data.accent_color=/^#[0-9a-f]{6}$/i.test(form.elements.accent_color.value)?form.elements.accent_color.value:"#a27a3c";
+  data.background_color=/^#[0-9a-f]{6}$/i.test(form.elements.background_color.value)?form.elements.background_color.value:"#fffdf5";
   data.version=Number(editingDesign.version)||1;
   return data;
+}
+function applyDesignStyles(card,design){
+  const fonts={vazirmatn:"Vazirmatn,Tahoma,sans-serif",serif:"Georgia,'Times New Roman',serif",tahoma:"Tahoma,sans-serif"};
+  const accent=/^#[0-9a-f]{6}$/i.test(design.accent_color||"")?design.accent_color:null;
+  const background=/^#[0-9a-f]{6}$/i.test(design.background_color||"")?design.background_color:null;
+  card.style.fontFamily=fonts[design.font_family]||fonts.vazirmatn;
+  card.style.textAlign=["center","right","left"].includes(design.text_align)?design.text_align:"center";
+  if(accent)card.style.setProperty("--card-accent",accent);
+  if(background&&design.theme!=="midnight")card.style.background=background;
+  const heading=card.querySelector("h1");
+  if(heading&&accent)heading.style.color=accent;
 }
 function renderDesignPreview(){
   const form=$("design-form"),design=collectDesignForm(),card=$("public-card");
   $("public-title").textContent=form.elements.card_title.value.trim()||"عنوان دعوت‌نامه";
   card.dataset.theme=design.theme;
+  applyDesignStyles(card,design);
   const details=$("public-details");details.replaceChildren();
   if(design.description){const p=document.createElement("p");p.className="public-description";p.textContent=design.description;details.append(p);}
   for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
