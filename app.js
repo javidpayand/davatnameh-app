@@ -161,8 +161,10 @@ async function openDesignEditor(invitation) {
   form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value===theme);
   form.elements.font_family.value=["vazirmatn","serif","tahoma"].includes(editingDesign.font_family)?editingDesign.font_family:"vazirmatn";
   form.elements.text_align.value=["center","right","left"].includes(editingDesign.text_align)?editingDesign.text_align:"center";
-  form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:"#a27a3c";
-  form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:"#fffdf5";
+  const palette={classic:{accent:"#a27a3c",background:"#fffdf5"},rose:{accent:"#a75f70",background:"#fff5f5"},midnight:{accent:"#e7cc91",background:"#17283f"}};
+  const defaults=palette[theme];
+  form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:defaults.accent;
+  form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:defaults.background;
   $("editor-notice").classList.add("hidden");panel.classList.remove("hidden");
   panel.scrollIntoView({behavior:"smooth",block:"start"});
 }
