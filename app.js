@@ -60,6 +60,22 @@ async function loadProfile(user) {
   showDashboard();
   await loadWorkspace();
 }
+function renderTemplateGallery(){
+  const gallery=$("template-gallery"),select=$("template-select");
+  gallery.replaceChildren();
+  templates.forEach(template=>{
+    const design=template.design_schema&&typeof template.design_schema==="object"?template.design_schema:{};
+    const button=document.createElement("button");button.type="button";button.className="template-tile";button.dataset.theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
+    button.classList.toggle("selected",select.value===template.id);
+    const category=document.createElement("small");category.textContent=design.category||"عمومی";
+    const title=document.createElement("strong");title.textContent=template.title;
+    const sample=document.createElement("span");sample.className="template-sample";sample.textContent="دعوتید";
+    button.append(category,title,sample);
+    button.addEventListener("click",()=>{select.value=template.id;renderTemplateGallery();});
+    gallery.append(button);
+  });
+}
+$("template-select").addEventListener("change",renderTemplateGallery);
 function addOption(select, value, label) {
   const option=document.createElement("option"); option.value=value; option.textContent=label; select.append(option);
 }
@@ -70,12 +86,12 @@ async function loadWorkspace() {
   const loading=document.createElement("p"); loading.className="empty-state"; loading.textContent="در حال دریافت اطلاعات…"; list.append(loading);
   const [{data:rows,error:rowsError},{data:templateRows,error:templateError}] = await Promise.all([
     supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false}),
-    supabase.from("invitation_templates").select("id,title").eq("is_active",true).order("created_at",{ascending:false})
+    supabase.from("invitation_templates").select("id,title,design_schema").eq("is_active",true).order("created_at",{ascending:false})
   ]);
   if (rowsError) { message("دریافت دعوت‌نامه‌ها ناموفق بود: "+rowsError.message,true,$("workspace-notice")); list.replaceChildren(); return; }
   templates=templateRows||[]; select.replaceChildren(); addOption(select,"","بدون قالب (شروع ساده)");
   if (templateError) message("قالب‌ها فعلاً بارگذاری نشدند؛ می‌توانید بدون قالب شروع کنید.",true,$("workspace-notice"));
-  else templates.forEach(t=>addOption(select,t.id,t.title));
+  else { templates.forEach(t=>addOption(select,t.id,t.title)); renderTemplateGallery(); }
   if (!rows?.length) { const empty=document.createElement("p"); empty.className="empty-state"; empty.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید."; list.replaceChildren(empty); return; }
   const {data:links}=await supabase.from("invitation_links").select("id,invitation_id,slug,is_active").in("invitation_id",rows.map(r=>r.id)).order("created_at",{ascending:false});
   const latestLink=new Map(); (links||[]).forEach(l=>{if(l.is_active&&!latestLink.has(l.invitation_id))latestLink.set(l.invitation_id,l);});
@@ -230,7 +246,10 @@ $("new-invitation-form").addEventListener("submit",async e=>{
     const {data:invitation,error}=await supabase.from("invitations").insert({owner_id:currentUser.id,title,status:"draft",template_id:templateId}).select("id").single();
     if(error) throw error;
     const chosen=templates.find(t=>t.id===templateId);
-    const {error:designError}=await supabase.from("invitation_designs").insert({invitation_id:invitation.id,design_json:chosen?{template_id:chosen.id,version:1}:{version:1}});
+    const initialDesign=chosen&&chosen.design_schema&&typeof chosen.design_schema==="object"
+      ? {...chosen.design_schema,template_id:chosen.id,version:1}
+      : {version:1};
+    const {error:designError}=await supabase.from("invitation_designs").insert({invitation_id:invitation.id,design_json:initialDesign});
     if(designError) {
       await supabase.from("invitations").delete().eq("id",invitation.id).eq("owner_id",currentUser.id);
       throw designError;
