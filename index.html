@@ -82,11 +82,17 @@
         <div><small>ایمیل حساب</small><strong id="user-email">—</strong></div>
         <div><small>نوع حساب</small><strong id="user-role">کاربر عادی</strong></div>
       </div>
-      <div class="coming-soon">
-        <span class="coming-icon">✦</span>
-        <h3>فضای طراحی دعوت‌نامه</h3>
-        <p>زیرساخت حساب کاربری آماده است. در گام بعد، دسته‌بندی قالب‌ها، ویرایشگر اختصاصی و انتشار دعوت‌نامه به این بخش متصل می‌شوند.</p>
-      </div>
+      <section class="workspace">
+        <div class="section-title"><div><span class="eyebrow">مدیریت آثار شما</span><h3>دعوت‌نامه‌های من</h3></div><button id="refresh-invitations" class="btn secondary" type="button">به‌روزرسانی</button></div>
+        <form id="new-invitation-form" class="create-card">
+          <h3>ساخت دعوت‌نامه جدید</h3>
+          <label>عنوان دعوت‌نامه<input name="title" maxlength="120" required placeholder="مثلاً جشن تولد، مراسم عروسی…"></label>
+          <label>قالب اولیه<select name="template_id" id="template-select"><option value="">بدون قالب (شروع ساده)</option></select></label>
+          <button class="btn primary" type="submit">ایجاد پیش‌نویس</button>
+        </form>
+        <div id="workspace-notice" class="notice hidden" role="status"></div>
+        <div id="invitation-list" class="invitation-list"><p class="empty-state">در حال دریافت دعوت‌نامه‌ها…</p></div>
+      </section>
     </section>
   </main>
 
