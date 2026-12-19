@@ -167,8 +167,8 @@ async function openDesignEditor(invitation) {
   form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:defaults.background;
   form.elements.background_image.value=typeof editingDesign.background_image==="string"?editingDesign.background_image:"";
   form.elements.card_layout=["classic","compact","poster"].includes(editingDesign.card_layout)?editingDesign.card_layout:"classic";
-  form.elements.title_size=editingDesign.title_size||30;
-  form.elements.body_size=editingDesign.body_size||15;
+  form.elements.title_size.value=editingDesign.title_size||30;
+  form.elements.body_size.value=editingDesign.body_size||15;
   form.elements.title_weight=String(editingDesign.title_weight||700);
   form.elements.frame_style=["none","gold","double"].includes(editingDesign.frame_style)?editingDesign.frame_style:"gold";
   updateSizeLabels();
