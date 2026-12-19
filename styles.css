@@ -36,6 +36,11 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 .classic-swatch{background:linear-gradient(135deg,#fffdf5,#e9dec5);color:#765b32}
 .rose-swatch{background:linear-gradient(135deg,#fff5f5,#eac6c7);color:#8c4e59}
 .midnight-swatch{background:linear-gradient(135deg,#17283f,#344c68);color:#fff}
+.advanced-design{border:1px solid #e6ebe3;border-radius:14px;padding:16px;margin:5px 0;background:#fbfcfa}
+.advanced-design legend{font-size:13px;font-weight:700;padding:0 7px}
+.advanced-design .form-grid{gap:14px}
+.advanced-design select{width:100%;padding:11px;border:1px solid #dfe6de;border-radius:10px;background:#fff;font:inherit;color:#173b33}
+.advanced-design input[type=color]{width:100%;height:43px;padding:4px;border:1px solid #dfe6de;border-radius:10px;background:#fff;cursor:pointer}
 .editor-actions{display:flex;gap:10px;flex-wrap:wrap}.public-card{position:relative;overflow:hidden;min-height:340px}
 .public-card:before{content:"✦";display:block;font-size:28px;color:var(--card-accent,#a27a3c);margin-bottom:10px}
 .public-card[data-theme="rose"]{background:linear-gradient(145deg,#fff8f6,#f1d9d7);border-color:#d7a6a6;color:#754e54;--card-accent:#a75f70}
