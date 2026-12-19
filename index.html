@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#123b32">
+  <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>دعوت‌نامه | طراحی کارت دعوت</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="دعوت‌نامه">
+      <img src="./icon.svg" alt="" width="42" height="42">
+      <span><b>دعوت‌نامه</b><small>لحظه‌های ماندگار، دعوت‌های زیبا</small></span>
+    </a>
+    <span id="connection" class="connection">در حال بررسی اتصال…</span>
+  </header>
+
+  <main>
+    <section id="welcome" class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">سامانه هوشمند کارت دعوت</span>
+        <h1>دعوتی بسازید که<br><em>به‌یادماندنی</em> باشد.</h1>
+        <p>قالبی انتخاب کنید، متن و جزئیات را ویرایش کنید و دعوت‌نامه‌تان را به‌آسانی منتشر کنید.</p>
+        <div class="hero-actions">
+          <button class="btn primary" data-show="register">شروع رایگان</button>
+          <button class="btn secondary" data-show="login">ورود به حساب</button>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="invite-card"><span>دعوتید به</span><strong>یک روز<br>خاص</strong><small>با مهر و شادی</small><i>✦</i></div>
+        <div class="spark s1">✧</div><div class="spark s2">✦</div>
+      </div>
+    </section>
+
+    <section id="auth" class="auth-panel hidden">
+      <div class="panel-heading">
+        <button id="back-home" class="back" type="button">← بازگشت</button>
+        <span class="eyebrow">حساب کاربری دعوت‌نامه</span>
+        <h2 id="form-title">ورود به حساب</h2>
+        <p id="form-subtitle">برای ادامه، اطلاعات حساب خود را وارد کنید.</p>
+      </div>
+      <div id="notice" class="notice hidden" role="status"></div>
+
+      <form id="login-form" class="auth-form">
+        <label>ایمیل<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+        <label>رمز عبور<input name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="حداقل ۸ نویسه"></label>
+        <button class="btn primary full" type="submit">ورود</button>
+        <button class="text-btn" type="button" data-show="recovery">رمز عبور را فراموش کرده‌ام</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <label>نام و نام خانوادگی<input name="full_name" autocomplete="name" required maxlength="100" placeholder="نام شما"></label>
+        <label>شماره همراه <small>(اختیاری)</small><input name="phone" type="tel" autocomplete="tel" placeholder="09…"></label>
+        <label>ایمیل<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+        <label>رمز عبور<input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="حداقل ۸ نویسه"></label>
+        <button class="btn primary full" type="submit">ایجاد حساب</button>
+      </form>
+
+      <form id="recovery-form" class="auth-form hidden">
+        <label>ایمیل حساب<input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+        <button class="btn primary full" type="submit">ارسال لینک بازیابی</button>
+      </form>
+
+      <form id="new-password-form" class="auth-form hidden">
+        <label>رمز عبور جدید<input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+        <button class="btn primary full" type="submit">ثبت رمز جدید</button>
+      </form>
+
+      <p class="switch-auth" id="switch-auth">حساب ندارید؟ <button class="text-btn" type="button" data-show="register">ثبت‌نام کنید</button></p>
+    </section>
+
+    <section id="dashboard" class="dashboard hidden">
+      <div class="dashboard-head">
+        <div><span class="eyebrow">فضای کار شما</span><h2>خوش آمدید، <span id="user-name">کاربر</span></h2></div>
+        <button id="logout" class="btn secondary">خروج</button>
+      </div>
+      <div class="account-card">
+        <div><small>ایمیل حساب</small><strong id="user-email">—</strong></div>
+        <div><small>نوع حساب</small><strong id="user-role">کاربر عادی</strong></div>
+      </div>
+      <div class="coming-soon">
+        <span class="coming-icon">✦</span>
+        <h3>فضای طراحی دعوت‌نامه</h3>
+        <p>زیرساخت حساب کاربری آماده است. در گام بعد، دسته‌بندی قالب‌ها، ویرایشگر اختصاصی و انتشار دعوت‌نامه به این بخش متصل می‌شوند.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
