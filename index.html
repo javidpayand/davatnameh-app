@@ -96,6 +96,20 @@
     </section>
   </main>
 
+  <section id="public-invitation" class="public-page hidden">
+    <button id="public-back" class="btn secondary" type="button">بازگشت به صفحه اصلی</button>
+    <div id="public-notice" class="notice hidden" role="status"></div>
+    <article id="public-card" class="public-card"><span class="eyebrow">شما به این مراسم دعوتید</span><h1 id="public-title">در حال دریافت دعوت‌نامه…</h1><div id="public-details" class="public-details"></div></article>
+    <form id="rsvp-form" class="rsvp-card hidden">
+      <h2>پاسخ به دعوت</h2>
+      <label>نام و نام خانوادگی<input name="name" required minlength="2" maxlength="100" placeholder="نام شما"></label>
+      <label>شماره همراه <small>(اختیاری)</small><input name="phone" type="tel" maxlength="30" placeholder="09…"></label>
+      <label>پاسخ شما<select name="response" required><option value="accepted">با افتخار می‌آیم</option><option value="maybe">هنوز مطمئن نیستم</option><option value="declined">متأسفانه نمی‌توانم بیایم</option></select></label>
+      <label>تعداد همراهان<input name="guests_count" type="number" min="0" max="50" value="1" required></label>
+      <label>پیام شما <small>(اختیاری)</small><textarea name="note" maxlength="500" rows="3" placeholder="پیام کوتاه برای میزبان"></textarea></label>
+      <button class="btn primary full" type="submit">ثبت پاسخ</button>
+    </form>
+  </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
   <script type="module" src="./app.js"></script>
 </body>
