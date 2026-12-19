@@ -142,6 +142,7 @@ async function openPublicInvitation(slug){
       const value=design[key]??design.details?.[key];if(typeof value==="string"&&value.trim()){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(value));details.append(p);}
     }
     if(!details.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم به‌زودی از سوی میزبان تکمیل می‌شود.";details.append(p);}
+    applyDesignStyles($("public-card"),design);
     message("",false,$("public-notice"));$("rsvp-form").classList.remove("hidden");
   }catch(error){message(error.message,true,$("public-notice"));$("public-title").textContent="دعوت‌نامه در دسترس نیست";}
 }
@@ -213,7 +214,7 @@ function applyDesignStyles(card,design){
   if(heading){heading.style.fontSize=`${Math.min(48,Math.max(20,Number(design.title_size)||30))}px`;heading.style.fontWeight=String(design.title_weight||700);if(accent)heading.style.color=accent;}
   card.querySelectorAll(".public-details p,.public-description").forEach(el=>el.style.fontSize=`${Math.min(24,Math.max(12,Number(design.body_size)||15))}px`);
 }
-function renderDesignPreview(){
+function renderDesignPreview(scroll=true){
   const form=$("design-form"),design=collectDesignForm(),card=$("public-card");
   $("public-title").textContent=form.elements.card_title.value.trim()||"عنوان دعوت‌نامه";
   card.dataset.theme=design.theme;
@@ -224,17 +225,18 @@ function renderDesignPreview(){
     if(design[key]){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(design[key]));details.append(p);}
   }
   if(!details.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم شما در این بخش نمایش داده می‌شود.";details.append(p);}
+  applyDesignStyles(card,design);
   $("public-invitation").classList.remove("hidden");
-  $("public-card").scrollIntoView({behavior:"smooth",block:"start"});
+  if(scroll)$("public-card").scrollIntoView({behavior:"smooth",block:"start"});
 }
 $("close-editor").addEventListener("click",()=>$("design-editor").classList.add("hidden"));
 $("preview-design").addEventListener("click",renderDesignPreview);
 $("design-form").addEventListener("input",e=>{
   if(e.target.name==="title_size"||e.target.name==="body_size")updateSizeLabels();
-  if(!$( "public-invitation").classList.contains("hidden"))renderDesignPreview();
+  if(!$("public-invitation").classList.contains("hidden"))renderDesignPreview(false);
 });
 $("design-form").addEventListener("change",()=>{
-  if(!$("public-invitation").classList.contains("hidden"))renderDesignPreview();
+  if(!$("public-invitation").classList.contains("hidden"))renderDesignPreview(false);
 });
 $("design-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!editingInvitationId||!currentUser)return;
