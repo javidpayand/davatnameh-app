@@ -136,11 +136,14 @@ async function openPublicInvitation(slug){
     const theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
     $("public-card").dataset.theme=theme;
     applyDesignStyles($("public-card"),design);
+    const titleWrap=ensurePositionedWrapper($("public-title"),"title");
     const description=typeof design.description==="string"?design.description:"";
-    if(description){const p=document.createElement("p");p.className="public-description";p.textContent=description;details.append(p);}
+    if(description){const p=document.createElement("p");p.className="public-description";p.textContent=description;details.append(makePositionedElement("description",p));}
     for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
-      const value=design[key]??design.details?.[key];if(typeof value==="string"&&value.trim()){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(value));details.append(p);}
+      const value=design[key]??design.details?.[key];if(typeof value==="string"&&value.trim()){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(value));details.append(makePositionedElement(key,p));}
     }
+    ensureDecoration($( "public-card" ));
+    applyElementPositions($("public-card"),design.element_positions);
     if(!details.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم به‌زودی از سوی میزبان تکمیل می‌شود.";details.append(p);}
     applyDesignStyles($("public-card"),design);
     message("",false,$("public-notice"));$("rsvp-form").classList.remove("hidden");
@@ -172,6 +175,7 @@ async function openDesignEditor(invitation) {
   form.elements.body_size.value=editingDesign.body_size||15;
   form.elements.title_weight=String(editingDesign.title_weight||700);
   form.elements.frame_style=["none","gold","double"].includes(editingDesign.frame_style)?editingDesign.frame_style:"gold";
+  setPositionMode(false);
   updateSizeLabels();
   $("editor-notice").classList.add("hidden");panel.classList.remove("hidden");
   panel.scrollIntoView({behavior:"smooth",block:"start"});
@@ -199,6 +203,72 @@ function collectDesignForm(){
   data.version=Number(editingDesign.version)||1;
   return data;
 }
+let positionModeEnabled=false;
+let activePointerDrag=null;
+const POSITION_KEYS=["title","description","host","date","time","location","address","decoration"];
+function makePositionedElement(key,element){
+  const wrapper=document.createElement("div");wrapper.className="invitation-element";wrapper.dataset.elementKey=key;wrapper.append(element);return wrapper;
+}
+function ensurePositionedWrapper(element,key){
+  if(element.parentElement?.classList.contains("invitation-element"))return element.parentElement;
+  const wrapper=makePositionedElement(key,element);element.replaceWith(wrapper);return wrapper;
+}
+function ensureDecoration(card){
+  let decoration=card.querySelector('[data-element-key="decoration"]');
+  if(!decoration){decoration=makePositionedElement("decoration",document.createTextNode("✦"));decoration.classList.add("invitation-decoration");card.append(decoration);}
+  return decoration;
+}
+function applyElementPositions(card,positions={}){
+  card.querySelectorAll(".invitation-element").forEach(wrapper=>{
+    wrapper.style.left="";wrapper.style.top="";wrapper.style.position="";wrapper.style.transform="";wrapper.style.width="";
+    const key=wrapper.dataset.elementKey,point=positions&&positions[key];
+    if(point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))){
+      const x=Math.max(0,Math.min(100,Number(point.x))),y=Math.max(0,Math.min(100,Number(point.y)));
+      Object.assign(wrapper.style,{position:"absolute",left:x+"%",top:y+"%",transform:"translate(-50%,-50%)",width:key==="title"?"90%":"86%"});
+    }
+  });
+  card.classList.toggle("position-mode",positionModeEnabled&&!card.closest(".public-page")?.classList.contains("hidden"));
+}
+function setPositionMode(enabled){
+  positionModeEnabled=!!enabled;
+  const toggle=$("toggle-position-mode"),help=$("position-mode-help");
+  if(toggle){toggle.setAttribute("aria-pressed",String(positionModeEnabled));toggle.textContent=positionModeEnabled?"پایان جابه‌جایی عناصر":"فعال‌کردن جابه‌جایی عناصر";}
+  if(help)help.textContent=positionModeEnabled?"عنوان یا هر بخش کارت را با انگشت یا ماوس بکشید و در جای دلخواه رها کنید.":"برای تعیین جای دقیق عنوان و جزئیات، حالت جابه‌جایی را فعال کنید.";
+  const card=$("public-card");card.classList.toggle("position-mode",positionModeEnabled);
+}
+function positionFromPointer(card,event){
+  const rect=card.getBoundingClientRect();
+  return {x:Math.max(2,Math.min(98,((event.clientX-rect.left)/rect.width)*100)),y:Math.max(2,Math.min(98,((event.clientY-rect.top)/rect.height)*100))};
+}
+$("toggle-position-mode").addEventListener("click",()=>setPositionMode(!positionModeEnabled));
+$("reset-element-positions").addEventListener("click",()=>{
+  editingDesign={...editingDesign};delete editingDesign.element_positions;
+  const card=$("public-card");applyElementPositions(card,{});
+  message("جای عناصر به چیدمان پیش‌فرض بازگشت؛ برای ثبت نهایی، طراحی کارت را ذخیره کنید.",false,$("editor-notice"));
+});
+$("public-card").addEventListener("pointerdown",event=>{
+  if(!positionModeEnabled||!editingInvitationId)return;
+  const wrapper=event.target.closest(".invitation-element");if(!wrapper||!$("public-invitation").classList.contains("hidden"))return;
+  event.preventDefault();wrapper.setPointerCapture?.(event.pointerId);
+  const card=$("public-card"),key=wrapper.dataset.elementKey,point=positionFromPointer(card,event);
+  const positions={...(editingDesign.element_positions||{}),[key]:point};
+  applyElementPositions(card,positions);
+  activePointerDrag={pointerId:event.pointerId,wrapper,card,key};
+  wrapper.classList.add("dragging");
+});
+$("public-card").addEventListener("pointermove",event=>{
+  if(!activePointerDrag||activePointerDrag.pointerId!==event.pointerId)return;
+  const {card,key}=activePointerDrag,point=positionFromPointer(card,event);
+  editingDesign={...editingDesign,element_positions:{...(editingDesign.element_positions||{}),[key]:point}};
+  applyElementPositions(card,editingDesign.element_positions);
+});
+function finishElementDrag(event){
+  if(!activePointerDrag||activePointerDrag.pointerId!==event.pointerId)return;
+  activePointerDrag.wrapper.classList.remove("dragging");activePointerDrag=null;
+}
+$("public-card").addEventListener("pointerup",finishElementDrag);
+$("public-card").addEventListener("pointercancel",finishElementDrag);
+
 function applyDesignStyles(card,design){
   const fonts={vazirmatn:"Vazirmatn,Tahoma,sans-serif",serif:"Georgia,'Times New Roman',serif",tahoma:"Tahoma,sans-serif"};
   const accent=/^#[0-9a-f]{6}$/i.test(design.accent_color||"")?design.accent_color:null;
@@ -220,16 +290,19 @@ function renderDesignPreview(scroll=true){
   card.dataset.theme=design.theme;
   applyDesignStyles(card,design);
   const details=$("public-details");details.replaceChildren();
-  if(design.description){const p=document.createElement("p");p.className="public-description";p.textContent=design.description;details.append(p);}
+  ensurePositionedWrapper($("public-title"),"title");
+  if(design.description){const p=document.createElement("p");p.className="public-description";p.textContent=design.description;details.append(makePositionedElement("description",p));}
   for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
-    if(design[key]){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(design[key]));details.append(p);}
+    if(design[key]){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(design[key]));details.append(makePositionedElement(key,p));}
   }
+  ensureDecoration(card);
+  applyElementPositions(card,design.element_positions);
   if(!details.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم شما در این بخش نمایش داده می‌شود.";details.append(p);}
   applyDesignStyles(card,design);
   $("public-invitation").classList.remove("hidden");
   if(scroll)$("public-card").scrollIntoView({behavior:"smooth",block:"start"});
 }
-$("close-editor").addEventListener("click",()=>$("design-editor").classList.add("hidden"));
+$("close-editor").addEventListener("click",()=>{setPositionMode(false);$("design-editor").classList.add("hidden");$("public-invitation").classList.add("hidden");});
 $("preview-design").addEventListener("click",renderDesignPreview);
 $("design-form").addEventListener("input",e=>{
   if(e.target.name==="title_size"||e.target.name==="body_size")updateSizeLabels();
