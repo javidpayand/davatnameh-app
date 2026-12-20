@@ -279,3 +279,16 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
 #delete-expired-invitations{background:#fff3f1;color:#a33b30;border-color:#f0d2cd}
 #delete-expired-invitations:hover{background:#ffe9e5}
 @media(max-width:600px){.invitation-list-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.invitation-list-actions .btn{width:100%;padding-inline:8px;font-size:12px}}
+
+
+/* Release 20261220-19: persistent live preview alongside the editor */
+.design-editor-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:22px;align-items:start}
+.design-editor-layout>.design-form{min-width:0}
+.design-editor-layout>.editor-preview-wrap{position:sticky;top:82px;min-width:0;margin-top:0;max-height:calc(100vh - 100px);overflow:auto}
+#editor-preview-card{width:100%;min-height:360px}
+@media(max-width:820px){
+  .design-editor-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+  .design-editor-layout>.editor-preview-wrap{position:relative;top:auto;order:-1;max-height:none;overflow:visible}
+  .design-editor-layout>.design-form{order:1}
+  #editor-preview-card{min-height:320px}
+}
