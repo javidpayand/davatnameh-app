@@ -405,7 +405,7 @@ function collectDesignForm(){
   data.background_color=/^#[0-9a-f]{6}$/i.test(form.elements.background_color.value)?form.elements.background_color.value:"#fffdf5";
   const imageUrl=String(form.elements.background_image.value||"").trim();
   try{const parsed=new URL(imageUrl);data.background_image=parsed.protocol==="https:"?parsed.href:"";}catch{data.background_image="";}
-  delete data.background_image_signed_url;delete data.background_image_preview_url;
+  delete data.background_image_signed_url;
   data.card_layout=["classic","compact","poster"].includes(form.elements.card_layout.value)?form.elements.card_layout.value:"classic";
   data.title_size=Math.min(48,Math.max(20,Number(form.elements.title_size.value)||30));
   data.body_size=Math.min(24,Math.max(12,Number(form.elements.body_size.value)||15));
@@ -551,11 +551,13 @@ $("design-form").addEventListener("submit",async e=>{
   try{
     if(selectedBackgroundFile){uploadedPath=await uploadSelectedBackground(selectedBackgroundFile,editingInvitationId);editingDesign={...editingDesign,background_image_path:uploadedPath};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;editingDesign.background_image="";}
     const design=collectDesignForm();
+    delete design.background_image_signed_url;delete design.background_image_preview_url;
     if(!selectedBackgroundFile&&!design.background_image_path&&previousPath)design.background_image_path="";
     const {error:titleError}=await supabase.from("invitations").update({title}).eq("id",editingInvitationId).eq("owner_id",currentUser.id);
     if(titleError)throw titleError;
     const {error:designError}=await supabase.from("invitation_designs").upsert({invitation_id:editingInvitationId,design_json:design,version:(Number(editingDesign.version)||1)+1,updated_at:new Date().toISOString()},{onConflict:"invitation_id"});
     if(designError)throw designError;
+    uploadedPath=null;
     if(previousPath&&previousPath!==design.background_image_path)await deleteStoredBackground(previousPath,editingInvitationId).catch(()=>{});
     editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;selectedBackgroundFile=null;
     if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
