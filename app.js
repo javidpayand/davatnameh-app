@@ -12,6 +12,7 @@ const ui = {
 let supabase = null;
 let currentUser = null;
 let currentRole = "user";
+let currentPermissions = {};
 let editingInvitation = null;
 let templates = [];
 let publicSlug = null;
@@ -19,8 +20,9 @@ let ownerCardView = false;
 let activeCardInvitation = null;
 const workspacePage = () => $("workspace-page");
 function setActiveTab(tab){$("app-tabs")?.querySelectorAll(".app-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
-function showWorkspace(){document.body.classList.remove("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");$("card-view-page").classList.add("hidden");$("public-invitation").classList.add("hidden");workspacePage().classList.remove("hidden");$("app-tabs").classList.remove("hidden");setActiveTab("workspace");window.scrollTo({top:0,behavior:"smooth"});}
-function showCardView(){document.body.classList.remove("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("public-invitation").classList.add("hidden");$("card-view-page").classList.remove("hidden");$("app-tabs").classList.remove("hidden");setActiveTab("card");}
+function hasPermission(code){return currentRole==="super_admin"||currentPermissions[code]!==false;}
+function showWorkspace(){if(!hasPermission("workspace")){showDashboard();message("دسترسی به صفحه کاری برای این حساب فعال نیست.",true,$("notice"));return;}document.body.classList.remove("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");$("card-view-page").classList.add("hidden");$("public-invitation").classList.add("hidden");workspacePage().classList.remove("hidden");$("app-tabs").classList.remove("hidden");setActiveTab("workspace");window.scrollTo({top:0,behavior:"smooth"});}
+function showCardView(){if(!hasPermission("card")){showDashboard();message("دسترسی به مشاهده کارت برای این حساب فعال نیست.",true,$("notice"));return;}document.body.classList.remove("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("public-invitation").classList.add("hidden");$("card-view-page").classList.remove("hidden");$("app-tabs").classList.remove("hidden");setActiveTab("card");}
 
 
 function message(text, error=false, target=ui.notice) {
@@ -63,17 +65,19 @@ async function loadProfile(user) {
   $("user-name").textContent = user.user_metadata?.full_name || "کاربر";
   $("user-role").textContent = "کاربر عادی";
   currentRole = "user";
-  const [{data:profile},{data:roleRow}] = await Promise.all([
+  const [{data:profile},{data:roleRow},{data:permissionRows}] = await Promise.all([
     supabase.from("profiles").select("full_name,phone").eq("user_id",user.id).maybeSingle(),
-    supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle()
+    supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle(),
+    supabase.from("user_permissions").select("permission_code,is_allowed").eq("user_id",user.id)
   ]);
   if (profile?.full_name) $("user-name").textContent = profile.full_name;
-  currentRole = roleRow?.role === "admin" ? "admin" : "user";
-  $("user-role").textContent = currentRole === "admin" ? "مدیر سامانه" : "کاربر عادی";
-  $("admin-users-section").classList.toggle("hidden", currentRole !== "admin");
+  currentRole = ["admin","super_admin"].includes(roleRow?.role) ? roleRow.role : "user";
+  currentPermissions = Object.fromEntries((permissionRows||[]).map(p=>[p.permission_code,p.is_allowed]));
+  $("user-role").textContent = currentRole === "super_admin" ? "سوپر مدیر" : currentRole === "admin" ? "مدیر برنامه" : "کاربر عادی";
+  $("admin-users-section").classList.toggle("hidden", currentRole !== "super_admin");
   showDashboard();
   await loadWorkspace();
-  if(currentRole === "admin") await loadAdminUsers().catch(e=>adminUsersMessage(e.message,true));
+  if(currentRole === "super_admin") await loadAdminUsers().catch(e=>adminUsersMessage(e.message,true));
 }
 $("app-tabs").addEventListener("click",async e=>{
  const b=e.target.closest("[data-tab]");if(!b)return;
@@ -391,28 +395,40 @@ async function handlePublish(invitationId,existingSlug,button){
 function adminUsersMessage(text,error=false){const el=$("admin-users-notice");if(!el)return;el.textContent=text;el.classList.toggle("hidden",!text);el.classList.toggle("error",error);}
 async function adminUsersAction(payload){const {data,error}=await supabase.functions.invoke("admin-users",{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function loadAdminUsers(){
- if(currentRole!=="admin"||!currentUser)return;
+ if(currentRole!=="super_admin"||!currentUser)return;
  const list=$("admin-users-list");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت کاربران…";list.append(loading);
  const data=await adminUsersAction({action:"list",page:1});list.replaceChildren();
  if(!data.users?.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="کاربری ثبت نشده است.";list.append(empty);return;}
+ const permissionLabels=[["dashboard","داشبورد"],["workspace","صفحه کاری و طراحی"],["card","مشاهده و انتشار کارت"],["rsvp","مدیریت مدعوین"],["templates","قالب‌ها"],["reports","گزارش‌ها"],["media","رسانه‌ها"],["user_management","مدیریت کاربران"],["system_settings","تنظیمات سامانه"]];
  data.users.forEach(user=>{
   const row=document.createElement("article");row.className="admin-user-row";
   const info=document.createElement("div");info.className="admin-user-info";
   const name=document.createElement("strong");name.textContent=user.full_name||"بدون نام";
   const email=document.createElement("span");email.textContent=user.email||"بدون ایمیل";
-  const meta=document.createElement("small");meta.textContent="ثبت‌نام: "+new Date(user.created_at).toLocaleDateString("fa-IR")+(user.last_sign_in_at?" · آخرین ورود: "+new Date(user.last_sign_in_at).toLocaleDateString("fa-IR"):" · هنوز وارد نشده");
+  const meta=document.createElement("small");meta.textContent="نقش: "+(user.role==="super_admin"?"سوپر مدیر":user.role==="admin"?"مدیر برنامه":"کاربر عادی")+" · ثبت‌نام: "+new Date(user.created_at).toLocaleDateString("fa-IR")+(user.last_sign_in_at?" · آخرین ورود: "+new Date(user.last_sign_in_at).toLocaleDateString("fa-IR"):" · هنوز وارد نشده");
   info.append(name,email,meta);row.append(info);
   const controls=document.createElement("div");controls.className="admin-user-controls";
-  const role=document.createElement("select");role.setAttribute("aria-label","نقش کاربر");[["user","کاربر عادی"],["admin","مدیر سامانه"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;role.append(o);});role.value=user.role;role.disabled=user.id===currentUser.id;
-  role.addEventListener("change",async()=>{role.disabled=true;try{await adminUsersAction({action:"set-role",user_id:user.id,role:role.value});adminUsersMessage("نقش کاربر به‌روزرسانی شد.");}catch(e){adminUsersMessage(e.message,true);role.value=user.role;}finally{role.disabled=user.id===currentUser.id;}});
+  const protectedUser=user.role==="super_admin";
+  const role=document.createElement("select");role.setAttribute("aria-label","نقش کاربر");[["user","کاربر عادی"],["admin","مدیر برنامه"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;role.append(o);});role.value=user.role==="super_admin"?"user":user.role;role.disabled=protectedUser;
+  role.addEventListener("change",async()=>{role.disabled=true;try{await adminUsersAction({action:"set-role",user_id:user.id,role:role.value});adminUsersMessage("نقش کاربر به‌روزرسانی شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);role.value=user.role==="super_admin"?"user":user.role;role.disabled=protectedUser;}});
   controls.append(role);
   const suspended=!!(user.banned_until&&new Date(user.banned_until)>new Date());
-  const status=document.createElement("button");status.type="button";status.className="btn secondary";status.textContent=suspended?"فعال‌سازی":"تعلیق";status.disabled=user.id===currentUser.id;
-  status.addEventListener("click",async()=>{status.disabled=true;try{await adminUsersAction({action:"set-status",user_id:user.id,suspended:!suspended});adminUsersMessage(suspended?"حساب کاربر فعال شد.":"حساب کاربر به حالت تعلیق درآمد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);status.disabled=false;}});
+  const status=document.createElement("button");status.type="button";status.className="btn secondary";status.textContent=suspended?"فعال‌سازی":"غیرفعال‌سازی";status.disabled=protectedUser;
+  status.addEventListener("click",async()=>{status.disabled=true;try{await adminUsersAction({action:"set-status",user_id:user.id,suspended:!suspended});adminUsersMessage(suspended?"حساب کاربر فعال شد.":"حساب کاربر غیرفعال شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);status.disabled=protectedUser;}});
   controls.append(status);
-  const del=document.createElement("button");del.type="button";del.className="btn subtle-danger";del.textContent="حذف حساب";del.disabled=user.id===currentUser.id;
-  del.addEventListener("click",async()=>{if(!confirm("حساب «"+(user.full_name||user.email)+"» و دسترسی ورود آن به‌طور دائم حذف شود؟"))return;del.disabled=true;try{await adminUsersAction({action:"delete",user_id:user.id});adminUsersMessage("حساب کاربر حذف شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);del.disabled=false;}});
-  controls.append(del);row.append(controls);list.append(row);
+  const recovery=document.createElement("button");recovery.type="button";recovery.className="btn secondary";recovery.textContent="ارسال لینک بازیابی رمز";recovery.disabled=protectedUser||!user.email;
+  recovery.addEventListener("click",async()=>{if(!confirm("لینک بازیابی رمز عبور برای "+user.email+" ارسال شود؟"))return;recovery.disabled=true;try{await adminUsersAction({action:"send-password-recovery",user_id:user.id});adminUsersMessage("درخواست ارسال لینک بازیابی ثبت شد.");}catch(e){adminUsersMessage(e.message,true);}finally{recovery.disabled=protectedUser||!user.email;}});
+  controls.append(recovery);
+  const del=document.createElement("button");del.type="button";del.className="btn subtle-danger";del.textContent="حذف دائمی";del.disabled=protectedUser;
+  del.addEventListener("click",async()=>{if(!confirm("حساب «"+(user.full_name||user.email)+"» و دسترسی ورود آن به‌طور دائم حذف شود؟ این عملیات برگشت‌پذیر نیست."))return;del.disabled=true;try{await adminUsersAction({action:"delete",user_id:user.id});adminUsersMessage("حساب کاربر حذف شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);del.disabled=protectedUser;}});
+  controls.append(del);row.append(controls);
+  if(!protectedUser){
+   const perms=document.createElement("div");perms.className="admin-user-permissions";const heading=document.createElement("strong");heading.textContent="دسترسی به بخش‌های برنامه";perms.append(heading);
+   const grid=document.createElement("div");grid.className="admin-permission-grid";
+   permissionLabels.forEach(([code,label])=>{const lab=document.createElement("label");const cb=document.createElement("input");cb.type="checkbox";cb.checked=user.permissions?.[code]!==false;cb.addEventListener("change",async()=>{cb.disabled=true;try{await adminUsersAction({action:"set-permission",user_id:user.id,permission_code:code,is_allowed:cb.checked});adminUsersMessage("دسترسی «"+label+"» به‌روزرسانی شد.");}catch(e){cb.checked=!cb.checked;adminUsersMessage(e.message,true);}finally{cb.disabled=false;}});lab.append(cb,document.createTextNode(label));grid.append(lab);});
+   perms.append(grid);row.append(perms);
+  }
+  list.append(row);
  });
  if(data.has_more){const note=document.createElement("p");note.className="admin-users-help";note.textContent="فهرست فعلی ۲۰۰ کاربر اول را نشان می‌دهد.";list.append(note);}
 }
