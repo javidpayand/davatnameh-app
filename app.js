@@ -114,20 +114,40 @@ function getDesignText(design,key){
   const value=typeof direct==="string"&&direct.trim()?direct:nested;
   return typeof value==="string"?value.trim():"";
 }
-function renderInvitationText(card,title,design,detailsElement){
-  const titleNode=card.querySelector("h1");
-  titleNode.textContent=title||"دعوت‌نامه";
+function renderInvitationText(card,title,design={},detailsElement){
+  if(!card||!detailsElement)throw new Error("ساختار پیش‌نمایش کارت کامل نیست.");
+  let titleNode=card.querySelector("h1");
+  if(!titleNode){titleNode=document.createElement("h1");card.prepend(titleNode);}
+  titleNode.textContent=String(title||"دعوت‌نامه");
   ensurePositionedWrapper(titleNode,"title");
   detailsElement.replaceChildren();
-  const description=getDesignText(design,"description");
-  if(description){const p=document.createElement("p");p.className="public-description";p.textContent=description;detailsElement.append(makePositionedElement("description",p));}
+
+  const appendText=(key,label,value,className="")=>{
+    if(!value)return;
+    const p=document.createElement("p");
+    if(className)p.className=className;
+    if(label){const b=document.createElement("b");b.textContent=label+" : ";p.append(b);}
+    p.append(document.createTextNode(value));
+    const wrapper=makePositionedElement(key,p);
+    wrapper.style.display="block";
+    wrapper.style.visibility="visible";
+    detailsElement.append(wrapper);
+  };
+  appendText("description","",getDesignText(design,"description"),"public-description");
   for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
-    const value=getDesignText(design,key);
-    if(value){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(value));detailsElement.append(makePositionedElement(key,p));}
+    appendText(key,label,getDesignText(design,key));
   }
-  if(!detailsElement.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم هنوز تکمیل نشده است.";detailsElement.append(p);}
+  if(!detailsElement.childElementCount){
+    appendText("empty-details","", "جزئیات مراسم هنوز تکمیل نشده است.");
+  }
+  const titleWrapper=titleNode.parentElement;
+  if(titleWrapper?.classList.contains("invitation-element")){
+    titleWrapper.style.display="block";
+    titleWrapper.style.visibility="visible";
+  }
   ensureDecoration(card);
-  applyElementPositions(card,design.element_positions||{});
+  const positions=design.element_positions&&typeof design.element_positions==="object"&&!Array.isArray(design.element_positions)?design.element_positions:{};
+  applyElementPositions(card,positions);
 }
 function addOption(select, value, label) {
   const option=document.createElement("option"); option.value=value; option.textContent=label; select.append(option);
@@ -362,11 +382,26 @@ function applyDesignStyles(card,design){
   card.querySelectorAll(".public-details p,.public-description").forEach(el=>el.style.fontSize=`${Math.min(24,Math.max(12,Number(design.body_size)||15))}px`);
 }
 function renderDesignPreview(scroll=true){
-  const form=$("design-form"),design=collectDesignForm(),card=$("editor-preview-card");
-  card.dataset.theme=design.theme;
-  renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,$("editor-preview-details"));
-  applyDesignStyles(card,design);
-  if(scroll)card.scrollIntoView({behavior:"smooth",block:"center"});
+  const form=$("design-form"),card=$("editor-preview-card"),details=$("editor-preview-details");
+  try{
+    const design=collectDesignForm();
+    card.dataset.theme=design.theme||"classic";
+    renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,details);
+    applyDesignStyles(card,design);
+    const notice=$("editor-notice");
+    if(notice&&notice.dataset.previewError){notice.classList.add("hidden");delete notice.dataset.previewError;}
+    if(scroll)card.scrollIntoView({behavior:"smooth",block:"center"});
+  }catch(error){
+    const title=card.querySelector("h1");
+    if(title)title.textContent=form.elements.card_title.value.trim()||"عنوان دعوت‌نامه";
+    if(details&&!details.childElementCount){
+      const fallback=document.createElement("p");
+      fallback.textContent="پیش‌نمایش اطلاعات در حال حاضر با خطا روبه‌رو شده است.";
+      details.append(fallback);
+    }
+    const notice=$("editor-notice");
+    if(notice){notice.dataset.previewError="true";message("خطا در ساخت پیش‌نمایش: "+(error?.message||"خطای نامشخص"),true,notice);}
+  }
 }
 $("close-editor").addEventListener("click",()=>{setPositionMode(false);$("design-editor").classList.add("hidden");$("public-invitation").classList.add("hidden");});
 $("preview-design").addEventListener("click",renderDesignPreview);
