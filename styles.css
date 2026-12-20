@@ -272,3 +272,10 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
 
 /* Release 20261220-17: editable invitation text colors */
 #editor-preview-card .public-details p,#editor-preview-card .public-details b,#card-view-card .public-details p,#card-view-card .public-details b,#public-card .public-details p,#public-card .public-details b{transition:color .12s ease}
+
+
+/* Release 20261220-18: expired invitation cleanup controls */
+.invitation-list-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#delete-expired-invitations{background:#fff3f1;color:#a33b30;border-color:#f0d2cd}
+#delete-expired-invitations:hover{background:#ffe9e5}
+@media(max-width:600px){.invitation-list-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.invitation-list-actions .btn{width:100%;padding-inline:8px;font-size:12px}}
