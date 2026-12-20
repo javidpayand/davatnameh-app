@@ -303,8 +303,15 @@ function makePositionedElement(key,element){
   const wrapper=document.createElement("div");wrapper.className="invitation-element";wrapper.dataset.elementKey=key;wrapper.append(element);return wrapper;
 }
 function ensurePositionedWrapper(element,key){
+  if(!element||!element.parentNode)return null;
   if(element.parentElement?.classList.contains("invitation-element"))return element.parentElement;
-  const wrapper=makePositionedElement(key,element);element.replaceWith(wrapper);return wrapper;
+  const parent=element.parentNode;
+  const wrapper=document.createElement("div");
+  wrapper.className="invitation-element";
+  wrapper.dataset.elementKey=key;
+  parent.insertBefore(wrapper,element);
+  wrapper.appendChild(element);
+  return wrapper;
 }
 function ensureDecoration(card){
   let decoration=card.querySelector('[data-element-key="decoration"]');
