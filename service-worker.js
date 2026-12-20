@@ -1,5 +1,5 @@
-const CACHE = "davatnameh-shell-v3";
-const ASSETS = ["./","./index.html","./styles.css?v=20261220-3","./app.js?v=20261220-3","./manifest.webmanifest","./icon.svg"];
+const CACHE = "davatnameh-shell-v4";
+const ASSETS = ["./","./index.html","./styles.css?v=20261220-4","./app.js?v=20261220-4","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener("activate", event => event.waitUntil(
   caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
