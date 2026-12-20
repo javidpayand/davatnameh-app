@@ -1,4 +1,4 @@
-const CACHE = "davatnameh-shell-v6";
+const CACHE = "davatnameh-shell-v7";
 const ASSETS = ["./","./index.html","./styles.css?v=20261220-6","./app.js?v=20261220-6","./manifest.webmanifest","./icon.svg","./assets/invitation-backgrounds/wedding.svg","./assets/invitation-backgrounds/engagement.svg","./assets/invitation-backgrounds/birthday.svg","./assets/invitation-backgrounds/opening.svg","./assets/invitation-backgrounds/graduation.svg","./assets/invitation-backgrounds/formal.svg","./assets/invitation-backgrounds/general.svg"];
 self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate", event => event.waitUntil(
