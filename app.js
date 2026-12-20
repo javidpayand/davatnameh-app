@@ -403,6 +403,7 @@ let selectedBackgroundFile = null;
 let draftBackgroundFile = null;
 let draftBackgroundObjectUrl = null;
 let backgroundPreviewObjectUrl = null;
+let resetDefaultBackgroundOnSave = false;
 function setBackgroundImagePreview(url){const wrap=$("background-image-preview-wrap"),img=$("background-image-preview");if(!wrap||!img)return;if(url){img.src=url;wrap.classList.remove("hidden");}else{img.removeAttribute("src");wrap.classList.add("hidden");}}
 async function invokeBackgroundAction(action,invitationId,extra={}){const {data,error}=await supabase.functions.invoke("invitation-background",{body:{action,invitation_id:invitationId,...extra}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function uploadSelectedBackground(file,invitationId){if(!file)return null;const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};if(!allowed[file.type])throw new Error("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.");if(file.size>5*1024*1024)throw new Error("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");const signed=await invokeBackgroundAction("create-upload",invitationId,{content_type:file.type});const {error}=await supabase.storage.from("invitation-backgrounds").uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(error)throw error;return signed.path;}
@@ -413,6 +414,7 @@ async function openDesignEditor(invitation) {
   editingInvitationId=invitation.id;
   editingInvitation=invitation;
   editingDesign={};
+  resetDefaultBackgroundOnSave=false;
   selectedBackgroundFile=null;
   if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
   $("background-image-file").value="";
@@ -437,6 +439,8 @@ async function openDesignEditor(invitation) {
     const palette={classic:{accent:"#a27a3c",background:"#fffdf5"},rose:{accent:"#a75f70",background:"#fff5f5"},midnight:{accent:"#e7cc91",background:"#17283f"}};
     const defaults=palette[theme];
     form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:defaults.accent;
+    form.elements.title_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.title_color||"")?editingDesign.title_color:defaults.accent;
+    form.elements.body_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.body_color||"")?editingDesign.body_color:"#344054";
     form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:defaults.background;
     form.elements.background_image.value=typeof editingDesign.background_image==="string"?editingDesign.background_image:"";
     if(editingDesign.background_image_signed_url)setBackgroundImagePreview(editingDesign.background_image_signed_url);
@@ -488,6 +492,8 @@ function collectDesignForm(){
   data.font_family=["vazirmatn","serif","tahoma"].includes(form.elements.font_family.value)?form.elements.font_family.value:"vazirmatn";
   data.text_align=["center","right","left"].includes(form.elements.text_align.value)?form.elements.text_align.value:"center";
   data.accent_color=/^#[0-9a-f]{6}$/i.test(form.elements.accent_color.value)?form.elements.accent_color.value:"#a27a3c";
+  data.title_color=/^#[0-9a-f]{6}$/i.test(form.elements.title_color.value)?form.elements.title_color.value:data.accent_color;
+  data.body_color=/^#[0-9a-f]{6}$/i.test(form.elements.body_color.value)?form.elements.body_color:"#344054";
   data.background_color=/^#[0-9a-f]{6}$/i.test(form.elements.background_color.value)?form.elements.background_color.value:"#fffdf5";
   const imageUrl=String(form.elements.background_image.value||"").trim();
   try{const parsed=new URL(imageUrl);data.background_image=parsed.protocol==="https:"?parsed.href:"";}catch{data.background_image="";}
@@ -594,9 +600,11 @@ function applyDesignStyles(card,design){
   card.style.backgroundPosition="center";
   card.dataset.layout=["classic","compact","poster"].includes(design.card_layout)?design.card_layout:"classic";
   card.dataset.frame=["none","gold","double"].includes(design.frame_style)?design.frame_style:"gold";
+  const titleColor=/^#[0-9a-f]{6}$/i.test(design.title_color||"")?design.title_color:(accent||"#a27a3c");
+  const bodyColor=/^#[0-9a-f]{6}$/i.test(design.body_color||"")?design.body_color:"#344054";
   const heading=card.querySelector("h1");
-  if(heading){heading.style.fontSize=`${Math.min(48,Math.max(20,Number(design.title_size)||30))}px`;heading.style.fontWeight=String(design.title_weight||700);if(accent)heading.style.color=accent;}
-  card.querySelectorAll(".public-details p,.public-description").forEach(el=>el.style.fontSize=`${Math.min(24,Math.max(12,Number(design.body_size)||15))}px`);
+  if(heading){heading.style.fontSize=`${Math.min(48,Math.max(20,Number(design.title_size)||30))}px`;heading.style.fontWeight=String(design.title_weight||700);heading.style.setProperty("color",titleColor,"important");}
+  card.querySelectorAll(".public-details p,.public-details b,.public-description").forEach(el=>{el.style.fontSize=`${Math.min(24,Math.max(12,Number(design.body_size)||15))}px`;el.style.setProperty("color",bodyColor,"important");});
 }
 function renderDesignPreview(scroll=true){
   const form=$("design-form"),card=$("editor-preview-card"),details=$("editor-preview-details");
