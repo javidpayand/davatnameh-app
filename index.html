@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261220-8">
+  <link rel="stylesheet" href="./styles.css?v=20261220-9">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -90,6 +90,14 @@
           <label>قالب اولیه<select name="template_id" id="template-select"><option value="">بدون قالب (شروع ساده)</option></select></label>
           <div id="template-gallery" class="template-gallery" aria-label="قالب‌های آماده"></div>
           <fieldset class="background-presets-field draft-background-field"><legend>زمینه مناسب این دعوت‌نامه</legend><input type="hidden" id="draft-background-preset" value=""><div id="draft-background-gallery" class="background-preset-gallery" aria-label="انتخاب زمینه دعوت‌نامه"></div><small id="draft-background-hint" class="field-hint">ابتدا قالب دعوت‌نامه را انتخاب کنید تا زمینه‌های متناسب نمایش داده شوند.</small></fieldset>
+           <fieldset class="draft-custom-background">
+             <legend>تصویر زمینه دلخواه شما</legend>
+             <label for="draft-background-file" class="draft-upload-label">📷 انتخاب تصویر از گوشی یا رایانه</label>
+             <input id="draft-background-file" type="file" accept="image/jpeg,image/png,image/webp">
+             <small>می‌توانید به‌جای زمینه‌های آماده، عکس دلخواه خودتان را انتخاب کنید. JPG، PNG یا WebP تا ۵ مگابایت.</small>
+             <div id="draft-background-preview-wrap" class="draft-background-preview-wrap hidden"><img id="draft-background-preview" alt="پیش‌نمایش تصویر زمینه انتخابی"><button id="draft-background-remove" class="btn secondary" type="button">حذف تصویر</button></div>
+             <small id="draft-background-upload-status" class="field-hint">تصویر پس از ایجاد پیش‌نویس به‌صورت خصوصی ذخیره می‌شود.</small>
+           </fieldset>
           <button class="btn primary" type="submit">ایجاد پیش‌نویس</button>
         </form>
         <div id="workspace-notice" class="notice hidden" role="status"></div>
@@ -224,6 +232,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261220-8"></script>
+  <script type="module" src="./app.js?v=20261220-9"></script>
 </body>
 </html>
