@@ -105,7 +105,12 @@
             </div>
             <label>عنوان مکان<input name="location" maxlength="160" placeholder="نام تالار یا محل برگزاری"></label>
             <label>نشانی<input name="address" maxlength="300" placeholder="نشانی محل مراسم"></label>
-            <fieldset class="theme-picker"><legend>سبک ظاهری کارت</legend>
+            <fieldset class="background-presets-field">
+              <legend>طرح زمینه مناسب مراسم</legend>
+              <input type="hidden" name="background_preset" value="general-elegant">
+              <div id="background-preset-gallery" class="background-preset-gallery" aria-label="انتخاب طرح زمینه"></div>
+            </fieldset>
+            <fieldset class="theme-picker"><legend>رنگ‌بندی کلی کارت</legend>
               <label><input type="radio" name="theme" value="classic" checked><span class="theme-swatch classic-swatch">کلاسیک</span></label>
               <label><input type="radio" name="theme" value="rose"><span class="theme-swatch rose-swatch">رزگلد</span></label>
               <label><input type="radio" name="theme" value="midnight"><span class="theme-swatch midnight-swatch">شبانه</span></label>
