@@ -404,6 +404,7 @@ let draftBackgroundFile = null;
 let draftBackgroundObjectUrl = null;
 let backgroundPreviewObjectUrl = null;
 let resetDefaultBackgroundOnSave = false;
+let resetDefaultBackgroundOnSave = false;
 function setBackgroundImagePreview(url){const wrap=$("background-image-preview-wrap"),img=$("background-image-preview");if(!wrap||!img)return;if(url){img.src=url;wrap.classList.remove("hidden");}else{img.removeAttribute("src");wrap.classList.add("hidden");}}
 async function invokeBackgroundAction(action,invitationId,extra={}){const {data,error}=await supabase.functions.invoke("invitation-background",{body:{action,invitation_id:invitationId,...extra}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function uploadSelectedBackground(file,invitationId){if(!file)return null;const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};if(!allowed[file.type])throw new Error("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.");if(file.size>5*1024*1024)throw new Error("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");const signed=await invokeBackgroundAction("create-upload",invitationId,{content_type:file.type});const {error}=await supabase.storage.from("invitation-backgrounds").uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(error)throw error;return signed.path;}
@@ -414,6 +415,7 @@ async function openDesignEditor(invitation) {
   editingInvitationId=invitation.id;
   editingInvitation=invitation;
   editingDesign={};
+  resetDefaultBackgroundOnSave=false;
   resetDefaultBackgroundOnSave=false;
   selectedBackgroundFile=null;
   if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
@@ -552,6 +554,40 @@ function positionFromPointer(card,event){
   return {x:Math.max(2,Math.min(98,((event.clientX-rect.left)/rect.width)*100)),y:Math.max(2,Math.min(98,((event.clientY-rect.top)/rect.height)*100))};
 }
 $("toggle-position-mode").addEventListener("click",()=>setPositionMode(!positionModeEnabled));
+$("restore-saved-design").textContent="بازگردانی به تنظیمات پیش‌فرض";
+$("restore-saved-design").addEventListener("click",()=>{
+  if(!editingInvitationId)return;
+  const form=$("design-form");
+  const category=editingDesign.category||getPresetCategory(editingDesign);
+  const preset=getDefaultBackgroundPreset({...editingDesign,category});
+  form.elements.theme.value="classic";
+  form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value==="classic");
+  form.elements.font_family.value="vazirmatn";
+  form.elements.text_align.value="center";
+  form.elements.accent_color.value="#a27a3c";
+  form.elements.title_color.value="#a27a3c";
+  form.elements.body_color.value="#344054";
+  form.elements.background_color.value="#fffdf5";
+  form.elements.background_image.value="";
+  $("background-image-file").value="";
+  selectedBackgroundFile=null;
+  if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
+  delete editingDesign.background_image_signed_url;
+  delete editingDesign.background_image_preview_url;
+  form.elements.card_layout.value="classic";
+  form.elements.title_size.value="30";
+  form.elements.body_size.value="15";
+  form.elements.title_weight.value="700";
+  form.elements.frame_style.value="gold";
+  form.elements.background_preset.value=preset;
+  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",title_size:30,body_size:15,title_weight:700,frame_style:"gold",background_preset:preset};
+  delete editingDesign.element_positions;
+  resetDefaultBackgroundOnSave=true;
+  renderBackgroundPresetGallery(editingDesign);
+  updateSizeLabels();
+  renderDesignPreview(false);
+  message("تنظیمات ظاهری به حالت پیش‌فرض برنامه بازگشت. اطلاعات دعوت‌نامه حفظ شده‌اند؛ برای ثبت این حالت، «ذخیره طراحی کارت» را بزنید.",false,$("editor-notice"));
+});
 $("reset-element-positions").addEventListener("click",()=>{
   editingDesign={...editingDesign};delete editingDesign.element_positions;
   const card=$("editor-preview-card");applyElementPositions(card,{});
@@ -646,6 +682,7 @@ $("design-form").addEventListener("submit",async e=>{
     if(selectedBackgroundFile){uploadedPath=await uploadSelectedBackground(selectedBackgroundFile,editingInvitationId);editingDesign={...editingDesign,background_image_path:uploadedPath};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;editingDesign.background_image="";}
     const design=collectDesignForm();
     delete design.background_image_signed_url;delete design.background_image_preview_url;
+    if(resetDefaultBackgroundOnSave){design.background_image_path="";design.background_image="";}
     if(!selectedBackgroundFile&&!design.background_image_path&&previousPath)design.background_image_path="";
     const {error:titleError}=await supabase.from("invitations").update({title}).eq("id",editingInvitationId).eq("owner_id",currentUser.id);
     if(titleError)throw titleError;
@@ -654,7 +691,7 @@ $("design-form").addEventListener("submit",async e=>{
     uploadedPath=null;
     if(previousPath&&previousPath!==design.background_image_path)await deleteStoredBackground(previousPath,editingInvitationId).catch(()=>{});
     if(editingInvitation)editingInvitation.title=title;
-    editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;selectedBackgroundFile=null;
+    editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;selectedBackgroundFile=null;resetDefaultBackgroundOnSave=false;
     if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
     if(design.background_image_path){const signed=await invokeBackgroundAction("signed-view",editingInvitationId,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}
     message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
@@ -678,7 +715,7 @@ async function start() {
 document.addEventListener("click",e=>{const target=e.target.closest("[data-show]"); if(target) showMode(target.dataset.show);});
 $("back-home").addEventListener("click",showHome);
 $("refresh-invitations").addEventListener("click",()=>loadWorkspace().catch(e=>message(e.message,true,$("workspace-notice"))));
-$("restore-saved-design").addEventListener("click",async()=>{if(!editingInvitation)return;const button=$("restore-saved-design");button.disabled=true;button.textContent="در حال بازگردانی…";try{await openDesignEditor(editingInvitation);message("آخرین تنظیمات ذخیره‌شده بارگذاری شد؛ تغییرات ذخیره‌نشده کنار گذاشته شدند.",false,$("editor-notice"));}finally{button.disabled=false;button.textContent="بازگردانی تنظیمات قبلی";}});
+
 $("rsvp-recipient-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeRsvpInvitation||!currentUser)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form),name=String(f.get("name")||"").trim(),phone=normalizePhone(f.get("phone"));if(name.length<2||phone.length<7)return message("نام و شماره همراه معتبر وارد کنید.",true,$("rsvp-recipient-notice"));button.disabled=true;try{const {data:recipient,error}=await supabase.from("invitation_recipients").insert({invitation_id:activeRsvpInvitation.id,name,phone}).select("id").single();if(error)throw error;const {data:oldGuests}=await supabase.from("invitation_guests").select("id").eq("invitation_id",activeRsvpInvitation.id).eq("phone",phone).is("recipient_id",null).order("created_at",{ascending:false}).limit(1);if(oldGuests?.length)await supabase.from("invitation_guests").update({recipient_id:recipient.id}).eq("id",oldGuests[0].id);form.reset();message("مدعو با موفقیت اضافه شد.",false,$("rsvp-recipient-notice"));await refreshRsvpManager();await loadWorkspace();}catch(error){message(error.message.includes("invitation_recipients_invitation_phone_key")?"این شماره قبلاً برای همین دعوت‌نامه ثبت شده است.":error.message,true,$("rsvp-recipient-notice"));}finally{button.disabled=false;}});
 $("export-rsvp-csv").addEventListener("click",()=>{if(!activeRsvpInvitation)return;const rs=cachedRecipients.filter(r=>r.invitation_id===activeRsvpInvitation.id),rows=[["نام","شماره همراه","وضعیت","تعداد همراهان","پیام","زمان پاسخ"],...rs.map(r=>{const x=getRecipientResponse(r,cachedRsvpGuests).rsvp;return [r.name,r.phone,rsvpLabel(x?.response),x?.guests_count??"",x?.note??"",x?.created_at??""];})],csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="invitees-"+activeRsvpInvitation.id+".csv";a.click();URL.revokeObjectURL(url);});
 $("login-form").addEventListener("submit",async e=>{
