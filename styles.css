@@ -131,3 +131,13 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 .public-card[data-background-preset^="opening-"] .eyebrow,.public-card[data-background-preset="formal-midnight"] .eyebrow,.public-card[data-background-preset="graduation-midnight"] .eyebrow{color:#f3d79a}
 .public-card[data-background-preset^="opening-"] .public-details,.public-card[data-background-preset="formal-midnight"] .public-details,.public-card[data-background-preset="graduation-midnight"] .public-details{color:#fff}
 @media(max-width:560px){.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.background-preset-sample{min-height:68px}}
+
+/* Preview content visibility and readable fallback */
+#editor-preview-card .invitation-element,
+#public-card .invitation-element{display:block;visibility:visible;opacity:1;max-width:100%}
+#editor-preview-card .invitation-element h1,
+#public-card .invitation-element h1{display:block;visibility:visible;opacity:1}
+#editor-preview-card .public-details,
+#public-card .public-details{display:grid;visibility:visible;opacity:1;min-height:1.5em}
+#editor-preview-card .public-details p,
+#public-card .public-details p{display:block;visibility:visible;opacity:1}
