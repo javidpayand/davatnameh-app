@@ -268,3 +268,7 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
  .admin-user-controls select{grid-column:1/-1;width:100%}
  .admin-user-controls .btn{width:100%}
 }
+
+
+/* Release 20261220-17: editable invitation text colors */
+#editor-preview-card .public-details p,#editor-preview-card .public-details b,#card-view-card .public-details p,#card-view-card .public-details b,#public-card .public-details p,#public-card .public-details b{transition:color .12s ease}
