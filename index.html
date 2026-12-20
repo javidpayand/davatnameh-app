@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261220-4">
+  <link rel="stylesheet" href="./styles.css?v=20261220-5">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -92,11 +92,7 @@
           <button class="btn primary" type="submit">ایجاد پیش‌نویس</button>
         </form>
         <div id="workspace-notice" class="notice hidden" role="status"></div>
-        <section id="rsvp-overview" class="rsvp-overview hidden" aria-label="آمار کلی پاسخ دعوت‌ها"><div class="section-title"><div><span class="eyebrow">نمای مدیریتی</span><h3>وضعیت پاسخ مدعوین</h3></div></div><div id="rsvp-global-stats" class="rsvp-stat-grid"></div></section>
         <div id="invitation-list" class="invitation-list"><p class="empty-state">در حال دریافت دعوت‌نامه‌ها…</p></div>
-        <section id="rsvp-manager" class="rsvp-manager hidden" aria-labelledby="rsvp-manager-title"><div class="section-title"><div><span class="eyebrow">گزارش و پیگیری</span><h3 id="rsvp-manager-title">مدعوین و پاسخ‌ها</h3></div><button id="close-rsvp-manager" class="btn secondary" type="button">بستن</button></div><div id="rsvp-manager-stats" class="rsvp-stat-grid"></div>
-          <form id="rsvp-recipient-form" class="recipient-form"><label>نام و نام خانوادگی<input name="name" required minlength="2" maxlength="100" placeholder="نام مدعو"></label><label>شماره همراه<input name="phone" type="tel" required minlength="7" maxlength="30" placeholder="شماره‌ای که دعوت‌نامه برای آن ارسال می‌شود"></label><button class="btn primary" type="submit">افزودن به فهرست مدعوین</button></form>
-          <div class="recipient-list-head"><strong>فهرست مدعوین و وضعیت پاسخ</strong><button id="export-rsvp-csv" class="btn secondary" type="button">خروجی Excel / CSV</button></div><div id="rsvp-recipient-notice" class="notice hidden" role="status"></div><div id="rsvp-recipient-list" class="recipient-list"></div><p class="rsvp-help">برای تطبیق خودکار پاسخ، دعوت‌شونده باید همان شماره همراه ثبت‌شده در فهرست مدعوین را در فرم پاسخ وارد کند.</p></section>
         <section id="design-editor" class="design-editor hidden" aria-labelledby="editor-heading">
           <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div><button id="close-editor" class="btn secondary" type="button">بستن</button></div>
           <form id="design-form" class="design-form">
@@ -185,6 +181,24 @@
         </section>
       </section>
     </section>
+    <section id="rsvp-page" class="rsvp-page hidden" aria-labelledby="rsvp-manager-title">
+      <div class="rsvp-page-head">
+        <div><span class="eyebrow">داشبورد مدیریتی</span><h2 id="rsvp-manager-title">گزارش مدعوین و پاسخ‌ها</h2><p id="rsvp-manager-subtitle">آمار و جزئیات پاسخ دعوت‌شدگان</p></div>
+        <button id="close-rsvp-manager" class="btn secondary" type="button">بازگشت به فضای کار</button>
+      </div>
+      <section id="rsvp-manager" class="rsvp-manager">
+        <div id="rsvp-manager-stats" class="rsvp-stat-grid"></div>
+        <form id="rsvp-recipient-form" class="recipient-form">
+          <label>نام و نام خانوادگی<input name="name" required minlength="2" maxlength="100" placeholder="نام مدعو"></label>
+          <label>شماره همراه<input name="phone" type="tel" required minlength="7" maxlength="30" placeholder="شماره‌ای که دعوت‌نامه برای آن ارسال می‌شود"></label>
+          <button class="btn primary" type="submit">افزودن به فهرست مدعوین</button>
+        </form>
+        <div class="recipient-list-head"><strong>فهرست مدعوین و وضعیت پاسخ</strong><button id="export-rsvp-csv" class="btn secondary" type="button">خروجی Excel / CSV</button></div>
+        <div id="rsvp-recipient-notice" class="notice hidden" role="status"></div>
+        <div id="rsvp-recipient-list" class="recipient-list"></div>
+        <p class="rsvp-help">برای تطبیق خودکار پاسخ، دعوت‌شونده باید همان شماره همراه ثبت‌شده در فهرست مدعوین را در فرم پاسخ وارد کند.</p>
+      </section>
+    </section>
   </main>
 
   <section id="public-invitation" class="public-page hidden">
@@ -202,6 +216,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261220-4"></script>
+  <script type="module" src="./app.js?v=20261220-5"></script>
 </body>
 </html>
