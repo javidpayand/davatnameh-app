@@ -16,8 +16,8 @@ let publicSlug = null;
 let ownerCardView = false;
 const workspacePage = () => $("workspace-page");
 function setActiveTab(tab){$("app-tabs")?.querySelectorAll(".app-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
-function showWorkspace(){ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");$("rsvp-page").classList.add("hidden");$("card-view-page").classList.add("hidden");$("public-invitation").classList.add("hidden");workspacePage().classList.remove("hidden");$("app-tabs").classList.remove("hidden");$("app-tabs").querySelector("[data-tab=card]").disabled=true;setActiveTab("workspace");window.scrollTo({top:0,behavior:"smooth"});}
-function showCardView(){ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.add("hidden");$("card-view-page").classList.remove("hidden");$("app-tabs").classList.remove("hidden");$("app-tabs").querySelector("[data-tab=card]").disabled=false;setActiveTab("card");}
+function showWorkspace(){document.body.classList.remove("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");$("rsvp-page").classList.add("hidden");$("card-view-page").classList.add("hidden");$("public-invitation").classList.add("hidden");workspacePage().classList.remove("hidden");$("app-tabs").classList.remove("hidden");$("app-tabs").querySelector("[data-tab=card]").disabled=true;setActiveTab("workspace");window.scrollTo({top:0,behavior:"smooth"});}
+function showCardView(){document.body.classList.remove("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.add("hidden");$("card-view-page").classList.remove("hidden");$("app-tabs").classList.remove("hidden");$("app-tabs").querySelector("[data-tab=card]").disabled=false;setActiveTab("card");}
 
 
 function message(text, error=false, target=ui.notice) {
@@ -44,6 +44,7 @@ function showHome() {
   currentUser = null; ui.auth.classList.add("hidden"); ui.dashboard.classList.add("hidden"); workspacePage().classList.add("hidden"); $("card-view-page").classList.add("hidden"); $("app-tabs").classList.add("hidden"); $("rsvp-page").classList.add("hidden"); $("public-invitation").classList.add("hidden"); ui.welcome.classList.remove("hidden");
 }
 function showDashboard() {
+  document.body.classList.remove("guest-mode");
   ui.welcome.classList.add("hidden"); ui.auth.classList.add("hidden"); workspacePage().classList.add("hidden"); $("card-view-page").classList.add("hidden"); $("public-invitation").classList.add("hidden"); $("rsvp-page").classList.add("hidden"); ui.dashboard.classList.remove("hidden"); $("app-tabs").classList.remove("hidden"); $("app-tabs").querySelector("[data-tab=card]").disabled=true; setActiveTab("management");
 }
 
@@ -311,7 +312,7 @@ async function handlePublish(invitationId,existingSlug,button){
     message("دعوت‌نامه منتشر شد. لینک اختصاصی: "+url.toString(),false,$("workspace-notice"));await loadWorkspace();
   }catch(error){message("انتشار دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"));button.disabled=false;button.textContent=old;}
 }
-function showPublicPage(){ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("card-view-page").classList.add("hidden");$("app-tabs").classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.remove("hidden");}
+function showPublicPage(){document.body.classList.add("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("card-view-page").classList.add("hidden");$("app-tabs").classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.remove("hidden");}
 async function openPublicInvitation(slug,asOwner=false){
   publicSlug=slug;ownerCardView=asOwner;if(asOwner){showCardView();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری کارت…",false,$("card-view-notice"));}else{showPublicPage();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری دعوت‌نامه…",false,$("public-notice"));}
   try{
@@ -658,7 +659,6 @@ $("logout").addEventListener("click",async()=>{const {error}=await supabase.auth
 window.addEventListener("online",()=>ui.connection.textContent="آنلاین");
 window.addEventListener("offline",()=>ui.connection.textContent="آفلاین — امکانات حساب نیازمند اینترنت است");
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
-$("public-back").addEventListener("click",()=>{location.href=location.pathname;});
 $("rsvp-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!publicSlug)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form);
   button.disabled=true;button.textContent="در حال ثبت…";
