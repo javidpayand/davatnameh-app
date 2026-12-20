@@ -73,7 +73,7 @@ $("app-tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]"
 document.querySelectorAll("[data-open-workspace]").forEach(b=>b.addEventListener("click",showWorkspace));
 $("app-tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b||b.disabled)return;if(b.dataset.tab==="management")showDashboard();if(b.dataset.tab==="workspace")showWorkspace();});
 $("card-view-back").addEventListener("click",showDashboard);
-$("publish-card-view").addEventListener("click",async e=>{if(!activeCardInvitation)return;const result=await supabase.from("invitation_links").select("slug").eq("invitation_id",activeCardInvitation.id).eq("is_active",true).order("created_at",{ascending:false}).limit(1);if(result.error){message("دریافت لینک قبلی ناموفق بود: "+result.error.message,true,$("card-view-notice"));return;}const slug=result.data?.[0]?.slug||"";await handlePublish(activeCardInvitation.id,slug,e.currentTarget);activeCardInvitation.status="published";publicSlug=slug||publicSlug;$("share-card-view").disabled=false;$("publish-card-view").textContent="کپی لینک دعوت";});
+$("publish-card-view").addEventListener("click",async e=>{if(!activeCardInvitation)return;const result=await supabase.from("invitation_links").select("slug").eq("invitation_id",activeCardInvitation.id).eq("is_active",true).order("created_at",{ascending:false}).limit(1);if(result.error){message("دریافت لینک قبلی ناموفق بود: "+result.error.message,true,$("card-view-notice"));return;}const slug=result.data?.[0]?.slug||"";const publishedSlug=await handlePublish(activeCardInvitation.id,slug,e.currentTarget);if(publishedSlug){activeCardInvitation.status="published";publicSlug=publishedSlug;$("share-card-view").disabled=false;$("publish-card-view").textContent="کپی لینک دعوت";$("share-card-view").onclick=()=>shareInvitation(activeCardInvitation.title,publicSlug,$("share-card-view"));}});
 $("share-card-view").addEventListener("click",()=>{if(activeCardInvitation&&publicSlug)shareInvitation(activeCardInvitation.title,publicSlug,$("share-card-view"));});
 function renderTemplateGallery(){
   const gallery=$("template-gallery"),select=$("template-select");
@@ -255,7 +255,7 @@ async function loadWorkspace(){
  const latest=new Map();(links||[]).forEach(l=>{if(l.is_active&&!latest.has(l.invitation_id))latest.set(l.invitation_id,l);});list.replaceChildren();
  rows.forEach(row=>{const card=document.createElement("article");card.className="invitation-item dashboard-invitation-item";const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");title.textContent=row.title;meta.textContent=(row.status==="draft"?"پیش‌نویس":row.status==="published"?"منتشرشده":"بایگانی‌شده")+" · ایجاد: "+new Date(row.created_at).toLocaleDateString("fa-IR");info.append(title,meta);card.append(info);const link=latest.get(row.id),guests=cachedRecipients.filter(r=>r.invitation_id===row.id),replied=guests.filter(r=>!!getRecipientResponse(r,cachedRsvpGuests).rsvp).length,mini=document.createElement("small");mini.className="invitation-rsvp-mini";mini.textContent=guests.length?"مدعو: "+guests.length+" · پاسخ‌داده: "+replied+" · بی‌پاسخ: "+(guests.length-replied):"هنوز فهرست مدعوین ثبت نشده است";card.append(mini);const actions=document.createElement("div");actions.className="invitation-actions";
  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="ویرایش طراحی";edit.addEventListener("click",()=>{showWorkspace();openDesignEditor(row);});actions.append(edit);
- const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده کارت";view.disabled=!link;view.addEventListener("click",()=>openPublicInvitation(link.slug,true,row));actions.append(view);
+ const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده کارت";view.addEventListener("click",()=>openOwnerCardPreview(row,link?.slug||""));actions.append(view);
  const manage=document.createElement("button");manage.type="button";manage.className="btn secondary";manage.textContent="مدیریت مدعوین و پاسخ‌ها";manage.addEventListener("click",()=>openRsvpManager(row).catch(e=>message("بارگذاری گزارش پاسخ‌ها ناموفق بود: "+e.message,true,$("rsvp-recipient-notice"))));actions.append(manage);
  if(link){const share=document.createElement("button");share.type="button";share.className="btn secondary";share.textContent="ارسال لینک";share.addEventListener("click",()=>shareInvitation(row.title,link.slug,share));actions.append(share);}
  card.append(actions);list.append(card);});
@@ -312,10 +312,28 @@ async function handlePublish(invitationId,existingSlug,button){
     if(updateError){if(!existingSlug)await supabase.from("invitation_links").delete().eq("invitation_id",invitationId).eq("slug",slug);throw updateError;}
     const url=getInvitationUrl(slug);
     try{await navigator.clipboard.writeText(url.toString());}catch{}
-    message("دعوت‌نامه منتشر شد. لینک اختصاصی: "+url.toString(),false,$("workspace-notice"));await loadWorkspace();
-  }catch(error){message("انتشار دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"));button.disabled=false;button.textContent=old;}
+    message("دعوت‌نامه منتشر شد. لینک اختصاصی: "+url.toString(),false,$("workspace-notice"));await loadWorkspace();return slug;
+  }catch(error){message("انتشار دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"));button.disabled=false;button.textContent=old;return null;}
 }
 function showPublicPage(){document.body.classList.add("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("card-view-page").classList.add("hidden");$("app-tabs").classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.remove("hidden");}
+async function openOwnerCardPreview(invitation,slug=""){
+  activeCardInvitation=invitation;publicSlug=slug||null;showCardView();
+  const publishButton=$("publish-card-view"),shareButton=$("share-card-view");
+  publishButton.disabled=false;publishButton.textContent=invitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";
+  shareButton.disabled=!slug;
+  message("در حال آماده‌سازی پیش‌نمایش…",false,$("card-view-notice"));
+  try{
+    const {data,error}=await supabase.from("invitation_designs").select("design_json").eq("invitation_id",invitation.id).maybeSingle();
+    if(error)throw error;
+    const design=data?.design_json&&typeof data.design_json==="object"?data.design_json:{};
+    const card=$("card-view-card"),details=$("card-view-details");
+    card.dataset.theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
+    applyDesignStyles(card,design);
+    renderInvitationText(card,design.card_title||invitation.title||"دعوت‌نامه",design,details);
+    applyDesignStyles(card,design);
+    message("",false,$("card-view-notice"));
+  }catch(error){message("پیش‌نمایش کارت بارگذاری نشد: "+error.message,true,$("card-view-notice"));}
+}
 async function openPublicInvitation(slug,asOwner=false,invitation=null){
   publicSlug=slug;ownerCardView=asOwner;if(asOwner){activeCardInvitation=invitation||activeCardInvitation;const publishButton=$("publish-card-view"),shareButton=$("share-card-view");if(activeCardInvitation){publishButton.disabled=false;publishButton.textContent=activeCardInvitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";shareButton.disabled=activeCardInvitation.status!=="published";}else{publishButton.disabled=true;shareButton.disabled=true;}}if(asOwner){showCardView();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری کارت…",false,$("card-view-notice"));}else{showPublicPage();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری دعوت‌نامه…",false,$("public-notice"));}
   try{
