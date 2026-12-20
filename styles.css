@@ -227,3 +227,12 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 
 /* Corrected static three-page layout */
 .management-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}.management-action-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px;border:1px solid #e0e9e1;border-radius:18px;background:linear-gradient(145deg,#fff,#f6faf6);box-shadow:0 10px 30px #173b330a}.management-action-card h3{margin:0;color:#204b3d}.management-action-card p{margin:0 0 8px;color:#68786f;line-height:1.9;font-size:13px}.management-action-card .btn{margin-top:auto}.workspace-page{display:block;width:100%;min-width:0}.workspace-page.hidden{display:none!important}#workspace-root{display:block;width:100%;min-width:0}.app-tabs{width:100%;box-sizing:border-box}.app-tab[disabled]{opacity:.38;cursor:not-allowed}@media(max-width:650px){.management-actions{grid-template-columns:1fr}.management-action-card{padding:17px}}
+
+
+/* Guest-only public invitation view: no manager navigation or site chrome */
+body.guest-mode .topbar,
+body.guest-mode footer{display:none!important}
+body.guest-mode main{display:none!important}
+body.guest-mode #public-invitation{display:block!important;width:min(760px,calc(100% - 28px));margin:28px auto 48px}
+body.guest-mode #public-invitation .rsvp-card{margin:18px auto 0}
+body.guest-mode #public-invitation .public-card{margin:0 auto}
