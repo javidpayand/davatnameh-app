@@ -112,7 +112,7 @@ function renderTemplateGallery(){
     const category=document.createElement("small");category.textContent=design.category||"عمومی";
     const title=document.createElement("strong");title.textContent=template.title;
     const sample=document.createElement("span");sample.className="template-sample";
-    const artwork={"عروسی":"wedding.svg","نامزدی":"engagement.svg","تولد":"birthday.svg","افتتاحیه":"opening.svg","فارغ‌التحصیلی":"graduation.svg","رسمی":"formal.svg"}[design.category]||"formal.svg";
+    const artwork={"عروسی":"wedding.svg","نامزدی":"engagement.svg","تولد":"birthday.svg","افتتاحیه":"opening.svg","فارغ‌التحصیلی":"graduation.svg","رسمی":"formal.svg","ترحیم":"memorial.svg","نوروز":"nowruz.svg","شب یلدا":"yalda.svg","چهارشنبه‌سوری":"chaharshanbe.svg","سیزده‌بدر":"sizdahbedar.svg","مهرگان":"mehrgan.svg","سپندارمذگان":"sepandarmazgan.svg","سده":"sdeh.svg","تیرگان":"tirgan.svg"}[design.category]||"formal.svg";
     const art=document.createElement("img");art.src="./assets/templates/"+artwork;art.alt="پیش‌نمایش هنری "+template.title;art.loading="lazy";sample.append(art);
     button.append(category,title,sample);
     button.addEventListener("click",()=>{select.value=template.id;renderTemplateGallery();renderDraftBackgroundGallery();});
@@ -120,7 +120,7 @@ function renderTemplateGallery(){
   });
 }
 $("template-select").addEventListener("change",()=>{renderTemplateGallery();renderDraftBackgroundGallery();});
-const BACKGROUND_PRESETS={"عروسی":[["wedding-petals","گلبرگ‌های عاشقانه"],["wedding-gold","قوس طلایی"],["wedding-lace","گل و تور ظریف"]],"نامزدی":[["engagement-rose","رزگلد لطیف"],["engagement-hearts","قلب‌های عاشقانه"],["engagement-blush","شکوفه‌های صورتی"]],"تولد":[["birthday-confetti","کنفتی و شادی"],["birthday-balloons","بادکنک‌های رنگی"],["birthday-cake","جشن و ستاره"]],"افتتاحیه":[["opening-grand","افتتاحیه باشکوه"],["opening-ribbon","روبان طلایی"],["opening-lights","نور و درخشش"]],"فارغ‌التحصیلی":[["graduation-laurel","تاج افتخار"],["graduation-confetti","جشن موفقیت"],["graduation-midnight","شب فارغ‌التحصیلی"]],"رسمی":[["formal-midnight","سرمه‌ای فاخر"],["formal-marble","سنگ مرمر روشن"],["formal-gold","طلایی مینیمال"]],"عمومی":[["general-elegant","ظرافت کلاسیک"],["general-floral","گل‌های لطیف"],["general-celebration","جشن رنگی"]]};
+const BACKGROUND_PRESETS={"عروسی":[["wedding-petals","گلبرگ‌های عاشقانه"],["wedding-gold","قوس طلایی"],["wedding-lace","گل و تور ظریف"]],"نامزدی":[["engagement-rose","رزگلد لطیف"],["engagement-hearts","قلب‌های عاشقانه"],["engagement-blush","شکوفه‌های صورتی"]],"تولد":[["birthday-confetti","کنفتی و شادی"],["birthday-balloons","بادکنک‌های رنگی"],["birthday-cake","جشن و ستاره"]],"افتتاحیه":[["opening-grand","افتتاحیه باشکوه"],["opening-ribbon","روبان طلایی"],["opening-lights","نور و درخشش"]],"فارغ‌التحصیلی":[["graduation-laurel","تاج افتخار"],["graduation-confetti","جشن موفقیت"],["graduation-midnight","شب فارغ‌التحصیلی"]],"رسمی":[["formal-midnight","سرمه‌ای فاخر"],["formal-marble","سنگ مرمر روشن"],["formal-gold","طلایی مینیمال"]],"ترحیم":[["memorial-lily","سوسن سفید"],["memorial-candle","شمع یادبود"],["memorial-blackgold","مشکی و طلایی آرام"]],"نوروز":[["nowruz-hyacinth","سنبل بهاری"],["nowruz-h haftsin","هفت‌سین ایرانی"],["nowruz-spring","شکوفه بهار"]],"شب یلدا":[["yalda-pomegranate","انار سرخ"],["yalda-night","شب بلند یلدا"],["yalda-poetry","نقش شعر و انار"]],"چهارشنبه‌سوری":[["chaharshanbe-fire","شعله‌های آتش"],["chaharshanbe-sparks","جرقه‌های شادی"],["chaharshanbe-redgold","سرخ و طلایی"]],"سیزده‌بدر":[["sizdah-green","سبزه و طبیعت"],["sizdah-blossom","شکوفه‌های بهاری"],["sizdah-sky","آسمان بهاری"]],"مهرگان":[["mehrgan-pomegranate","انار مهرگان"],["mehrgan-gold","زرین و باشکوه"],["mehrgan-autumn","رنگ‌های پاییزی"]],"سپندارمذگان":[["sepandar-rose","گل سرخ"],["sepandar-heart","نقش مهر"],["sepandar-blush","صورتی لطیف"]],"سده":[["sdeh-fire","آتش سده"],["sdeh-night","شب جشن سده"],["sdeh-gold","شکوه آتش"]],"تیرگان":[["tirgan-water","آب و باران"],["tirgan-rainbow","رنگین‌کمان"],["tirgan-blue","آبی فیروزه‌ای"]],"عمومی":[["general-elegant","ظرافت کلاسیک"],["general-floral","گل‌های لطیف"],["general-celebration","جشن رنگی"]]};
 function renderDraftBackgroundGallery(){
   const gallery=$("draft-background-gallery"),select=$("template-select"),hidden=$("draft-background-preset"),hint=$("draft-background-hint");
   if(!gallery||!select||!hidden)return;
@@ -150,7 +150,7 @@ function getDefaultBackgroundPreset(design={}){
 }
 function getBackgroundArtPath(preset){
   const prefix=String(preset||"").split("-")[0];
-  const art={wedding:"wedding",engagement:"engagement",birthday:"birthday",opening:"opening",graduation:"graduation",formal:"formal",general:"general"}[prefix]||"general";
+  const art={wedding:"wedding",engagement:"engagement",birthday:"birthday",opening:"opening",graduation:"graduation",formal:"formal",memorial:"memorial",nowruz:"nowruz",yalda:"yalda",chaharshanbe:"chaharshanbe",sizdahbedar:"sizdahbedar",mehrgan:"mehrgan",sepandar:"sepandarmazgan",sdeh:"sdeh",tirgan:"tirgan",general:"general"}[prefix]||"general";
   return "./assets/invitation-backgrounds/"+art+".svg";
 }
 function getPresetTint(preset){
@@ -161,7 +161,7 @@ function getPresetTint(preset){
     confetti:"rgba(255,190,63,.20)",balloons:"rgba(75,197,196,.18)",cake:"rgba(245,126,166,.18)",
     grand:"rgba(29,66,74,.12)",ribbon:"rgba(215,166,77,.20)",lights:"rgba(246,205,98,.18)",
     laurel:"rgba(133,167,119,.18)",midnight:"rgba(31,53,85,.18)",marble:"rgba(220,225,230,.16)",
-    elegant:"rgba(255,255,255,.08)",floral:"rgba(225,151,170,.18)",celebration:"rgba(242,178,65,.18)"
+    elegant:"rgba(255,255,255,.08)",floral:"rgba(225,151,170,.18)",celebration:"rgba(242,178,65,.18)",lily:"rgba(255,255,255,.18)",candle:"rgba(224,207,160,.18)",blackgold:"rgba(195,164,103,.18)",hyacinth:"rgba(169,119,185,.18)",haftsin:"rgba(91,158,117,.18)",spring:"rgba(143,190,132,.18)",pomegranate:"rgba(181,42,63,.20)",night:"rgba(36,42,83,.18)",poetry:"rgba(160,68,91,.18)",fire:"rgba(237,95,43,.22)",sparks:"rgba(245,171,65,.18)",redgold:"rgba(190,72,54,.18)",green:"rgba(108,163,105,.18)",blossom:"rgba(240,170,178,.18)",sky:"rgba(110,176,212,.18)",autumn:"rgba(190,111,57,.18)",heart:"rgba(218,100,126,.18)",rose:"rgba(210,119,137,.18)",water:"rgba(76,166,193,.18)",rainbow:"rgba(135,156,201,.18)",blue:"rgba(69,150,185,.18)"
   };
   return tints[key]||"rgba(255,255,255,.12)";
 }
