@@ -179,50 +179,33 @@ function renderInvitationText(card,title,design={},detailsElement){
 function addOption(select, value, label) {
   const option=document.createElement("option"); option.value=value; option.textContent=label; select.append(option);
 }
-async function loadWorkspace() {
-  if (!currentUser || !supabase) return;
-  const list=$("invitation-list"), select=$("template-select");
-  list.replaceChildren();
-  const loading=document.createElement("p"); loading.className="empty-state"; loading.textContent="در حال دریافت اطلاعات…"; list.append(loading);
-  const [{data:rows,error:rowsError},{data:templateRows,error:templateError}] = await Promise.all([
-    supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false}),
-    supabase.from("invitation_templates").select("id,title,design_schema").eq("is_active",true).order("created_at",{ascending:false})
-  ]);
-  if (rowsError) { message("دریافت دعوت‌نامه‌ها ناموفق بود: "+rowsError.message,true,$("workspace-notice")); list.replaceChildren(); return; }
-  templates=templateRows||[]; select.replaceChildren(); addOption(select,"","بدون قالب (شروع ساده)");
-  if (templateError) message("قالب‌ها فعلاً بارگذاری نشدند؛ می‌توانید بدون قالب شروع کنید.",true,$("workspace-notice"));
-  else { templates.forEach(t=>addOption(select,t.id,t.title)); renderTemplateGallery(); }
-  if (!rows?.length) { const empty=document.createElement("p"); empty.className="empty-state"; empty.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید."; list.replaceChildren(empty); return; }
-  const {data:links}=await supabase.from("invitation_links").select("id,invitation_id,slug,is_active").in("invitation_id",rows.map(r=>r.id)).order("created_at",{ascending:false});
-  const latestLink=new Map(); (links||[]).forEach(l=>{if(l.is_active&&!latestLink.has(l.invitation_id))latestLink.set(l.invitation_id,l);});
-  list.replaceChildren();
-  rows.forEach(row=>{
-    const card=document.createElement("article"); card.className="invitation-item";
-    const info=document.createElement("div"), title=document.createElement("strong"), meta=document.createElement("small");
-    title.textContent=row.title; meta.textContent=`${row.status==="draft"?"پیش‌نویس":row.status==="published"?"منتشرشده":"بایگانی‌شده"} · ${new Date(row.created_at).toLocaleDateString("fa-IR")}`;
-    info.append(title,meta); card.append(info);
-    const actions=document.createElement("div"); actions.className="invitation-actions";
-    const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="طراحی کارت";edit.addEventListener("click",()=>openDesignEditor(row));actions.append(edit);
-    const link=latestLink.get(row.id), action=document.createElement("button");
-    action.type="button"; action.className="btn "+(link?"secondary":"primary"); action.textContent=link?"کپی لینک دعوت":"انتشار دعوت‌نامه";
-    action.addEventListener("click",()=>handlePublish(row.id,link?.slug||"",action)); actions.append(action);
-    if(link){
-      const share=document.createElement("button");
-      share.type="button";
-      share.className="btn primary";
-      share.textContent="ارسال دعوت‌نامه";
-      share.addEventListener("click",()=>shareInvitation(row.title,link.slug,share));
-      actions.append(share);
-      const view=document.createElement("button");
-      view.type="button";
-      view.className="btn secondary";
-      view.textContent="مشاهده";
-      view.addEventListener("click",()=>openPublicInvitation(link.slug));
-      actions.append(view);
-    }
-    card.append(actions);list.append(card);
-  });
+let activeRsvpInvitation=null,cachedRecipients=[],cachedRsvpGuests=[];
+function normalizePhone(value){const d=String(value||"").replace(/[۰-۹]/g,x=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(x))).replace(/[٠-٩]/g,x=>String("٠١٢٣٤٥٦٧٨٩".indexOf(x))).replace(/[^0-9]/g,"");return d.startsWith("0098")?"0"+d.slice(4):d.startsWith("98")&&d.length>=11?"0"+d.slice(2):d;}
+function rsvpLabel(v){return v==="accepted"?"پذیرفته":v==="declined"?"رد کرده":v==="maybe"?"نامطمئن":"بدون پاسخ";}
+function getRecipientResponse(r,guests){const gs=guests.filter(g=>g.recipient_id===r.id).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const guest=gs[0],rsvp=Array.isArray(guest?.invitation_rsvps)?guest.invitation_rsvps[0]:guest?.invitation_rsvps;return {guest,rsvp};}
+function createStatCard(label,value,tone){const el=document.createElement("article");el.className="rsvp-stat "+tone;const n=document.createElement("strong"),t=document.createElement("span");n.textContent=String(value);t.textContent=label;el.append(n,t);return el;}
+async function loadRSVPRecords(ids){if(!ids.length)return {recipients:[],guests:[]};const [a,b]=await Promise.all([supabase.from("invitation_recipients").select("id,invitation_id,name,phone,created_at").in("invitation_id",ids).order("created_at"),supabase.from("invitation_guests").select("id,invitation_id,recipient_id,name,phone,created_at,invitation_rsvps(response,guests_count,note,created_at)").in("invitation_id",ids).order("created_at",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;return {recipients:a.data||[],guests:b.data||[]};}
+function renderGlobalRsvpOverview(rows,recipients,guests){const panel=$("rsvp-overview"),stats=$("rsvp-global-stats");if(!panel||!stats)return;const ids=new Set(rows.filter(r=>r.status==="published").map(r=>r.id)),list=recipients.filter(r=>ids.has(r.invitation_id)),c={accepted:0,declined:0,maybe:0,pending:0};list.forEach(r=>{const x=getRecipientResponse(r,guests).rsvp;if(!x)c.pending++;else c[x.response]++;});stats.replaceChildren(createStatCard("کل مدعوین ثبت‌شده",list.length,"neutral"),createStatCard("پذیرفته‌اند",c.accepted,"accepted"),createStatCard("بدون پاسخ",c.pending,"pending"),createStatCard("رد کرده‌اند",c.declined,"declined"),createStatCard("نامطمئن",c.maybe,"maybe"));panel.classList.toggle("hidden",!rows.length);}
+async function loadWorkspace(){
+ if(!currentUser||!supabase)return;const list=$("invitation-list"),select=$("template-select");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت اطلاعات…";list.append(loading);
+ const [{data:rows,error:re},{data:ts,error:te}]=await Promise.all([supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false}),supabase.from("invitation_templates").select("id,title,design_schema").eq("is_active",true).order("created_at",{ascending:false})]);
+ if(re){message("دریافت دعوت‌نامه‌ها ناموفق بود: "+re.message,true,$("workspace-notice"));list.replaceChildren();return;}templates=ts||[];select.replaceChildren();addOption(select,"","بدون قالب (شروع ساده)");if(te)message("قالب‌ها فعلاً بارگذاری نشدند؛ می‌توانید بدون قالب شروع کنید.",true,$("workspace-notice"));else{templates.forEach(t=>addOption(select,t.id,t.title));renderTemplateGallery();}
+ if(!rows?.length){const x=document.createElement("p");x.className="empty-state";x.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید.";list.replaceChildren(x);$("rsvp-overview")?.classList.add("hidden");return;}
+ const ids=rows.map(r=>r.id),[{data:links,error:le},data]=await Promise.all([supabase.from("invitation_links").select("id,invitation_id,slug,is_active").in("invitation_id",ids).order("created_at",{ascending:false}),loadRSVPRecords(ids)]);if(le)throw le;
+ cachedRecipients=data.recipients;cachedRsvpGuests=data.guests;renderGlobalRsvpOverview(rows,cachedRecipients,cachedRsvpGuests);
+ const latest=new Map();(links||[]).forEach(l=>{if(l.is_active&&!latest.has(l.invitation_id))latest.set(l.invitation_id,l);});list.replaceChildren();
+ rows.forEach(row=>{const card=document.createElement("article");card.className="invitation-item";const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");title.textContent=row.title;meta.textContent=(row.status==="draft"?"پیش‌نویس":row.status==="published"?"منتشرشده":"بایگانی‌شده")+" · "+new Date(row.created_at).toLocaleDateString("fa-IR");info.append(title,meta);card.append(info);const actions=document.createElement("div");actions.className="invitation-actions";
+ const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="طراحی کارت";edit.addEventListener("click",()=>openDesignEditor(row));actions.append(edit);
+ const manage=document.createElement("button");manage.type="button";manage.className="btn secondary";manage.textContent="مدیریت مدعوین و پاسخ‌ها";manage.addEventListener("click",()=>openRsvpManager(row));actions.append(manage);
+ const link=latest.get(row.id),action=document.createElement("button");action.type="button";action.className="btn "+(link?"secondary":"primary");action.textContent=link?"کپی لینک دعوت":"انتشار دعوت‌نامه";action.addEventListener("click",()=>handlePublish(row.id,link?.slug||"",action));actions.append(action);
+ if(link){const share=document.createElement("button");share.type="button";share.className="btn primary";share.textContent="ارسال دعوت‌نامه";share.addEventListener("click",()=>shareInvitation(row.title,link.slug,share));actions.append(share);const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده";view.addEventListener("click",()=>openPublicInvitation(link.slug));actions.append(view);}
+ const guests=cachedRecipients.filter(r=>r.invitation_id===row.id),replied=guests.filter(r=>!!getRecipientResponse(r,cachedRsvpGuests).rsvp).length,mini=document.createElement("small");mini.className="invitation-rsvp-mini";mini.textContent=guests.length?"مدعو: "+guests.length+" · پاسخ‌داده: "+replied+" · بی‌پاسخ: "+(guests.length-replied):"هنوز فهرست مدعوین ثبت نشده است";card.append(actions,mini);list.append(card);});
 }
+async function openRsvpManager(invitation){activeRsvpInvitation=invitation;$("rsvp-manager-title").textContent="مدعوین و پاسخ‌ها: "+invitation.title;$("rsvp-manager").classList.remove("hidden");$("rsvp-manager").scrollIntoView({behavior:"smooth",block:"start"});$("rsvp-recipient-notice").classList.add("hidden");await refreshRsvpManager();}
+async function refreshRsvpManager(){if(!activeRsvpInvitation||!supabase)return;const id=activeRsvpInvitation.id,[a,b]=await Promise.all([supabase.from("invitation_recipients").select("id,invitation_id,name,phone,created_at").eq("invitation_id",id).order("created_at"),supabase.from("invitation_guests").select("id,invitation_id,recipient_id,name,phone,created_at,invitation_rsvps(response,guests_count,note,created_at)").eq("invitation_id",id).order("created_at",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;const rs=a.data||[],gs=b.data||[];cachedRecipients=cachedRecipients.filter(r=>r.invitation_id!==id).concat(rs);cachedRsvpGuests=cachedRsvpGuests.filter(g=>g.invitation_id!==id).concat(gs);const c={accepted:0,declined:0,maybe:0,pending:0};rs.forEach(r=>{const x=getRecipientResponse(r,gs).rsvp;if(!x)c.pending++;else c[x.response]++;});$("rsvp-manager-stats").replaceChildren(createStatCard("کل مدعوین",rs.length,"neutral"),createStatCard("پذیرفته‌اند",c.accepted,"accepted"),createStatCard("بدون پاسخ",c.pending,"pending"),createStatCard("رد کرده‌اند",c.declined,"declined"),createStatCard("نامطمئن",c.maybe,"maybe"));const list=$("rsvp-recipient-list");list.replaceChildren();if(!rs.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="هنوز مدعوی ثبت نشده است. نام و شماره همراه را اضافه کنید تا پاسخ‌ها قابل پیگیری باشند.";list.append(empty);return;}
+ rs.forEach(r=>{const x=getRecipientResponse(r,gs).rsvp,item=document.createElement("article");item.className="recipient-row";const details=document.createElement("div"),name=document.createElement("strong"),phone=document.createElement("small"),status=document.createElement("span");name.textContent=r.name;phone.textContent=r.phone;status.className="recipient-status "+(x?.response||"pending");status.textContent=rsvpLabel(x?.response);details.append(name,phone);item.append(details,status);if(x){const extra=document.createElement("div");extra.className="recipient-extra";const count=document.createElement("span"),note=document.createElement("span"),date=document.createElement("small");count.textContent="تعداد همراهان: "+x.guests_count;note.textContent=x.note?"پیام: "+x.note:"بدون پیام";date.textContent=new Date(x.created_at).toLocaleString("fa-IR");extra.append(count,note,date);item.append(extra);}const del=document.createElement("button");del.type="button";del.className="btn subtle-danger";del.textContent="حذف";del.addEventListener("click",async()=>{if(!confirm("این مدعو از فهرست حذف شود؟"))return;const {error}=await supabase.from("invitation_recipients").delete().eq("id",r.id);if(error)message(error.message,true,$("rsvp-recipient-notice"));else{await refreshRsvpManager();await loadWorkspace();}});item.append(del);list.append(item);});
+}
+
 function getInvitationUrl(slug){
   const url=new URL(location.href);
   url.search="";
@@ -526,6 +509,9 @@ async function start() {
 document.addEventListener("click",e=>{const target=e.target.closest("[data-show]"); if(target) showMode(target.dataset.show);});
 $("back-home").addEventListener("click",showHome);
 $("refresh-invitations").addEventListener("click",()=>loadWorkspace().catch(e=>message(e.message,true,$("workspace-notice"))));
+$("close-rsvp-manager").addEventListener("click",()=>{$("rsvp-manager").classList.add("hidden");activeRsvpInvitation=null;});
+$("rsvp-recipient-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeRsvpInvitation||!currentUser)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form),name=String(f.get("name")||"").trim(),phone=normalizePhone(f.get("phone"));if(name.length<2||phone.length<7)return message("نام و شماره همراه معتبر وارد کنید.",true,$("rsvp-recipient-notice"));button.disabled=true;try{const {data:recipient,error}=await supabase.from("invitation_recipients").insert({invitation_id:activeRsvpInvitation.id,name,phone}).select("id").single();if(error)throw error;const {data:oldGuests}=await supabase.from("invitation_guests").select("id").eq("invitation_id",activeRsvpInvitation.id).eq("phone",phone).is("recipient_id",null).order("created_at",{ascending:false}).limit(1);if(oldGuests?.length)await supabase.from("invitation_guests").update({recipient_id:recipient.id}).eq("id",oldGuests[0].id);form.reset();message("مدعو با موفقیت اضافه شد.",false,$("rsvp-recipient-notice"));await refreshRsvpManager();await loadWorkspace();}catch(error){message(error.message.includes("invitation_recipients_invitation_phone_key")?"این شماره قبلاً برای همین دعوت‌نامه ثبت شده است.":error.message,true,$("rsvp-recipient-notice"));}finally{button.disabled=false;}});
+$("export-rsvp-csv").addEventListener("click",()=>{if(!activeRsvpInvitation)return;const rs=cachedRecipients.filter(r=>r.invitation_id===activeRsvpInvitation.id),rows=[["نام","شماره همراه","وضعیت","تعداد همراهان","پیام","زمان پاسخ"],...rs.map(r=>{const x=getRecipientResponse(r,cachedRsvpGuests).rsvp;return [r.name,r.phone,rsvpLabel(x?.response),x?.guests_count??"",x?.note??"",x?.created_at??""];})],csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="invitees-"+activeRsvpInvitation.id+".csv";a.click();URL.revokeObjectURL(url);});
 $("login-form").addEventListener("submit",async e=>{
   e.preventDefault(); const f=new FormData(e.currentTarget);
   const {error}=await supabase.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});
@@ -580,7 +566,7 @@ $("rsvp-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!publicSlug)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form);
   button.disabled=true;button.textContent="در حال ثبت…";
   try{
-    const response=await fetch(`${SUPABASE_URL}/functions/v1/submit-invitation-rsvp`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:publicSlug,name:f.get("name"),phone:f.get("phone"),response:f.get("response"),guests_count:Number(f.get("guests_count")),note:f.get("note")})});
+    const response=await fetch(`${SUPABASE_URL}/functions/v1/submit-invitation-rsvp`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:publicSlug,name:f.get("name"),phone:normalizePhone(f.get("phone")),response:f.get("response"),guests_count:Number(f.get("guests_count")),note:f.get("note")})});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"ثبت پاسخ ناموفق بود.");message(data.message||"پاسخ شما ثبت شد.",false,$("public-notice"));form.reset();
   }catch(error){message(error.message,true,$("public-notice"));}finally{button.disabled=false;button.textContent="ثبت پاسخ";}
 });
