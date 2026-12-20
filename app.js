@@ -89,20 +89,36 @@ function getDefaultBackgroundPreset(design={}){
 }
 function renderBackgroundPresetGallery(design={}){
   const gallery=$("background-preset-gallery"),form=$("design-form");
-  if(!gallery||!form.elements.background_preset)return;
-  const category=getPresetCategory(design),items=BACKGROUND_PRESETS[category];
-  gallery.replaceChildren();
-  const current=items.some(item=>item[0]===form.elements.background_preset.value)?form.elements.background_preset.value:getDefaultBackgroundPreset(design);
-  form.elements.background_preset.value=current;
+  if(!gallery||!form)return;
+  let presetInput=form.querySelector('[name="background_preset"]');
+  if(!presetInput){
+    presetInput=document.createElement("input");
+    presetInput.type="hidden";
+    presetInput.name="background_preset";
+    form.append(presetInput);
+  }
+  const category=getPresetCategory(design);
+  const items=BACKGROUND_PRESETS[category]||BACKGROUND_PRESETS["عمومی"];
+  const saved=String(presetInput.value||"");
+  const current=items.some(item=>item[0]===saved)?saved:getDefaultBackgroundPreset({...design,category});
+  presetInput.value=current;
   gallery.dataset.category=category;
+  gallery.replaceChildren();
   items.forEach(([id,label])=>{
-    const button=document.createElement("button");button.type="button";button.className="background-preset-tile";button.dataset.preset=id;button.setAttribute("aria-pressed",String(id===current));
-    const sample=document.createElement("span");sample.className="background-preset-sample";sample.dataset.preset=id;
-    const caption=document.createElement("strong");caption.textContent=label;
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="background-preset-tile";
+    button.dataset.preset=id;
+    button.setAttribute("aria-pressed",String(id===current));
+    const sample=document.createElement("span");
+    sample.className="background-preset-sample";
+    sample.dataset.preset=id;
+    const caption=document.createElement("strong");
+    caption.textContent=label;
     button.append(sample,caption);
     button.addEventListener("click",()=>{
-      form.elements.background_preset.value=id;
-      renderBackgroundPresetGallery({...editingDesign,category});
+      presetInput.value=id;
+      gallery.querySelectorAll(".background-preset-tile").forEach(tile=>tile.setAttribute("aria-pressed",String(tile.dataset.preset===id)));
       renderDesignPreview(false);
     });
     gallery.append(button);
@@ -116,17 +132,31 @@ function getDesignText(design,key){
 }
 function renderInvitationText(card,title,design={},detailsElement){
   if(!card||!detailsElement)throw new Error("ساختار پیش‌نمایش کارت کامل نیست.");
+  let eyebrow=card.querySelector(".eyebrow");
+  if(!eyebrow){
+    eyebrow=document.createElement("span");
+    eyebrow.className="eyebrow";
+    eyebrow.textContent="شما به این مراسم دعوتید";
+  }
   let titleNode=card.querySelector("h1");
-  if(!titleNode){titleNode=document.createElement("h1");card.prepend(titleNode);}
+  if(!titleNode)titleNode=document.createElement("h1");
   titleNode.textContent=String(title||"دعوت‌نامه");
-  ensurePositionedWrapper(titleNode,"title");
+
+  const titleWrapper=document.createElement("div");
+  titleWrapper.className="invitation-element";
+  titleWrapper.dataset.elementKey="title";
+  titleWrapper.appendChild(titleNode);
   detailsElement.replaceChildren();
 
   const appendText=(key,label,value,className="")=>{
     if(!value)return;
     const p=document.createElement("p");
     if(className)p.className=className;
-    if(label){const b=document.createElement("b");b.textContent=label+" : ";p.append(b);}
+    if(label){
+      const b=document.createElement("b");
+      b.textContent=label+" : ";
+      p.append(b);
+    }
     p.append(document.createTextNode(value));
     const wrapper=makePositionedElement(key,p);
     wrapper.style.display="block";
@@ -137,15 +167,12 @@ function renderInvitationText(card,title,design={},detailsElement){
   for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
     appendText(key,label,getDesignText(design,key));
   }
-  if(!detailsElement.childElementCount){
-    appendText("empty-details","", "جزئیات مراسم هنوز تکمیل نشده است.");
-  }
-  const titleWrapper=titleNode.parentElement;
-  if(titleWrapper?.classList.contains("invitation-element")){
-    titleWrapper.style.display="block";
-    titleWrapper.style.visibility="visible";
-  }
-  ensureDecoration(card);
+  if(!detailsElement.childElementCount)appendText("empty-details","","جزئیات مراسم هنوز تکمیل نشده است.");
+
+  const decoration=makePositionedElement("decoration",document.createTextNode("✦"));
+  decoration.classList.add("invitation-decoration");
+  card.replaceChildren(eyebrow,titleWrapper,detailsElement,decoration);
+
   const positions=design.element_positions&&typeof design.element_positions==="object"&&!Array.isArray(design.element_positions)?design.element_positions:{};
   applyElementPositions(card,positions);
 }
@@ -390,28 +417,25 @@ function applyDesignStyles(card,design){
 }
 function renderDesignPreview(scroll=true){
   const form=$("design-form"),card=$("editor-preview-card"),details=$("editor-preview-details");
+  const notice=$("editor-notice");
   try{
+    if(!form||!card||!details)throw new Error("بخش پیش‌نمایش در صفحه پیدا نشد.");
     const design=collectDesignForm();
     card.dataset.theme=design.theme||"classic";
     renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,details);
     applyDesignStyles(card,design);
-    const notice=$("editor-notice");
     if(notice&&notice.dataset.previewError){notice.classList.add("hidden");delete notice.dataset.previewError;}
     if(scroll)card.scrollIntoView({behavior:"smooth",block:"center"});
   }catch(error){
-    const title=card.querySelector("h1");
-    if(title)title.textContent=form.elements.card_title.value.trim()||"عنوان دعوت‌نامه";
-    if(details&&!details.childElementCount){
-      const fallback=document.createElement("p");
-      fallback.textContent="پیش‌نمایش اطلاعات در حال حاضر با خطا روبه‌رو شده است.";
-      details.append(fallback);
+    if(notice){
+      notice.dataset.previewError="true";
+      message("خطا در ساخت پیش‌نمایش: "+(error?.message||"خطای نامشخص"),true,notice);
+      notice.scrollIntoView({behavior:"smooth",block:"nearest"});
     }
-    const notice=$("editor-notice");
-    if(notice){notice.dataset.previewError="true";message("خطا در ساخت پیش‌نمایش: "+(error?.message||"خطای نامشخص"),true,notice);}
   }
 }
 $("close-editor").addEventListener("click",()=>{setPositionMode(false);$("design-editor").classList.add("hidden");$("public-invitation").classList.add("hidden");});
-$("preview-design").addEventListener("click",renderDesignPreview);
+$("preview-design").addEventListener("click",()=>{renderDesignPreview(true);message("پیش‌نمایش کارت به‌روزرسانی شد.",false,$("editor-notice"));});
 $("design-form").addEventListener("input",e=>{
   if(e.target.name==="title_size"||e.target.name==="body_size")updateSizeLabels();
   if(!$("design-editor").classList.contains("hidden"))renderDesignPreview(false);
