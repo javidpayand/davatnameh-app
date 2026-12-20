@@ -73,12 +73,31 @@ function renderTemplateGallery(){
     const artwork={"عروسی":"wedding.svg","نامزدی":"engagement.svg","تولد":"birthday.svg","افتتاحیه":"opening.svg","فارغ‌التحصیلی":"graduation.svg","رسمی":"formal.svg"}[design.category]||"formal.svg";
     const art=document.createElement("img");art.src="./assets/templates/"+artwork;art.alt="پیش‌نمایش هنری "+template.title;art.loading="lazy";sample.append(art);
     button.append(category,title,sample);
-    button.addEventListener("click",()=>{select.value=template.id;renderTemplateGallery();});
+    button.addEventListener("click",()=>{select.value=template.id;renderTemplateGallery();renderDraftBackgroundGallery();});
     gallery.append(button);
   });
 }
-$("template-select").addEventListener("change",renderTemplateGallery);
+$("template-select").addEventListener("change",()=>{renderTemplateGallery();renderDraftBackgroundGallery();});
 const BACKGROUND_PRESETS={"عروسی":[["wedding-petals","گلبرگ‌های عاشقانه"],["wedding-gold","قوس طلایی"],["wedding-lace","گل و تور ظریف"]],"نامزدی":[["engagement-rose","رزگلد لطیف"],["engagement-hearts","قلب‌های عاشقانه"],["engagement-blush","شکوفه‌های صورتی"]],"تولد":[["birthday-confetti","کنفتی و شادی"],["birthday-balloons","بادکنک‌های رنگی"],["birthday-cake","جشن و ستاره"]],"افتتاحیه":[["opening-grand","افتتاحیه باشکوه"],["opening-ribbon","روبان طلایی"],["opening-lights","نور و درخشش"]],"فارغ‌التحصیلی":[["graduation-laurel","تاج افتخار"],["graduation-confetti","جشن موفقیت"],["graduation-midnight","شب فارغ‌التحصیلی"]],"رسمی":[["formal-midnight","سرمه‌ای فاخر"],["formal-marble","سنگ مرمر روشن"],["formal-gold","طلایی مینیمال"]],"عمومی":[["general-elegant","ظرافت کلاسیک"],["general-floral","گل‌های لطیف"],["general-celebration","جشن رنگی"]]};
+function renderDraftBackgroundGallery(){
+  const gallery=$("draft-background-gallery"),select=$("template-select"),hidden=$("draft-background-preset"),hint=$("draft-background-hint");
+  if(!gallery||!select||!hidden)return;
+  const chosen=templates.find(t=>t.id===select.value);
+  const design=chosen&&chosen.design_schema&&typeof chosen.design_schema==="object"?chosen.design_schema:{};
+  const category=getPresetCategory(design),items=BACKGROUND_PRESETS[category]||BACKGROUND_PRESETS["عمومی"];
+  const previous=hidden.value;
+  const selected=items.some(item=>item[0]===previous)?previous:items[0][0];
+  hidden.value=selected;gallery.dataset.category=category;gallery.replaceChildren();
+  if(hint)hint.textContent="زمینه‌های متناسب با «"+(chosen?.title||"قالب عمومی")+"» نمایش داده شده‌اند؛ یکی را انتخاب کنید.";
+  items.forEach(([id,label])=>{
+    const button=document.createElement("button");button.type="button";button.className="background-preset-tile";button.dataset.preset=id;button.dataset.variant=id.split("-").slice(1).join("-");button.setAttribute("aria-pressed",String(id===selected));
+    const sample=document.createElement("span");sample.className="background-preset-sample";const art=document.createElement("img");art.src=getBackgroundArtPath(id);art.alt="زمینه "+label;art.loading="lazy";sample.append(art);
+    const caption=document.createElement("strong");caption.textContent=label;button.append(sample,caption);
+    button.addEventListener("click",()=>{hidden.value=id;gallery.querySelectorAll(".background-preset-tile").forEach(tile=>tile.setAttribute("aria-pressed",String(tile.dataset.preset===id)));});
+    gallery.append(button);
+  });
+}
+
 function getPresetCategory(design={}){
   const category=String(design.category||design.event_category||"").trim();
   return Object.prototype.hasOwnProperty.call(BACKGROUND_PRESETS,category)?category:"عمومی";
@@ -345,6 +364,7 @@ async function openDesignEditor(invitation) {
       return;
     }
     const design=data?.design_json&&typeof data.design_json==="object"?{...data.design_json}:{};
+    if(!design.category){const linkedTemplate=templates.find(t=>t.id===invitation.template_id);design.category=linkedTemplate?.design_schema?.category||"عمومی";}
     if(data?.version&&!design.version)design.version=data.version;
     applyFormValues(design);
     renderDesignPreview(false);
@@ -573,13 +593,15 @@ $("new-invitation-form").addEventListener("submit",async e=>{
     const chosen=templates.find(t=>t.id===templateId);
     const initialDesign=chosen&&chosen.design_schema&&typeof chosen.design_schema==="object"
       ? {...chosen.design_schema,template_id:chosen.id,version:1}
-      : {version:1};
+      : {category:"عمومی",version:1};
+    const pickedBackground=$("draft-background-preset")?.value;
+    if(pickedBackground && (BACKGROUND_PRESETS[getPresetCategory(initialDesign)]||[]).some(item=>item[0]===pickedBackground)) initialDesign.background_preset=pickedBackground;
     const {error:designError}=await supabase.from("invitation_designs").insert({invitation_id:invitation.id,design_json:initialDesign});
     if(designError) {
       await supabase.from("invitations").delete().eq("id",invitation.id).eq("owner_id",currentUser.id);
       throw designError;
     }
-    form.reset(); message("پیش‌نویس دعوت‌نامه با موفقیت ساخته شد.",false,$("workspace-notice"));
+    form.reset();renderTemplateGallery();renderDraftBackgroundGallery(); message("پیش‌نویس دعوت‌نامه با موفقیت ساخته شد.",false,$("workspace-notice"));
     await loadWorkspace();
   } catch(error) { message("ایجاد دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice")); }
   finally {submit.disabled=false; submit.textContent="ایجاد پیش‌نویس";}
