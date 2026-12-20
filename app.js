@@ -19,7 +19,6 @@ let ownerCardView = false;
 let activeCardInvitation = null;
 const workspacePage = () => $("workspace-page");
 function setActiveTab(tab){$("app-tabs")?.querySelectorAll(".app-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
-function setActiveTab(tab){$("app-tabs")?.querySelectorAll(".app-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
 function showWorkspace(){document.body.classList.remove("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");$("card-view-page").classList.add("hidden");$("public-invitation").classList.add("hidden");workspacePage().classList.remove("hidden");$("app-tabs").classList.remove("hidden");setActiveTab("workspace");window.scrollTo({top:0,behavior:"smooth"});}
 function showCardView(){document.body.classList.remove("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("public-invitation").classList.add("hidden");$("card-view-page").classList.remove("hidden");$("app-tabs").classList.remove("hidden");setActiveTab("card");}
 
@@ -646,6 +645,7 @@ $("design-form").addEventListener("submit",async e=>{
     if(designError)throw designError;
     uploadedPath=null;
     if(previousPath&&previousPath!==design.background_image_path)await deleteStoredBackground(previousPath,editingInvitationId).catch(()=>{});
+    if(editingInvitation)editingInvitation.title=title;
     editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;selectedBackgroundFile=null;
     if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
     if(design.background_image_path){const signed=await invokeBackgroundAction("signed-view",editingInvitationId,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}
