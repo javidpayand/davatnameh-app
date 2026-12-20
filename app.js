@@ -259,7 +259,8 @@ function setPositionMode(enabled){
   const toggle=$("toggle-position-mode"),help=$("position-mode-help");
   if(toggle){toggle.setAttribute("aria-pressed",String(positionModeEnabled));toggle.textContent=positionModeEnabled?"پایان جابه‌جایی عناصر":"فعال‌کردن جابه‌جایی عناصر";}
   if(help)help.textContent=positionModeEnabled?"عنوان یا هر بخش کارت را با انگشت یا ماوس بکشید و در جای دلخواه رها کنید.":"برای تعیین جای دقیق عنوان و جزئیات، حالت جابه‌جایی را فعال کنید.";
-  const card=$("public-card");card.classList.toggle("position-mode",positionModeEnabled);
+  $("public-card").classList.toggle("position-mode",positionModeEnabled);
+  $("editor-preview-card").classList.toggle("position-mode",positionModeEnabled);
 }
 function positionFromPointer(card,event){
   const rect=card.getBoundingClientRect();
@@ -268,20 +269,21 @@ function positionFromPointer(card,event){
 $("toggle-position-mode").addEventListener("click",()=>setPositionMode(!positionModeEnabled));
 $("reset-element-positions").addEventListener("click",()=>{
   editingDesign={...editingDesign};delete editingDesign.element_positions;
-  const card=$("public-card");applyElementPositions(card,{});
+  const card=$("editor-preview-card");applyElementPositions(card,{});
   message("جای عناصر به چیدمان پیش‌فرض بازگشت؛ برای ثبت نهایی، طراحی کارت را ذخیره کنید.",false,$("editor-notice"));
 });
-$("public-card").addEventListener("pointerdown",event=>{
+$("editor-preview-card").addEventListener("pointerdown",event=>{
   if(!positionModeEnabled||!editingInvitationId)return;
-  const wrapper=event.target.closest(".invitation-element");if(!wrapper||!$("public-invitation").classList.contains("hidden"))return;
+  const wrapper=event.target.closest(".invitation-element");if(!wrapper)return;
   event.preventDefault();wrapper.setPointerCapture?.(event.pointerId);
-  const card=$("public-card"),key=wrapper.dataset.elementKey,point=positionFromPointer(card,event);
+  const card=$("editor-preview-card"),key=wrapper.dataset.elementKey,point=positionFromPointer(card,event);
   const positions={...(editingDesign.element_positions||{}),[key]:point};
+  editingDesign={...editingDesign,element_positions:positions};
   applyElementPositions(card,positions);
   activePointerDrag={pointerId:event.pointerId,wrapper,card,key};
   wrapper.classList.add("dragging");
 });
-$("public-card").addEventListener("pointermove",event=>{
+$("editor-preview-card").addEventListener("pointermove",event=>{
   if(!activePointerDrag||activePointerDrag.pointerId!==event.pointerId)return;
   const {card,key}=activePointerDrag,point=positionFromPointer(card,event);
   editingDesign={...editingDesign,element_positions:{...(editingDesign.element_positions||{}),[key]:point}};
@@ -291,8 +293,8 @@ function finishElementDrag(event){
   if(!activePointerDrag||activePointerDrag.pointerId!==event.pointerId)return;
   activePointerDrag.wrapper.classList.remove("dragging");activePointerDrag=null;
 }
-$("public-card").addEventListener("pointerup",finishElementDrag);
-$("public-card").addEventListener("pointercancel",finishElementDrag);
+$("editor-preview-card").addEventListener("pointerup",finishElementDrag);
+$("editor-preview-card").addEventListener("pointercancel",finishElementDrag);
 
 function applyDesignStyles(card,design){
   const fonts={vazirmatn:"Vazirmatn,Tahoma,sans-serif",serif:"Georgia,'Times New Roman',serif",tahoma:"Tahoma,sans-serif"};
@@ -310,12 +312,12 @@ function applyDesignStyles(card,design){
   card.querySelectorAll(".public-details p,.public-description").forEach(el=>el.style.fontSize=`${Math.min(24,Math.max(12,Number(design.body_size)||15))}px`);
 }
 function renderDesignPreview(scroll=true){
-  const form=$("design-form"),design=collectDesignForm(),card=$("public-card");
-  $("public-title").textContent=form.elements.card_title.value.trim()||"عنوان دعوت‌نامه";
+  const form=$("design-form"),design=collectDesignForm(),card=$("editor-preview-card");
+  $("editor-preview-title").textContent=form.elements.card_title.value.trim()||"عنوان دعوت‌نامه";
   card.dataset.theme=design.theme;
   applyDesignStyles(card,design);
-  const details=$("public-details");details.replaceChildren();
-  ensurePositionedWrapper($("public-title"),"title");
+  const details=$("editor-preview-details");details.replaceChildren();
+  ensurePositionedWrapper($("editor-preview-title"),"title");
   if(design.description){const p=document.createElement("p");p.className="public-description";p.textContent=design.description;details.append(makePositionedElement("description",p));}
   for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
     if(design[key]){const p=document.createElement("p"),b=document.createElement("b");b.textContent=label+" : ";p.append(b,document.createTextNode(design[key]));details.append(makePositionedElement(key,p));}
@@ -324,17 +326,16 @@ function renderDesignPreview(scroll=true){
   applyElementPositions(card,design.element_positions);
   if(!details.childElementCount){const p=document.createElement("p");p.textContent="جزئیات مراسم شما در این بخش نمایش داده می‌شود.";details.append(p);}
   applyDesignStyles(card,design);
-  $("public-invitation").classList.remove("hidden");
-  if(scroll)$("public-card").scrollIntoView({behavior:"smooth",block:"start"});
+  if(scroll)card.scrollIntoView({behavior:"smooth",block:"center"});
 }
 $("close-editor").addEventListener("click",()=>{setPositionMode(false);$("design-editor").classList.add("hidden");$("public-invitation").classList.add("hidden");});
 $("preview-design").addEventListener("click",renderDesignPreview);
 $("design-form").addEventListener("input",e=>{
   if(e.target.name==="title_size"||e.target.name==="body_size")updateSizeLabels();
-  if(!$("public-invitation").classList.contains("hidden"))renderDesignPreview(false);
+  if(!$("design-editor").classList.contains("hidden"))renderDesignPreview(false);
 });
 $("design-form").addEventListener("change",()=>{
-  if(!$("public-invitation").classList.contains("hidden"))renderDesignPreview(false);
+  if(!$("design-editor").classList.contains("hidden"))renderDesignPreview(false);
 });
 $("design-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!editingInvitationId||!currentUser)return;
