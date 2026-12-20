@@ -403,13 +403,13 @@ async function loadAdminUsers(){
  const list=$("admin-users-list");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت کاربران…";list.append(loading);
  const data=await adminUsersAction({action:"list",page:1});list.replaceChildren();
  if(!data.users?.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="کاربری ثبت نشده است.";list.append(empty);return;}
- const permissionLabels=[["dashboard","داشبورد"],["workspace","صفحه کاری و طراحی"],["card","مشاهده و انتشار کارت"],["rsvp","مدیریت مدعوین"],["templates","قالب‌ها"],["reports","گزارش‌ها"],["media","رسانه‌ها"],["user_management","مدیریت کاربران"],["system_settings","تنظیمات سامانه"]];
+ const permissionLabels=[["dashboard","داشبورد مدیریتی"],["workspace","صفحه کاری و طراحی دعوت‌نامه"],["card","مشاهده و انتشار کارت"],["rsvp","مدیریت مدعوین و پاسخ‌ها"]];
  data.users.forEach(user=>{
   const row=document.createElement("article");row.className="admin-user-row";
   const info=document.createElement("div");info.className="admin-user-info";
   const name=document.createElement("strong");name.textContent=user.full_name||"بدون نام";
-  const email=document.createElement("span");email.textContent=user.email||"بدون ایمیل";
-  const meta=document.createElement("small");meta.textContent="نقش: "+(user.role==="super_admin"?"سوپر مدیر":user.role==="admin"?"مدیر برنامه":"کاربر عادی")+" · ثبت‌نام: "+new Date(user.created_at).toLocaleDateString("fa-IR")+(user.last_sign_in_at?" · آخرین ورود: "+new Date(user.last_sign_in_at).toLocaleDateString("fa-IR"):" · هنوز وارد نشده");
+  const email=document.createElement("span");email.textContent="نام کاربری: "+(user.email||"بدون ایمیل");
+  const meta=document.createElement("small");meta.textContent="نقش: "+(user.role==="super_admin"?"سوپر مدیر":user.role==="admin"?"مدیر برنامه":"کاربر عادی")+(user.phone?" · همراه: "+user.phone:"")+" · ثبت‌نام: "+new Date(user.created_at).toLocaleDateString("fa-IR")+(user.last_sign_in_at?" · آخرین ورود: "+new Date(user.last_sign_in_at).toLocaleDateString("fa-IR"):" · هنوز وارد نشده");
   info.append(name,email,meta);row.append(info);
   const controls=document.createElement("div");controls.className="admin-user-controls";
   const protectedUser=user.role==="super_admin";
