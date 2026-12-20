@@ -197,3 +197,14 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 .public-card[data-background-preset^="opening-"] .public-details,.public-card[data-background-preset^="formal-"] .public-details{color:#465a6d!important}
 .public-card[data-background-preset^="opening-"] h1,.public-card[data-background-preset^="formal-"] h1{color:#8b672f!important}
 .public-card[data-background-preset^="opening-"] .eyebrow,.public-card[data-background-preset^="formal-"] .eyebrow{color:#8b672f!important}
+
+/* Release 2026-12-20-6: clearer workspace/management separation and draft background picker */
+.draft-background-field{margin-top:14px}
+.field-hint{display:block;color:#718079;font-size:12px;line-height:1.8;margin-top:8px}
+#rsvp-page{display:block}
+#rsvp-page.hidden{display:none!important}
+#dashboard.hidden{display:none!important}
+#rsvp-page .rsvp-page-head{margin-bottom:22px}
+#rsvp-page .rsvp-manager{width:100%}
+#draft-background-gallery .background-preset-tile{min-height:132px}
+@media(max-width:560px){#draft-background-gallery.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
