@@ -115,7 +115,6 @@ function getDesignText(design,key){
   return typeof value==="string"?value.trim():"";
 }
 function renderInvitationText(card,title,design,detailsElement){
-  card.querySelectorAll(".invitation-element").forEach(node=>node.remove());
   const titleNode=card.querySelector("h1");
   titleNode.textContent=title||"دعوت‌نامه";
   ensurePositionedWrapper(titleNode,"title");
