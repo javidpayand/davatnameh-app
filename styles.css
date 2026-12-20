@@ -302,3 +302,8 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
 .admin-user-row{grid-template-columns:minmax(0,1fr)}
 .admin-user-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .admin-user-controls .btn,.admin-user-controls select{max-width:100%}
+
+/* Release 20261220-21: permission panel refinements */
+.admin-user-info{min-width:0}
+.admin-user-info span{overflow-wrap:anywhere}
+.admin-user-controls select{min-width:145px}
