@@ -208,3 +208,6 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 #rsvp-page .rsvp-manager{width:100%}
 #draft-background-gallery .background-preset-tile{min-height:132px}
 @media(max-width:560px){#draft-background-gallery.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Private custom background image upload */
+.background-upload-box{display:grid;gap:8px;padding:13px;border:1px dashed #cbd9ce;border-radius:12px;background:#f8fbf8}.background-upload-box>label{font-weight:700;font-size:13px}.background-upload-box input[type=file]{width:100%;max-width:100%;padding:10px;border:1px solid #dfe7df;border-radius:9px;background:#fff}.background-upload-box>small{font-size:11px;color:#74847a}.background-image-preview-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:5px}.background-image-preview-wrap img{width:116px;height:86px;object-fit:cover;border-radius:10px;border:1px solid #dbe4db;background:#fff}.background-image-preview-wrap .btn{min-height:38px}
