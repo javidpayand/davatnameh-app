@@ -16,8 +16,8 @@ let publicSlug = null;
 let ownerCardView = false;
 const workspacePage = () => $("workspace-page");
 function setActiveTab(tab){$("app-tabs")?.querySelectorAll(".app-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));}
-function showWorkspace(){ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");$("rsvp-page").classList.add("hidden");$("card-view-page").classList.add("hidden");$("public-invitation").classList.add("hidden");workspacePage().classList.remove("hidden");$("app-tabs").classList.remove("hidden");setActiveTab("workspace");window.scrollTo({top:0,behavior:"smooth"});}
-function showCardView(){ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.add("hidden");$("card-view-page").classList.remove("hidden");$("app-tabs").classList.remove("hidden");setActiveTab("card");}
+function showWorkspace(){ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");$("rsvp-page").classList.add("hidden");$("card-view-page").classList.add("hidden");$("public-invitation").classList.add("hidden");workspacePage().classList.remove("hidden");$("app-tabs").classList.remove("hidden");$("app-tabs").querySelector("[data-tab=card]").disabled=true;setActiveTab("workspace");window.scrollTo({top:0,behavior:"smooth"});}
+function showCardView(){ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.add("hidden");$("card-view-page").classList.remove("hidden");$("app-tabs").classList.remove("hidden");$("app-tabs").querySelector("[data-tab=card]").disabled=false;setActiveTab("card");}
 
 
 function message(text, error=false, target=ui.notice) {
@@ -44,7 +44,7 @@ function showHome() {
   currentUser = null; ui.auth.classList.add("hidden"); ui.dashboard.classList.add("hidden"); workspacePage().classList.add("hidden"); $("card-view-page").classList.add("hidden"); $("app-tabs").classList.add("hidden"); $("rsvp-page").classList.add("hidden"); $("public-invitation").classList.add("hidden"); ui.welcome.classList.remove("hidden");
 }
 function showDashboard() {
-  ui.welcome.classList.add("hidden"); ui.auth.classList.add("hidden"); workspacePage().classList.add("hidden"); $("card-view-page").classList.add("hidden"); $("public-invitation").classList.add("hidden"); $("rsvp-page").classList.add("hidden"); ui.dashboard.classList.remove("hidden"); $("app-tabs").classList.remove("hidden"); setActiveTab("management");
+  ui.welcome.classList.add("hidden"); ui.auth.classList.add("hidden"); workspacePage().classList.add("hidden"); $("card-view-page").classList.add("hidden"); $("public-invitation").classList.add("hidden"); $("rsvp-page").classList.add("hidden"); ui.dashboard.classList.remove("hidden"); $("app-tabs").classList.remove("hidden"); $("app-tabs").querySelector("[data-tab=card]").disabled=true; setActiveTab("management");
 }
 
 function getClient() {
@@ -67,7 +67,8 @@ async function loadProfile(user) {
   showDashboard();
   await loadWorkspace();
 }
-$("workspace-page").append($("workspace-root"));
+$("app-tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b||b.disabled)return;if(b.dataset.tab==="management")showDashboard();if(b.dataset.tab==="workspace")showWorkspace();});
+document.querySelectorAll("[data-open-workspace]").forEach(b=>b.addEventListener("click",showWorkspace));
 $("app-tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b||b.disabled)return;if(b.dataset.tab==="management")showDashboard();if(b.dataset.tab==="workspace")showWorkspace();});
 $("card-view-back").addEventListener("click",showWorkspace);
 function renderTemplateGallery(){
