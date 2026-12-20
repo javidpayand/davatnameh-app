@@ -363,6 +363,11 @@ async function loadAdminUsers(){
 $("refresh-admin-users").addEventListener("click",()=>loadAdminUsers().catch(e=>adminUsersMessage(e.message,true)));
 
 function showPublicPage(){document.body.classList.add("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("card-view-page").classList.add("hidden");$("app-tabs").classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.remove("hidden");}
+function renderCardSurface(card,details,title,design={}){
+  card.dataset.theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
+  renderInvitationText(card,design.card_title||title||"دعوت‌نامه",design,details);
+  applyDesignStyles(card,design);
+}
 async function openOwnerCardPreview(invitation,slug=""){
   activeCardInvitation=invitation;publicSlug=slug||null;showCardView();
   const publishButton=$("publish-card-view"),shareButton=$("share-card-view");
@@ -372,12 +377,12 @@ async function openOwnerCardPreview(invitation,slug=""){
   try{
     const {data,error}=await supabase.from("invitation_designs").select("design_json").eq("invitation_id",invitation.id).maybeSingle();
     if(error)throw error;
-    const design=data?.design_json&&typeof data.design_json==="object"?data.design_json:{};
-    const card=$("card-view-card"),details=$("card-view-details");
-    card.dataset.theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
-    applyDesignStyles(card,design);
-    renderInvitationText(card,design.card_title||invitation.title||"دعوت‌نامه",design,details);
-    applyDesignStyles(card,design);
+    const design=data?.design_json&&typeof data.design_json==="object"?{...data.design_json}:{};
+    if(design.background_image_path&&!design.background_image_signed_url){
+      const signed=await invokeBackgroundAction("signed-view",invitation.id,{path:design.background_image_path});
+      design.background_image_signed_url=signed.signedUrl;
+    }
+    renderCardSurface($("card-view-card"),$("card-view-details"),invitation.title,design);
     message("",false,$("card-view-notice"));
   }catch(error){message("پیش‌نمایش کارت بارگذاری نشد: "+error.message,true,$("card-view-notice"));}
 }
@@ -388,10 +393,7 @@ async function openPublicInvitation(slug,asOwner=false,invitation=null){
     const data=await response.json();if(!response.ok)throw new Error(data.error||"دعوت‌نامه پیدا نشد.");
     const design=data.design&&typeof data.design==="object"?data.design:{};
     const publicCard=$(asOwner?"card-view-card":"public-card"),details=$(asOwner?"card-view-details":"public-details");
-    publicCard.dataset.theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
-    applyDesignStyles(publicCard,design);
-    renderInvitationText(publicCard,data.invitation?.title||"دعوت‌نامه",design,details);
-    applyDesignStyles(publicCard,design);
+    renderCardSurface(publicCard,details,data.invitation?.title,design);
     message("",false,$(asOwner?"card-view-notice":"public-notice"));if(!asOwner)$("rsvp-form").classList.remove("hidden");
   }catch(error){message(error.message,true,$(asOwner?"card-view-notice":"public-notice"));$(asOwner?"card-view-title":"public-title").textContent="دعوت‌نامه در دسترس نیست";}
 }
