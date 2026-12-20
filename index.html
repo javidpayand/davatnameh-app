@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261220-12">
+  <link rel="stylesheet" href="./styles.css?v=20261220-13">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -79,23 +79,17 @@
       <button type="button" class="app-tab" data-tab="card" disabled>مشاهده کارت دعوت</button>
     </nav>
     <section id="dashboard" class="dashboard hidden">
-      <div class="dashboard-head">
-        <div><span class="eyebrow">فضای کار شما</span><h2>خوش آمدید، <span id="user-name">کاربر</span></h2></div>
-        <button id="logout" class="btn secondary">خروج</button>
-      </div>
-      <div class="account-card">
-        <div><small>ایمیل حساب</small><strong id="user-email">—</strong></div>
-        <div><small>نوع حساب</small><strong id="user-role">کاربر عادی</strong></div>
-      </div>
+      <div class="dashboard-head"><div><span class="eyebrow">مرکز مدیریت دعوت‌نامه‌ها</span><h2>خوش آمدید، <span id="user-name">کاربر</span></h2></div><button id="logout" class="btn secondary">خروج</button></div>
+      <div class="account-card"><div><small>ایمیل حساب</small><strong id="user-email">—</strong></div><div><small>نوع حساب</small><strong id="user-role">کاربر عادی</strong></div></div>
       <div class="management-actions">
-        <article class="management-action-card"><span class="eyebrow">ساخت و طراحی</span><h3>فضای کاری دعوت‌نامه‌ها</h3><p>ساخت دعوت‌نامه جدید، انتخاب قالب، طراحی و انتشار کارت‌ها در صفحه‌ای مستقل انجام می‌شود.</p><button type="button" class="btn primary" data-open-workspace>ورود به صفحه کاری</button></article>
-        <article class="management-action-card"><span class="eyebrow">مدیریت پاسخ‌ها</span><h3>گزارش دعوت‌شدگان</h3><p>برای مشاهده جزئیات پاسخ‌ها، ابتدا از صفحه کاری دعوت‌نامه موردنظر را انتخاب کنید.</p><button type="button" class="btn secondary" data-open-workspace>رفتن به فهرست دعوت‌نامه‌ها</button></article>
+        <article class="management-action-card"><span class="eyebrow">ساخت و طراحی</span><h3>فضای کاری دعوت‌نامه‌ها</h3><p>برای ساخت دعوت‌نامه جدید یا ویرایش طرح‌های ذخیره‌شده وارد فضای کاری شوید.</p><button type="button" class="btn primary" data-open-workspace>ورود به صفحه طراحی</button></article>
+        <article class="management-action-card"><span class="eyebrow">مدیریت پاسخ‌ها</span><h3>گزارش مدعوین</h3><p>از فهرست هر دعوت‌نامه، گزارش مهمانان و پاسخ‌های دریافتی را باز کنید.</p><button type="button" class="btn secondary" data-open-workspace>رفتن به ابزارهای مدیریت</button></article>
       </div>
-
+      <section class="dashboard-invitations" aria-labelledby="dashboard-invitations-title"><div class="section-title"><div><span class="eyebrow">نمای کلی</span><h3 id="dashboard-invitations-title">خلاصه دعوت‌نامه‌های شما</h3></div><button id="refresh-invitations" class="btn secondary" type="button">به‌روزرسانی</button></div><div id="invitation-list" class="invitation-list"><p class="empty-state">در حال دریافت دعوت‌نامه‌ها…</p></div></section>
     </section>
     <section id="workspace-page" class="workspace-page hidden" aria-label="صفحه کاری">
       <section class="workspace" id="workspace-root">
-        <div class="section-title"><div><span class="eyebrow">مدیریت آثار شما</span><h3>دعوت‌نامه‌های من</h3></div><button id="refresh-invitations" class="btn secondary" type="button">به‌روزرسانی</button></div>
+        <div class="section-title"><div><span class="eyebrow">فضای ساخت و ویرایش</span><h3>طراحی دعوت‌نامه</h3></div></div>
         <form id="new-invitation-form" class="create-card">
           <h3>ساخت دعوت‌نامه جدید</h3>
           <label>عنوان دعوت‌نامه<input name="title" maxlength="120" required placeholder="مثلاً جشن تولد، مراسم عروسی…"></label>
@@ -113,7 +107,6 @@
           <button class="btn primary" type="submit">ایجاد پیش‌نویس</button>
         </form>
         <div id="workspace-notice" class="notice hidden" role="status"></div>
-        <div id="invitation-list" class="invitation-list"><p class="empty-state">در حال دریافت دعوت‌نامه‌ها…</p></div>
         <section id="design-editor" class="design-editor hidden" aria-labelledby="editor-heading">
           <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div><button id="close-editor" class="btn secondary" type="button">بستن</button></div>
           <form id="design-form" class="design-form">
@@ -230,9 +223,10 @@
   </main>
 
   <section id="card-view-page" class="public-page hidden" aria-labelledby="card-view-title">
-    <div class="page-nav"><button id="card-view-back" class="btn secondary" type="button">بازگشت به صفحه کاری</button><span class="eyebrow">مشاهده کارت دعوت</span></div>
+    <div class="page-nav"><button id="card-view-back" class="btn secondary">بازگشت به داشبورد</button><span class="eyebrow">پیش‌نمایش نهایی کارت</span></div>
     <div id="card-view-notice" class="notice hidden" role="status"></div>
     <article id="card-view-card" class="public-card"><span class="eyebrow">شما به این مراسم دعوتید</span><h1 id="card-view-title">در حال دریافت دعوت‌نامه…</h1><div id="card-view-details" class="public-details"></div></article>
+    <div class="card-publish-actions"><p>پس از بررسی نهایی، دعوت‌نامه را منتشر کنید تا لینک اختصاصی برای دعوت‌شدگان آماده شود.</p><button id="publish-card-view" class="btn primary" type="button">انتشار دعوت‌نامه</button><button id="share-card-view" class="btn secondary" type="button" disabled>ارسال لینک دعوت</button></div>
   </section>
   <section id="public-invitation" class="public-page hidden">
     <div id="public-notice" class="notice hidden" role="status"></div>
@@ -248,6 +242,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261220-12"></script>
+  <script type="module" src="./app.js?v=20261220-13"></script>
 </body>
 </html>
