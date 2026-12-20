@@ -206,9 +206,59 @@ async function loadWorkspace() {
     const link=latestLink.get(row.id), action=document.createElement("button");
     action.type="button"; action.className="btn "+(link?"secondary":"primary"); action.textContent=link?"کپی لینک دعوت":"انتشار دعوت‌نامه";
     action.addEventListener("click",()=>handlePublish(row.id,link?.slug||"",action)); actions.append(action);
-    if(link){const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده";view.addEventListener("click",()=>openPublicInvitation(link.slug));actions.append(view);}
+    if(link){
+      const share=document.createElement("button");
+      share.type="button";
+      share.className="btn primary";
+      share.textContent="ارسال دعوت‌نامه";
+      share.addEventListener("click",()=>shareInvitation(row.title,link.slug,share));
+      actions.append(share);
+      const view=document.createElement("button");
+      view.type="button";
+      view.className="btn secondary";
+      view.textContent="مشاهده";
+      view.addEventListener("click",()=>openPublicInvitation(link.slug));
+      actions.append(view);
+    }
     card.append(actions);list.append(card);
   });
+}
+function getInvitationUrl(slug){
+  const url=new URL(location.href);
+  url.search="";
+  url.hash="";
+  url.searchParams.set("invite",slug);
+  return url.toString();
+}
+async function shareInvitation(title,slug,button){
+  if(!slug)return;
+  const url=getInvitationUrl(slug);
+  const shareData={title:"دعوت‌نامه: "+title,text:"شما به «"+title+"» دعوت شده‌اید. برای مشاهده دعوت‌نامه و ثبت پاسخ، لینک زیر را باز کنید:",url};
+  const old=button?.textContent;
+  if(button){button.disabled=true;button.textContent="در حال آماده‌سازی…";}
+  try{
+    if(typeof navigator.share==="function"){
+      await navigator.share(shareData);
+      message("منوی ارسال دعوت‌نامه باز شد.",false,$("workspace-notice"));
+      return;
+    }
+    if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(url);
+      message("قابلیت ارسال مستقیم در این مرورگر فعال نیست؛ لینک دعوت‌نامه کپی شد. آن را در پیام‌رسان یا پیامک برای مخاطب بفرستید.",false,$("workspace-notice"));
+      return;
+    }
+    message("لینک دعوت‌نامه: "+url,false,$("workspace-notice"));
+  }catch(error){
+    if(error?.name==="AbortError")return;
+    try{
+      await navigator.clipboard.writeText(url);
+      message("ارسال مستقیم انجام نشد؛ لینک دعوت‌نامه کپی شد تا آن را برای مخاطب بفرستید.",false,$("workspace-notice"));
+    }catch{
+      message("لینک دعوت‌نامه: "+url,true,$("workspace-notice"));
+    }
+  }finally{
+    if(button){button.disabled=false;button.textContent=old||"ارسال دعوت‌نامه";}
+  }
 }
 function makeSlug(){const bytes=new Uint8Array(18);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
 async function handlePublish(invitationId,existingSlug,button){
@@ -218,7 +268,7 @@ async function handlePublish(invitationId,existingSlug,button){
     if(!slug){slug=makeSlug();const {error}=await supabase.from("invitation_links").insert({invitation_id:invitationId,slug,is_active:true});if(error)throw error;}
     const {error:updateError}=await supabase.from("invitations").update({status:"published",published_at:new Date().toISOString()}).eq("id",invitationId).eq("owner_id",currentUser.id);
     if(updateError){if(!existingSlug)await supabase.from("invitation_links").delete().eq("invitation_id",invitationId).eq("slug",slug);throw updateError;}
-    const url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("invite",slug);
+    const url=getInvitationUrl(slug);
     try{await navigator.clipboard.writeText(url.toString());}catch{}
     message("دعوت‌نامه منتشر شد. لینک اختصاصی: "+url.toString(),false,$("workspace-notice"));await loadWorkspace();
   }catch(error){message("انتشار دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"));button.disabled=false;button.textContent=old;}
