@@ -186,6 +186,7 @@ async function openDesignEditor(invitation) {
   };
 
   applyFormValues({});
+  renderDesignPreview(false);
   if(!supabase){
     message("اتصال پایگاه داده در دسترس نیست؛ فرم باز است اما ذخیره‌سازی ممکن نیست.",true,notice);
     return;
@@ -200,6 +201,7 @@ async function openDesignEditor(invitation) {
     const design=data?.design_json&&typeof data.design_json==="object"?{...data.design_json}:{};
     if(data?.version&&!design.version)design.version=data.version;
     applyFormValues(design);
+    renderDesignPreview(false);
     notice.classList.add("hidden");
   }catch(error){
     if(loadSequence===editorLoadSequence)message("فرم طراحی باز است؛ دریافت طراحی قبلی با خطا روبه‌رو شد: "+(error?.message||"خطای نامشخص"),true,notice);
