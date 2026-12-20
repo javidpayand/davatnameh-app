@@ -52,6 +52,8 @@ function showDashboard() {
   if(currentRole!=="super_admin"&&!hasPermission("dashboard")){
     if(hasPermission("workspace")){showWorkspace();return;}
     if(hasPermission("card")){showCardView();return;}
+    message("برای این حساب دسترسی فعالی به بخش‌های مدیریتی برنامه تعریف نشده است.",true,$("notice"));
+    return;
   }
   document.body.classList.remove("guest-mode");
   ui.welcome.classList.add("hidden"); ui.auth.classList.add("hidden"); workspacePage().classList.add("hidden"); $("card-view-page").classList.add("hidden"); $("public-invitation").classList.add("hidden"); $("rsvp-page").classList.add("hidden"); ui.dashboard.classList.remove("hidden"); $("app-tabs").classList.remove("hidden"); setActiveTab("management");
