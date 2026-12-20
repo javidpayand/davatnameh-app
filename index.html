@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261220-6">
+  <link rel="stylesheet" href="./styles.css?v=20261220-7">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -138,6 +138,13 @@
                 <label>تصویر پس‌زمینه (نشانی HTTPS)
                   <input name="background_image" type="url" maxlength="1000" placeholder="https://example.com/image.jpg">
                 </label>
+                <div class="background-upload-box">
+                  <label for="background-image-file">یا تصویر دلخواه را از دستگاه انتخاب کنید</label>
+                  <input id="background-image-file" type="file" accept="image/jpeg,image/png,image/webp">
+                  <small>JPG، PNG یا WebP · حداکثر ۵ مگابایت</small>
+                  <div id="background-image-preview-wrap" class="background-image-preview-wrap hidden"><img id="background-image-preview" alt="پیش‌نمایش تصویر زمینه انتخاب‌شده"><button id="remove-background-image" class="btn secondary" type="button">حذف تصویر دلخواه</button></div>
+                  <small id="background-image-notice" class="field-hint">تصویر پس از ذخیره طراحی، به‌صورت خصوصی بارگذاری می‌شود.</small>
+                </div>
                 <label>چیدمان کارت
                   <select name="card_layout">
                     <option value="classic">کلاسیک</option>
@@ -217,6 +224,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261220-6"></script>
+  <script type="module" src="./app.js?v=20261220-7"></script>
 </body>
 </html>
