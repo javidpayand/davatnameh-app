@@ -152,33 +152,58 @@ async function openPublicInvitation(slug){
 
 let editingInvitationId = null;
 let editingDesign = {};
+let editorLoadSequence = 0;
 async function openDesignEditor(invitation) {
+  const panel=$("design-editor"), form=$("design-form"), notice=$("editor-notice");
+  const loadSequence=++editorLoadSequence;
   editingInvitationId=invitation.id;
-  const panel=$("design-editor"), form=$("design-form");
-  $("editor-heading").textContent="طراحی کارت: "+invitation.title;
+  editingDesign={};
+  $("editor-heading").textContent="طراحی کارت: "+(invitation.title||"دعوت‌نامه");
   form.elements.card_title.value=invitation.title||"";
-  const {data,error}=await supabase.from("invitation_designs").select("design_json,version").eq("invitation_id",invitation.id).maybeSingle();
-  if(error){message("خواندن طراحی کارت ناموفق بود: "+error.message,true,$("editor-notice"));return;}
-  editingDesign=data?.design_json&&typeof data.design_json==="object"?data.design_json:{};
-  for(const key of ["host","description","date","time","location","address"]) form.elements[key].value=typeof editingDesign[key]==="string"?editingDesign[key]:"";
-  const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
-  form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value===theme);
-  form.elements.font_family.value=["vazirmatn","serif","tahoma"].includes(editingDesign.font_family)?editingDesign.font_family:"vazirmatn";
-  form.elements.text_align.value=["center","right","left"].includes(editingDesign.text_align)?editingDesign.text_align:"center";
-  const palette={classic:{accent:"#a27a3c",background:"#fffdf5"},rose:{accent:"#a75f70",background:"#fff5f5"},midnight:{accent:"#e7cc91",background:"#17283f"}};
-  const defaults=palette[theme];
-  form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:defaults.accent;
-  form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:defaults.background;
-  form.elements.background_image.value=typeof editingDesign.background_image==="string"?editingDesign.background_image:"";
-  form.elements.card_layout=["classic","compact","poster"].includes(editingDesign.card_layout)?editingDesign.card_layout:"classic";
-  form.elements.title_size.value=editingDesign.title_size||30;
-  form.elements.body_size.value=editingDesign.body_size||15;
-  form.elements.title_weight=String(editingDesign.title_weight||700);
-  form.elements.frame_style=["none","gold","double"].includes(editingDesign.frame_style)?editingDesign.frame_style:"gold";
   setPositionMode(false);
-  updateSizeLabels();
-  $("editor-notice").classList.add("hidden");panel.classList.remove("hidden");
+  notice.classList.add("hidden");
+  panel.classList.remove("hidden");
   panel.scrollIntoView({behavior:"smooth",block:"start"});
+
+  const applyFormValues=(design={})=>{
+    editingDesign=design&&typeof design==="object"?design:{};
+    for(const key of ["host","description","date","time","location","address"]) form.elements[key].value=typeof editingDesign[key]==="string"?editingDesign[key]:"";
+    const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
+    form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value===theme);
+    form.elements.font_family.value=["vazirmatn","serif","tahoma"].includes(editingDesign.font_family)?editingDesign.font_family:"vazirmatn";
+    form.elements.text_align.value=["center","right","left"].includes(editingDesign.text_align)?editingDesign.text_align:"center";
+    const palette={classic:{accent:"#a27a3c",background:"#fffdf5"},rose:{accent:"#a75f70",background:"#fff5f5"},midnight:{accent:"#e7cc91",background:"#17283f"}};
+    const defaults=palette[theme];
+    form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:defaults.accent;
+    form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:defaults.background;
+    form.elements.background_image.value=typeof editingDesign.background_image==="string"?editingDesign.background_image:"";
+    form.elements.card_layout.value=["classic","compact","poster"].includes(editingDesign.card_layout)?editingDesign.card_layout:"classic";
+    form.elements.title_size.value=editingDesign.title_size||30;
+    form.elements.body_size.value=editingDesign.body_size||15;
+    form.elements.title_weight.value=String(editingDesign.title_weight||700);
+    form.elements.frame_style.value=["none","gold","double"].includes(editingDesign.frame_style)?editingDesign.frame_style:"gold";
+    updateSizeLabels();
+  };
+
+  applyFormValues({});
+  if(!supabase){
+    message("اتصال پایگاه داده در دسترس نیست؛ فرم باز است اما ذخیره‌سازی ممکن نیست.",true,notice);
+    return;
+  }
+  try{
+    const {data,error}=await supabase.from("invitation_designs").select("design_json,version").eq("invitation_id",invitation.id).maybeSingle();
+    if(loadSequence!==editorLoadSequence)return;
+    if(error){
+      message("فرم طراحی باز شد، اما طراحی قبلی بارگذاری نشد: "+error.message+"؛ می‌توانید طراحی تازه‌ای وارد کنید.",true,notice);
+      return;
+    }
+    const design=data?.design_json&&typeof data.design_json==="object"?{...data.design_json}:{};
+    if(data?.version&&!design.version)design.version=data.version;
+    applyFormValues(design);
+    notice.classList.add("hidden");
+  }catch(error){
+    if(loadSequence===editorLoadSequence)message("فرم طراحی باز است؛ دریافت طراحی قبلی با خطا روبه‌رو شد: "+(error?.message||"خطای نامشخص"),true,notice);
+  }
 }
 function updateSizeLabels(){
   const form=$("design-form");
