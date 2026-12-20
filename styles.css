@@ -191,3 +191,9 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 .background-preset-tile[data-variant="ribbon"] img{filter:sepia(.25) saturate(1.2)}
 .background-preset-tile[data-variant="cake"] img{filter:saturate(1.4) hue-rotate(-12deg)}
 @media(max-width:560px){.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.background-preset-sample{min-height:95px}.background-preset-tile{min-height:130px}}
+
+/* Readable typography on the light center of occasion artwork */
+.public-card[data-background-preset^="opening-"],.public-card[data-background-preset^="formal-"]{color:#30465a!important}
+.public-card[data-background-preset^="opening-"] .public-details,.public-card[data-background-preset^="formal-"] .public-details{color:#465a6d!important}
+.public-card[data-background-preset^="opening-"] h1,.public-card[data-background-preset^="formal-"] h1{color:#8b672f!important}
+.public-card[data-background-preset^="opening-"] .eyebrow,.public-card[data-background-preset^="formal-"] .eyebrow{color:#8b672f!important}
