@@ -211,3 +211,12 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 
 /* Private custom background image upload */
 .background-upload-box{display:grid;gap:8px;padding:13px;border:1px dashed #cbd9ce;border-radius:12px;background:#f8fbf8}.background-upload-box>label{font-weight:700;font-size:13px}.background-upload-box input[type=file]{width:100%;max-width:100%;padding:10px;border:1px solid #dfe7df;border-radius:9px;background:#fff}.background-upload-box>small{font-size:11px;color:#74847a}.background-image-preview-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:5px}.background-image-preview-wrap img{width:116px;height:86px;object-fit:cover;border-radius:10px;border:1px solid #dbe4db;background:#fff}.background-image-preview-wrap .btn{min-height:38px}
+
+/* Visible custom background choice on the first invitation creation screen */
+.draft-custom-background{display:grid;gap:10px;padding:16px;border:1px dashed #9bb7a1;border-radius:14px;background:linear-gradient(135deg,#f5faf5,#fff)}
+.draft-custom-background legend{font-size:14px;font-weight:800;padding:0 7px;color:#245b43}
+.draft-upload-label{display:block!important;width:100%;padding:13px 15px;border:1px solid #8eae98;border-radius:11px;background:#fff;color:#245b43;font-weight:800!important;text-align:center;cursor:pointer}
+.draft-custom-background input[type=file]{width:100%;padding:10px;border:1px solid #dfe7df;border-radius:10px;background:#fff}
+.draft-custom-background>small{font-size:12px;color:#718079;line-height:1.8}
+.draft-background-preview-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.draft-background-preview-wrap img{width:128px;height:92px;object-fit:cover;border-radius:10px;border:1px solid #dbe4db}
