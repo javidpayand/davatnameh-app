@@ -292,3 +292,13 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
   .design-editor-layout>.design-form{order:1}
   #editor-preview-card{min-height:320px}
 }
+
+/* Release 20261220-20: super-admin user and permission controls */
+.admin-user-permissions{grid-column:1/-1;padding:12px;border:1px solid #e4e9df;border-radius:12px;background:#f8faf6}
+.admin-user-permissions>strong{display:block;margin-bottom:10px;color:#23483c}
+.admin-permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+.admin-permission-grid label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;cursor:pointer}
+.admin-permission-grid input{width:17px;height:17px;accent-color:#548b71}
+.admin-user-row{grid-template-columns:minmax(0,1fr)}
+.admin-user-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.admin-user-controls .btn,.admin-user-controls select{max-width:100%}
