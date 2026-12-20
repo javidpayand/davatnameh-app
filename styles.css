@@ -240,3 +240,31 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
 
 /* Dashboard owns invitation summaries; workspace owns creation and design tools. */
 .dashboard-invitations{margin-top:26px}.dashboard-invitation-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.dashboard-invitation-item .invitation-rsvp-mini{grid-column:1/-1}.dashboard-invitation-item .invitation-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.dashboard-invitation-item .invitation-actions .btn{min-width:120px}.card-publish-actions{width:min(100%,760px);margin:0 auto 36px;padding:20px;border:1px solid #dfe8df;border-radius:16px;background:#fff;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}.card-publish-actions p{width:100%;margin:0 0 6px;text-align:center;color:#607268;font-size:13px;line-height:1.8}.card-publish-actions .btn{min-width:160px}@media(max-width:600px){.dashboard-invitation-item{grid-template-columns:1fr}.dashboard-invitation-item .invitation-actions .btn{flex:1 1 100%}.card-publish-actions{padding:14px}.card-publish-actions .btn{width:100%}}
+
+/* Standardized three-tab workspace and dashboard-only management panels */
+.app-tabs{position:sticky;top:0;z-index:40;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(1120px,calc(100% - 32px));margin:12px auto 22px;padding:8px;gap:8px}
+.app-tab{min-height:46px}.app-tab:disabled,.app-tab[disabled]{opacity:1;cursor:pointer}
+#dashboard{width:min(1120px,calc(100% - 32px));margin:0 auto 60px}
+#rsvp-page{width:100%;max-width:none;min-height:0;margin:24px 0 0}
+#rsvp-page .rsvp-page-head{padding:18px 22px;margin-bottom:14px}
+#rsvp-page .rsvp-page-head .btn{display:none}
+.admin-users-section{margin:28px 0;padding:22px;border:1px solid #e1e9e1;border-radius:18px;background:#fff;box-shadow:0 10px 28px #173b3308}
+.admin-users-help{font-size:12px;line-height:1.9;color:#718079;margin:8px 0 16px}
+.admin-users-list{display:grid;gap:10px}
+.admin-user-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #e5ebe4;border-radius:13px;background:#fbfcfa}
+.admin-user-info{display:grid;gap:4px;min-width:0}.admin-user-info strong{color:#254c3e}.admin-user-info span,.admin-user-info small{font-size:12px;color:#718079;overflow-wrap:anywhere}
+.admin-user-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.admin-user-controls select{min-height:40px;padding:8px 10px;border:1px solid #dfe7df;border-radius:9px;background:#fff;color:#294c3d;font:inherit}
+.admin-user-controls .btn{min-height:40px;padding:8px 12px;font-size:12px}
+#design-editor .section-title{align-items:center}
+.editor-actions{flex-wrap:wrap}.editor-actions .btn{min-width:150px}
+@media(max-width:680px){
+ .app-tabs{width:calc(100% - 20px);grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px}
+ .app-tab{padding:9px 4px;font-size:11px;min-height:44px}
+ #dashboard{width:calc(100% - 20px)}
+ .admin-users-section{padding:14px}
+ .admin-user-row{align-items:stretch;flex-direction:column}
+ .admin-user-controls{display:grid;grid-template-columns:1fr 1fr}
+ .admin-user-controls select{grid-column:1/-1;width:100%}
+ .admin-user-controls .btn{width:100%}
+}
