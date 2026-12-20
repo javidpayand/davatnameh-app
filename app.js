@@ -316,11 +316,22 @@ async function openPublicInvitation(slug){
 let editingInvitationId = null;
 let editingDesign = {};
 let editorLoadSequence = 0;
+let selectedBackgroundFile = null;
+let backgroundPreviewObjectUrl = null;
+function setBackgroundImagePreview(url){const wrap=$("background-image-preview-wrap"),img=$("background-image-preview");if(!wrap||!img)return;if(url){img.src=url;wrap.classList.remove("hidden");}else{img.removeAttribute("src");wrap.classList.add("hidden");}}
+async function invokeBackgroundAction(action,invitationId,extra={}){const {data,error}=await supabase.functions.invoke("invitation-background",{body:{action,invitation_id:invitationId,...extra}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
+async function uploadSelectedBackground(file,invitationId){if(!file)return null;const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};if(!allowed[file.type])throw new Error("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.");if(file.size>5*1024*1024)throw new Error("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");const signed=await invokeBackgroundAction("create-upload",invitationId,{content_type:file.type});const {error}=await supabase.storage.from("invitation-backgrounds").uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(error)throw error;return signed.path;}
+async function deleteStoredBackground(path,invitationId){if(!path)return;await invokeBackgroundAction("delete-file",invitationId,{path});}
 async function openDesignEditor(invitation) {
   const panel=$("design-editor"), form=$("design-form"), notice=$("editor-notice");
   const loadSequence=++editorLoadSequence;
   editingInvitationId=invitation.id;
   editingDesign={};
+  selectedBackgroundFile=null;
+  if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
+  $("background-image-file").value="";
+  $("background-image-notice").textContent="تصویر پس از ذخیره طراحی، به‌صورت خصوصی بارگذاری می‌شود.";
+  setBackgroundImagePreview("");
   $("editor-heading").textContent="طراحی کارت: "+(invitation.title||"دعوت‌نامه");
   form.elements.card_title.value=invitation.title||"";
   setPositionMode(false);
@@ -342,6 +353,9 @@ async function openDesignEditor(invitation) {
     form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:defaults.accent;
     form.elements.background_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.background_color||"")?editingDesign.background_color:defaults.background;
     form.elements.background_image.value=typeof editingDesign.background_image==="string"?editingDesign.background_image:"";
+    if(editingDesign.background_image_signed_url)setBackgroundImagePreview(editingDesign.background_image_signed_url);
+    else if(editingDesign.background_image)setBackgroundImagePreview(editingDesign.background_image);
+    else setBackgroundImagePreview("");
     form.elements.card_layout.value=["classic","compact","poster"].includes(editingDesign.card_layout)?editingDesign.card_layout:"classic";
     form.elements.title_size.value=editingDesign.title_size||30;
     form.elements.body_size.value=editingDesign.body_size||15;
@@ -367,6 +381,7 @@ async function openDesignEditor(invitation) {
     if(!design.category){const linkedTemplate=templates.find(t=>t.id===invitation.template_id);design.category=linkedTemplate?.design_schema?.category||"عمومی";}
     if(data?.version&&!design.version)design.version=data.version;
     applyFormValues(design);
+    if(design.background_image_path){try{const signed=await invokeBackgroundAction("signed-view",invitation.id,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}catch(error){message("تصویر ذخیره‌شده بارگذاری نشد: "+error.message,true,notice);}}
     renderDesignPreview(false);
     notice.classList.add("hidden");
   }catch(error){
@@ -390,6 +405,7 @@ function collectDesignForm(){
   data.background_color=/^#[0-9a-f]{6}$/i.test(form.elements.background_color.value)?form.elements.background_color.value:"#fffdf5";
   const imageUrl=String(form.elements.background_image.value||"").trim();
   try{const parsed=new URL(imageUrl);data.background_image=parsed.protocol==="https:"?parsed.href:"";}catch{data.background_image="";}
+  delete data.background_image_signed_url;delete data.background_image_preview_url;
   data.card_layout=["classic","compact","poster"].includes(form.elements.card_layout.value)?form.elements.card_layout.value:"classic";
   data.title_size=Math.min(48,Math.max(20,Number(form.elements.title_size.value)||30));
   data.body_size=Math.min(24,Math.max(12,Number(form.elements.body_size.value)||15));
@@ -483,9 +499,10 @@ function applyDesignStyles(card,design){
   const preset=String(design.background_preset||getDefaultBackgroundPreset(design));
   card.dataset.backgroundPreset=preset;
   card.style.backgroundColor=background||"";
-  const customImage=design.background_image&&/^https:\/\//i.test(design.background_image);
+  const chosenImage=design.background_image_signed_url||design.background_image_preview_url||design.background_image;
+  const customImage=chosenImage&&(/^https:\/\//i.test(chosenImage)||/^blob:/i.test(chosenImage));
   card.style.backgroundImage=customImage
-    ? `linear-gradient(#ffffffa8,#ffffffa8),url("${design.background_image.replace(/["\\\\]/g,"")}")`
+    ? `linear-gradient(#ffffffa8,#ffffffa8),url("${String(chosenImage).replace(/["\\\\]/g,"")}")`
     : `linear-gradient(${getPresetTint(preset)},${getPresetTint(preset)}),url("${getBackgroundArtPath(preset)}")`;
   card.style.backgroundSize="cover";
   card.style.backgroundPosition="center";
@@ -516,6 +533,8 @@ function renderDesignPreview(scroll=true){
 }
 $("close-editor").addEventListener("click",()=>{setPositionMode(false);$("design-editor").classList.add("hidden");$("public-invitation").classList.add("hidden");});
 $("preview-design").addEventListener("click",()=>{renderDesignPreview(true);message("پیش‌نمایش کارت به‌روزرسانی شد.",false,$("editor-notice"));});
+$("background-image-file").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){e.target.value="";return message("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.",true,$("editor-notice"));}if(file.size>5*1024*1024){e.target.value="";return message("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.",true,$("editor-notice"));}selectedBackgroundFile=file;if(backgroundPreviewObjectUrl)URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=URL.createObjectURL(file);editingDesign.background_image_preview_url=backgroundPreviewObjectUrl;editingDesign.background_image="";delete editingDesign.background_image_signed_url;setBackgroundImagePreview(backgroundPreviewObjectUrl);$("background-image-notice").textContent="تصویر انتخاب شد؛ با ذخیره طراحی بارگذاری خواهد شد.";renderDesignPreview(false);});
+$("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);});
 $("design-form").addEventListener("input",e=>{
   if(e.target.name==="title_size"||e.target.name==="body_size")updateSizeLabels();
   if(!$("design-editor").classList.contains("hidden"))renderDesignPreview(false);
@@ -528,16 +547,22 @@ $("design-form").addEventListener("submit",async e=>{
   const form=e.currentTarget,button=form.querySelector('button[type="submit"]');
   const title=String(form.elements.card_title.value||"").trim();if(!title)return;
   button.disabled=true;button.textContent="در حال ذخیره…";
+  let previousPath=editingDesign.background_image_path||"",uploadedPath=null;
   try{
+    if(selectedBackgroundFile){uploadedPath=await uploadSelectedBackground(selectedBackgroundFile,editingInvitationId);editingDesign={...editingDesign,background_image_path:uploadedPath};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;editingDesign.background_image="";}
     const design=collectDesignForm();
+    if(!selectedBackgroundFile&&!design.background_image_path&&previousPath)design.background_image_path="";
     const {error:titleError}=await supabase.from("invitations").update({title}).eq("id",editingInvitationId).eq("owner_id",currentUser.id);
     if(titleError)throw titleError;
     const {error:designError}=await supabase.from("invitation_designs").upsert({invitation_id:editingInvitationId,design_json:design,version:(Number(editingDesign.version)||1)+1,updated_at:new Date().toISOString()},{onConflict:"invitation_id"});
     if(designError)throw designError;
-    editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;
-    message("طراحی کارت با موفقیت ذخیره شد.",false,$("editor-notice"));
+    if(previousPath&&previousPath!==design.background_image_path)await deleteStoredBackground(previousPath,editingInvitationId).catch(()=>{});
+    editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;selectedBackgroundFile=null;
+    if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
+    if(design.background_image_path){const signed=await invokeBackgroundAction("signed-view",editingInvitationId,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}
+    message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
     await loadWorkspace();
-  }catch(error){message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));}
+  }catch(error){if(uploadedPath)await deleteStoredBackground(uploadedPath,editingInvitationId).catch(()=>{});message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));}
   finally{button.disabled=false;button.textContent="ذخیره طراحی کارت";}
 });
 async function start() {
