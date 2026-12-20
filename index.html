@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261220-18">
+  <link rel="stylesheet" href="./styles.css?v=20261220-19">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -121,6 +121,7 @@
         <div id="workspace-notice" class="notice hidden" role="status"></div>
         <section id="design-editor" class="design-editor hidden" aria-labelledby="editor-heading">
           <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div></div>
+          <div class="design-editor-layout">
           <form id="design-form" class="design-form">
             <label>عنوان کارت<input name="card_title" maxlength="120" required></label>
             <label>نام میزبان<input name="host" maxlength="120" placeholder="مثلاً خانواده پایند"></label>
@@ -212,6 +213,7 @@
               <div id="editor-preview-details" class="public-details"></div>
             </article>
           </section>
+          </div>
           <p id="editor-notice" class="notice hidden" role="status"></p>
         </section>
       </section>
@@ -239,6 +241,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261220-18"></script>
+  <script type="module" src="./app.js?v=20261220-19"></script>
 </body>
 </html>
