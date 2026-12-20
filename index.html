@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261220-13">
+  <link rel="stylesheet" href="./styles.css?v=20261220-14">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -76,16 +76,35 @@
     <nav id="app-tabs" class="app-tabs hidden" aria-label="صفحات برنامه">
       <button type="button" class="app-tab active" data-tab="management">داشبورد مدیریتی</button>
       <button type="button" class="app-tab" data-tab="workspace">صفحه کاری</button>
-      <button type="button" class="app-tab" data-tab="card" disabled>مشاهده کارت دعوت</button>
+      <button type="button" class="app-tab" data-tab="card">مشاهده کارت دعوت</button>
     </nav>
     <section id="dashboard" class="dashboard hidden">
       <div class="dashboard-head"><div><span class="eyebrow">مرکز مدیریت دعوت‌نامه‌ها</span><h2>خوش آمدید، <span id="user-name">کاربر</span></h2></div><button id="logout" class="btn secondary">خروج</button></div>
       <div class="account-card"><div><small>ایمیل حساب</small><strong id="user-email">—</strong></div><div><small>نوع حساب</small><strong id="user-role">کاربر عادی</strong></div></div>
-      <div class="management-actions">
-        <article class="management-action-card"><span class="eyebrow">ساخت و طراحی</span><h3>فضای کاری دعوت‌نامه‌ها</h3><p>برای ساخت دعوت‌نامه جدید یا ویرایش طرح‌های ذخیره‌شده وارد فضای کاری شوید.</p><button type="button" class="btn primary" data-open-workspace>ورود به صفحه طراحی</button></article>
-        <article class="management-action-card"><span class="eyebrow">مدیریت پاسخ‌ها</span><h3>گزارش مدعوین</h3><p>از فهرست هر دعوت‌نامه، گزارش مهمانان و پاسخ‌های دریافتی را باز کنید.</p><button type="button" class="btn secondary" data-open-workspace>رفتن به ابزارهای مدیریت</button></article>
-      </div>
       <section class="dashboard-invitations" aria-labelledby="dashboard-invitations-title"><div class="section-title"><div><span class="eyebrow">نمای کلی</span><h3 id="dashboard-invitations-title">خلاصه دعوت‌نامه‌های شما</h3></div><button id="refresh-invitations" class="btn secondary" type="button">به‌روزرسانی</button></div><div id="invitation-list" class="invitation-list"><p class="empty-state">در حال دریافت دعوت‌نامه‌ها…</p></div></section>
+      <section id="admin-users-section" class="admin-users-section hidden" aria-labelledby="admin-users-title">
+        <div class="section-title"><div><span class="eyebrow">دسترسی مدیر سامانه</span><h3 id="admin-users-title">مدیریت کاربران</h3></div><button id="refresh-admin-users" class="btn secondary" type="button">به‌روزرسانی کاربران</button></div>
+        <p class="admin-users-help">مشاهده حساب‌ها، تعیین نقش، تعلیق یا فعال‌سازی و حذف حساب‌ها. حساب مدیرِ واردشده برای جلوگیری از قفل‌شدن سامانه قابل حذف یا تغییر نقش نیست.</p>
+        <div id="admin-users-notice" class="notice hidden" role="status"></div>
+        <div id="admin-users-list" class="admin-users-list"><p class="empty-state">برای دریافت فهرست کاربران، به‌روزرسانی را انتخاب کنید.</p></div>
+      </section>
+    <section id="rsvp-page" class="rsvp-page hidden" aria-labelledby="rsvp-manager-title">
+      <div class="rsvp-page-head">
+        <div><span class="eyebrow">داشبورد مدیریتی</span><h2 id="rsvp-manager-title">گزارش مدعوین و پاسخ‌ها</h2><p id="rsvp-manager-subtitle">آمار و جزئیات پاسخ دعوت‌شدگان</p></div>
+      </div>
+      <section id="rsvp-manager" class="rsvp-manager">
+        <div id="rsvp-manager-stats" class="rsvp-stat-grid"></div>
+        <form id="rsvp-recipient-form" class="recipient-form">
+          <label>نام و نام خانوادگی<input name="name" required minlength="2" maxlength="100" placeholder="نام مدعو"></label>
+          <label>شماره همراه<input name="phone" type="tel" required minlength="7" maxlength="30" placeholder="شماره‌ای که دعوت‌نامه برای آن ارسال می‌شود"></label>
+          <button class="btn primary" type="submit">افزودن به فهرست مدعوین</button>
+        </form>
+        <div class="recipient-list-head"><strong>فهرست مدعوین و وضعیت پاسخ</strong><button id="export-rsvp-csv" class="btn secondary" type="button">خروجی Excel / CSV</button></div>
+        <div id="rsvp-recipient-notice" class="notice hidden" role="status"></div>
+        <div id="rsvp-recipient-list" class="recipient-list"></div>
+        <p class="rsvp-help">برای تطبیق خودکار پاسخ، دعوت‌شونده باید همان شماره همراه ثبت‌شده در فهرست مدعوین را در فرم پاسخ وارد کند.</p>
+      </section>
+    </section>
     </section>
     <section id="workspace-page" class="workspace-page hidden" aria-label="صفحه کاری">
       <section class="workspace" id="workspace-root">
@@ -108,7 +127,7 @@
         </form>
         <div id="workspace-notice" class="notice hidden" role="status"></div>
         <section id="design-editor" class="design-editor hidden" aria-labelledby="editor-heading">
-          <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div><button id="close-editor" class="btn secondary" type="button">بستن</button></div>
+          <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div></div>
           <form id="design-form" class="design-form">
             <label>عنوان کارت<input name="card_title" maxlength="120" required></label>
             <label>نام میزبان<input name="host" maxlength="120" placeholder="مثلاً خانواده پایند"></label>
@@ -187,7 +206,7 @@
                 </label>
               </div>
             </fieldset>
-            <div class="editor-actions"><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="preview-design" class="btn secondary" type="button">پیش‌نمایش کارت</button></div>
+            <div class="editor-actions"><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="preview-design" class="btn secondary" type="button">پیش‌نمایش کارت</button><button id="restore-saved-design" class="btn secondary" type="button">بازگردانی تنظیمات قبلی</button></div>
             <div class="position-tools"><button id="toggle-position-mode" class="btn secondary" type="button" aria-pressed="false">فعال‌کردن جابه‌جایی عناصر</button><button id="reset-element-positions" class="btn secondary" type="button">بازنشانی جای عناصر</button><small id="position-mode-help">برای تعیین جای دقیق عنوان و جزئیات، حالت جابه‌جایی را فعال کنید.</small></div>
           </form>
           <section id="editor-preview-wrap" class="editor-preview-wrap" aria-label="پیش‌نمایش زنده کارت">
@@ -202,28 +221,11 @@
         </section>
       </section>
     </section>
-    <section id="rsvp-page" class="rsvp-page hidden" aria-labelledby="rsvp-manager-title">
-      <div class="rsvp-page-head">
-        <div><span class="eyebrow">داشبورد مدیریتی</span><h2 id="rsvp-manager-title">گزارش مدعوین و پاسخ‌ها</h2><p id="rsvp-manager-subtitle">آمار و جزئیات پاسخ دعوت‌شدگان</p></div>
-        <button id="close-rsvp-manager" class="btn secondary" type="button">بازگشت به فضای کار</button>
-      </div>
-      <section id="rsvp-manager" class="rsvp-manager">
-        <div id="rsvp-manager-stats" class="rsvp-stat-grid"></div>
-        <form id="rsvp-recipient-form" class="recipient-form">
-          <label>نام و نام خانوادگی<input name="name" required minlength="2" maxlength="100" placeholder="نام مدعو"></label>
-          <label>شماره همراه<input name="phone" type="tel" required minlength="7" maxlength="30" placeholder="شماره‌ای که دعوت‌نامه برای آن ارسال می‌شود"></label>
-          <button class="btn primary" type="submit">افزودن به فهرست مدعوین</button>
-        </form>
-        <div class="recipient-list-head"><strong>فهرست مدعوین و وضعیت پاسخ</strong><button id="export-rsvp-csv" class="btn secondary" type="button">خروجی Excel / CSV</button></div>
-        <div id="rsvp-recipient-notice" class="notice hidden" role="status"></div>
-        <div id="rsvp-recipient-list" class="recipient-list"></div>
-        <p class="rsvp-help">برای تطبیق خودکار پاسخ، دعوت‌شونده باید همان شماره همراه ثبت‌شده در فهرست مدعوین را در فرم پاسخ وارد کند.</p>
-      </section>
-    </section>
+
   </main>
 
   <section id="card-view-page" class="public-page hidden" aria-labelledby="card-view-title">
-    <div class="page-nav"><button id="card-view-back" class="btn secondary">بازگشت به داشبورد</button><span class="eyebrow">پیش‌نمایش نهایی کارت</span></div>
+    <div class="section-title"><span class="eyebrow">پیش‌نمایش نهایی کارت</span></div>
     <div id="card-view-notice" class="notice hidden" role="status"></div>
     <article id="card-view-card" class="public-card"><span class="eyebrow">شما به این مراسم دعوتید</span><h1 id="card-view-title">در حال دریافت دعوت‌نامه…</h1><div id="card-view-details" class="public-details"></div></article>
     <div class="card-publish-actions"><p>پس از بررسی نهایی، دعوت‌نامه را منتشر کنید تا لینک اختصاصی برای دعوت‌شدگان آماده شود.</p><button id="publish-card-view" class="btn primary" type="button">انتشار دعوت‌نامه</button><button id="share-card-view" class="btn secondary" type="button" disabled>ارسال لینک دعوت</button></div>
@@ -242,6 +244,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261220-13"></script>
+  <script type="module" src="./app.js?v=20261220-14"></script>
 </body>
 </html>
