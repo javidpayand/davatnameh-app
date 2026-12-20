@@ -301,18 +301,19 @@ async function deleteExpiredInvitations(){
     const expired=rows.filter(x=>isInvitationDatePast(designs.get(x.id)?.date));
     if(!expired.length){message("کارت تاریخ‌گذشته‌ای با تاریخ قابل تشخیص پیدا نشد."+(rows.length>parseable.length?" "+(rows.length-parseable.length)+" کارت تاریخ قابل تشخیص ندارند یا سال آن‌ها ثبت نشده است؛ برای جلوگیری از حذف اشتباه، نگه داشته شدند.":""),false,notice);return;}
     if(!confirm("تعداد "+expired.length+" کارت با تاریخ مراسمِ گذشته پیدا شد. با حذف آن‌ها، لینک‌ها، فهرست مدعوین و پاسخ‌های مرتبط نیز به‌صورت دائمی حذف می‌شوند. ادامه می‌دهید؟"))return;
-    let deleted=0,storageWarnings=0;const failures=[];
+    let deleted=0;const failures=[];
     for(const row of expired){
       const design=designs.get(row.id)||{};
       try{
+        if(design.background_image_path)await deleteStoredBackground(design.background_image_path,row.id);
         const {data,error:deleteError}=await supabase.from("invitations").delete().eq("id",row.id).eq("owner_id",currentUser.id).select("id");
         if(deleteError)throw deleteError;
-        if(data?.length){deleted++;if(design.background_image_path)await deleteStoredBackground(design.background_image_path,row.id).catch(()=>storageWarnings++);}
+        if(data?.length)deleted++;
         else failures.push(row.title+": حذف از پایگاه داده تأیید نشد.");
       }catch(error){failures.push(row.title+": "+(error.message||"خطای نامشخص"));}
     }
     await loadWorkspace();
-    message(deleted+" کارت تاریخ‌گذشته حذف شد."+(storageWarnings?" پاک‌سازی "+storageWarnings+" تصویر زمینه نیازمند بررسی است.":"")+(failures.length?" "+failures.length+" مورد حذف نشد: "+failures.join(" | "):""),failures.length>0||storageWarnings>0,notice);
+    message(deleted+" کارت تاریخ‌گذشته حذف شد."+(failures.length?" "+failures.length+" مورد حذف نشد: "+failures.join(" | "):""),failures.length>0||storageWarnings>0,notice);
   }catch(error){message("بررسی یا حذف کارت‌های تاریخ‌گذشته ناموفق بود: "+error.message,true,notice);}
   finally{button.disabled=false;button.textContent="حذف کارت‌های تاریخ‌گذشته";}
 }
