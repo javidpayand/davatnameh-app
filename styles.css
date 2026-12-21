@@ -354,3 +354,6 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
 .public-card .public-location{padding-top:7px;border-top:1px solid #a27a3c40}
 .public-card .public-custom-text{padding-top:5px;font-style:italic}
 @media(max-width:600px){.text-block-editor{padding:13px;margin:11px 0}.text-block-editor legend{font-size:13px}}
+
+/* Independent color controls for the six fixed text blocks */
+.text-block-editor input[type="color"]{width:100%;height:42px;padding:4px;border:1px solid #dfe6de;border-radius:10px;background:#fff;cursor:pointer}
