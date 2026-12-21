@@ -449,7 +449,8 @@ function getInvitationUrl(slug){
   return url.toString();
 }
 async function shareInvitation(title,slug,button){
-  if(!slug)return;
+  const notice=$("card-view-page")&&!$("card-view-page").classList.contains("hidden")?$("card-view-notice"):$("workspace-notice");
+  if(!slug){message("ابتدا دعوت‌نامه را منتشر کنید تا لینک اختصاصی ساخته شود.",true,notice);return;}
   const url=getInvitationUrl(slug);
   const shareData={title:"دعوت‌نامه: "+title,text:"شما به «"+title+"» دعوت شده‌اید. برای مشاهده دعوت‌نامه و ثبت پاسخ، لینک زیر را باز کنید:",url};
   const old=button?.textContent;
@@ -457,39 +458,48 @@ async function shareInvitation(title,slug,button){
   try{
     if(typeof navigator.share==="function"){
       await navigator.share(shareData);
-      message("منوی ارسال دعوت‌نامه باز شد.",false,$("workspace-notice"));
+      message("منوی ارسال دعوت‌نامه باز شد.",false,notice);
       return;
     }
     if(navigator.clipboard?.writeText){
       await navigator.clipboard.writeText(url);
-      message("قابلیت ارسال مستقیم در این مرورگر فعال نیست؛ لینک دعوت‌نامه کپی شد. آن را در پیام‌رسان یا پیامک برای مخاطب بفرستید.",false,$("workspace-notice"));
+      message("لینک دعوت‌نامه کپی شد؛ آن را در پیام‌رسان یا پیامک برای مخاطب بفرستید.",false,notice);
       return;
     }
-    message("لینک دعوت‌نامه: "+url,false,$("workspace-notice"));
+    message("لینک دعوت‌نامه: "+url,false,notice);
   }catch(error){
     if(error?.name==="AbortError")return;
     try{
       await navigator.clipboard.writeText(url);
-      message("ارسال مستقیم انجام نشد؛ لینک دعوت‌نامه کپی شد تا آن را برای مخاطب بفرستید.",false,$("workspace-notice"));
+      message("ارسال مستقیم انجام نشد؛ لینک دعوت‌نامه کپی شد تا آن را برای مخاطب بفرستید.",false,notice);
     }catch{
-      message("لینک دعوت‌نامه: "+url,true,$("workspace-notice"));
+      message("ارسال خودکار در این مرورگر در دسترس نیست. لینک دعوت‌نامه: "+url,true,notice);
     }
   }finally{
-    if(button){button.disabled=false;button.textContent=old||"ارسال دعوت‌نامه";}
+    if(button){button.disabled=false;button.textContent=old||"ارسال لینک دعوت";}
   }
 }
 function makeSlug(){const bytes=new Uint8Array(18);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
 async function handlePublish(invitationId,existingSlug,button){
-  if(!currentUser||!supabase)return;button.disabled=true;const old=button.textContent;button.textContent="در حال انتشار…";
+  if(!currentUser||!supabase){message("نشست کاربری معتبر نیست؛ دوباره وارد حساب شوید.",true,$("card-view-notice"));return null;}
+  button.disabled=true;const old=button.textContent;button.textContent="در حال انتشار…";
+  let slug=existingSlug;
   try{
-    let slug=existingSlug;
     if(!slug){slug=makeSlug();const {error}=await supabase.from("invitation_links").insert({invitation_id:invitationId,slug,is_active:true});if(error)throw error;}
     const {error:updateError}=await supabase.from("invitations").update({status:"published",published_at:new Date().toISOString()}).eq("id",invitationId).eq("owner_id",currentUser.id);
     if(updateError){if(!existingSlug)await supabase.from("invitation_links").delete().eq("invitation_id",invitationId).eq("slug",slug);throw updateError;}
-    const url=getInvitationUrl(slug);
-    try{await navigator.clipboard.writeText(url.toString());}catch{}
-    message("دعوت‌نامه منتشر شد. لینک اختصاصی: "+url.toString(),false,$("workspace-notice"));await loadWorkspace();return slug;
-  }catch(error){message("انتشار دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"));button.disabled=false;button.textContent=old;return null;}
+  }catch(error){
+    message("انتشار دعوت‌نامه ناموفق بود: "+(error?.message||"خطای نامشخص"),true,$("card-view-notice"));
+    button.disabled=false;button.textContent=old;return null;
+  }
+  const url=getInvitationUrl(slug);
+  try{await navigator.clipboard.writeText(url.toString());}catch{}
+  message("دعوت‌نامه منتشر شد. لینک اختصاصی آماده است: "+url.toString(),false,$("card-view-notice"));
+  // A refresh failure must never turn a completed database publication into a failed result.
+  try{await loadWorkspace();}catch(refreshError){
+    message("دعوت‌نامه منتشر شد و لینک آن آماده است؛ فقط تازه‌سازی فهرست با خطا روبه‌رو شد: "+(refreshError?.message||"خطای نامشخص"),false,$("card-view-notice"));
+  }
+  return slug;
 }
 function adminUsersMessage(text,error=false){const el=$("admin-users-notice");if(!el)return;el.textContent=text;el.classList.toggle("hidden",!text);el.classList.toggle("error",error);}
 async function adminUsersAction(payload){const {data,error}=await supabase.functions.invoke("admin-users",{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
