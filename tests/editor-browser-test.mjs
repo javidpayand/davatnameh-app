@@ -150,9 +150,10 @@ try {
   if (!redoValue.includes("متن ویرایش‌شده برای آزمون")) throw new Error("Redo did not restore the edited rich text: " + redoValue);
   await page.waitForTimeout(1200);
   if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
-  const legacyBlocks = form.locator(".legacy-text-fields fieldset.text-block-editor");
-  if (await legacyBlocks.count() !== 6) throw new Error("Legacy six-block data fields were not retained for compatibility.");
-  if (await form.locator(".legacy-text-fields").isVisible()) throw new Error("Legacy six-block controls must not be visible in the new editor.");
+  const legacyFields = form.locator(".legacy-data-compat input[type=hidden]");
+  if (await legacyFields.count() < 25) throw new Error("Legacy design data was not retained in the compact compatibility store.");
+  if (await form.locator(".legacy-data-compat").isVisible()) throw new Error("Legacy compatibility data must not render as duplicate editor controls.");
+  if (await form.locator(".text-block-editor").count()) throw new Error("Duplicate six-block editor fieldsets must be removed.");
   await editor.fill("متن نمونه برای قالب‌بندی\nخط دوم دعوت‌نامه");
   await editor.evaluate(el => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -234,7 +235,7 @@ try {
   if(mobileLayout.toolbarLeft < -1 || mobileLayout.toolbarRight > mobileLayout.viewport+1 || mobileLayout.editorLeft < -1 || mobileLayout.editorRight > mobileLayout.viewport+1) throw new Error("Rich-text controls exceed mobile viewport: "+JSON.stringify(mobileLayout));
 
   const richBlocks = await form.locator(".legacy-text-fields fieldset.text-block-editor").count();
-  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy controls remain hidden and retained","selected text color formatting works","selected text size formatting works","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
+  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy compatibility values remain stored without duplicate fieldsets","selected text color formatting works","selected text size formatting works","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
