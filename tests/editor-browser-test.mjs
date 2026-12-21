@@ -88,6 +88,10 @@ try {
   await page.getByRole("button",{name:"ویرایش طراحی"}).click();
   await page.locator("#design-editor").waitFor({state:"visible"});
   await page.waitForFunction(() => document.querySelector("#design-editor")?.dataset.designLoading === "false", null, {timeout:10000});
+  const backgroundUrlField = page.locator('#design-form input[name="background_image"]');
+  if (await backgroundUrlField.count() !== 1 || await backgroundUrlField.isVisible()) throw new Error("Manual background URL entry should be removed from the design screen.");
+  if (!(await page.locator("#background-image-file").isVisible())) throw new Error("The working background image upload control must remain visible.");
+  if (await page.locator(".background-upload-box").innerText().then(text=>!text.includes("JPG، PNG"))) throw new Error("Background upload instructions are missing.");
   const form = page.locator("#design-form");
   const editor = page.locator("#rich-text-editor");
   if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
@@ -271,7 +275,7 @@ try {
   if(mobileLayout.toolbarLeft < -1 || mobileLayout.toolbarRight > mobileLayout.viewport+1 || mobileLayout.editorLeft < -1 || mobileLayout.editorRight > mobileLayout.viewport+1) throw new Error("Rich-text controls exceed mobile viewport: "+JSON.stringify(mobileLayout));
 
   const richBlocks = await form.locator(".legacy-text-fields fieldset.text-block-editor").count();
-  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy compatibility values remain stored without duplicate fieldsets","selected text color formatting works","selected text size formatting works","cross-element partial selection survives toolbar focus","unselected text remains unchanged","single instance of each editor control","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
+  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy compatibility values remain stored without duplicate fieldsets","selected text color formatting works","selected text size formatting works","cross-element partial selection survives toolbar focus","unselected text remains unchanged","single instance of each editor control","manual background URL field is hidden","background image upload remains available","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
