@@ -1067,9 +1067,15 @@ document.addEventListener("selectionchange",rememberRichTextSelection);
 richTextEditor?.addEventListener("blur",rememberRichTextSelection);
 function restoreRichTextSelection(){
   if(!richTextEditor)return null;
-  const range=savedRichTextRange&&richTextEditor.contains(savedRichTextRange.commonAncestorContainer)?savedRichTextRange.cloneRange():null;
-  richTextEditor.focus({preventScroll:true});
   const selection=window.getSelection();
+  let range=null;
+  if(selection?.rangeCount&&richTextEditor.contains(selection.anchorNode)){
+    range=selection.getRangeAt(0).cloneRange();
+    savedRichTextRange=range.cloneRange();
+  }else if(savedRichTextRange&&richTextEditor.contains(savedRichTextRange.commonAncestorContainer)){
+    range=savedRichTextRange.cloneRange();
+  }
+  richTextEditor.focus({preventScroll:true});
   if(range){selection.removeAllRanges();selection.addRange(range);}
   return range;
 }
@@ -1161,7 +1167,7 @@ richTextEditor?.addEventListener("paste",event=>{
   document.execCommand("insertText",false,text);
 });
 document.querySelectorAll("[data-rich-command]").forEach(button=>{
-  button.addEventListener("mousedown",event=>event.preventDefault());
+  button.addEventListener("mousedown",event=>{rememberRichTextSelection();event.preventDefault();});
   button.addEventListener("click",()=>applyRichTextCommand(button.dataset.richCommand));
 });
 for(const id of ["rich-text-color","rich-text-font","rich-text-size"]){
@@ -1172,15 +1178,15 @@ for(const id of ["rich-text-color","rich-text-font","rich-text-size"]){
 $("rich-text-color")?.addEventListener("change",event=>applyRichTextCommand("foreColor",event.target.value));
 $("rich-text-font")?.addEventListener("change",event=>applyRichTextCommand("fontName",event.target.value));
 $("rich-text-size")?.addEventListener("change",event=>applyRichTextSize(event.target.value));
-$("rich-text-newline")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-newline")?.addEventListener("mousedown",event=>{rememberRichTextSelection();event.preventDefault();});
 $("rich-text-newline")?.addEventListener("click",()=>{const range=restoreRichTextSelection();if(range){document.execCommand("insertLineBreak");notifyRichTextChange();}});
-$("rich-text-paragraph")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-paragraph")?.addEventListener("mousedown",event=>{rememberRichTextSelection();event.preventDefault();});
 $("rich-text-paragraph")?.addEventListener("click",()=>{const range=restoreRichTextSelection();if(range){document.execCommand("insertParagraph");notifyRichTextChange();}});
-$("rich-text-align-right")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-align-right")?.addEventListener("mousedown",event=>{rememberRichTextSelection();event.preventDefault();});
 $("rich-text-align-right")?.addEventListener("click",()=>applyRichTextCommand("justifyRight"));
-$("rich-text-align-center")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-align-center")?.addEventListener("mousedown",event=>{rememberRichTextSelection();event.preventDefault();});
 $("rich-text-align-center")?.addEventListener("click",()=>applyRichTextCommand("justifyCenter"));
-$("rich-text-align-left")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-align-left")?.addEventListener("mousedown",event=>{rememberRichTextSelection();event.preventDefault();});
 $("rich-text-align-left")?.addEventListener("click",()=>applyRichTextCommand("justifyLeft"));
 
 designForm.addEventListener("input",syncLiveDesignPreview);
