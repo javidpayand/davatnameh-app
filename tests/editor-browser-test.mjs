@@ -93,10 +93,12 @@ try {
   await intro.fill("متن ویرایش‌شده برای آزمون");
   await page.locator("#undo-design").waitFor({state:"visible"});
   await page.waitForTimeout(1200);
-  const afterAutosave = await page.evaluate(() => {
-    const client = window.__unusedSupabaseForTest;
-    return document.querySelector("#design-save-status")?.textContent || "";
-  });
+  const autosaveResult = await page.evaluate(() => ({
+    writes: (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").length,
+    status: document.querySelector("#design-save-status")?.textContent || ""
+  }));
+  if (autosaveResult.writes < 1) throw new Error("Autosave did not issue an invitation_designs upsert.");
+  if (!autosaveResult.status) throw new Error("Autosave status was not rendered.");
   const undo = page.locator("#undo-design");
   if (await undo.isDisabled()) throw new Error("Undo did not become enabled after editing.");
   await undo.click();
@@ -114,7 +116,6 @@ try {
   const redoValue = await intro.inputValue();
   if (redoValue !== "متن ویرایش‌شده برای آزمون") throw new Error("Redo did not restore the edited intro text: " + redoValue);
   await page.waitForTimeout(1200);
-  if (!autosaveResult.status && !await page.locator("#design-save-status").textContent()) throw new Error("Autosave status was not rendered.");
   const fieldsets = await form.locator("fieldset.text-block-editor").count();
   if (fieldsets !== 6) throw new Error("Expected six fixed text blocks, found " + fieldsets);
   console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","autosave timer/status executes","undo restores prior value","redo restores edited value","six fixed text-block editors remain"],fieldsets,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
