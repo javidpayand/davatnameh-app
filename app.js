@@ -595,7 +595,8 @@ async function openDesignEditor(invitation) {
   const hadPendingAutosave=designSaveTimer!==null;
   clearTimeout(designSaveTimer);designSaveTimer=null;
   if(designSaveInProgress)await new Promise(resolve=>designSaveWaiters.push(resolve));
-  if(hadPendingAutosave||designSavePending){designSavePending=false;await persistDesign({silent:true});}
+  if(hadPendingAutosave||designSavePending||designSaveLastError){designSavePending=false;await persistDesign({silent:true});}
+  if(designSaveLastError){message("به‌دلیل ذخیره‌نشدن تغییرات، تعویض دعوت‌نامه متوقف شد. ابتدا اتصال را بررسی و دوباره ذخیره کنید.",true,$("editor-notice"));return;}
   const panel=$("design-editor"), form=$("design-form"), notice=$("editor-notice");
   const loadSequence=++editorLoadSequence;
   editingInvitationId=invitation.id;
@@ -920,7 +921,7 @@ function syncLiveDesignPreview(event){
 designForm.addEventListener("input",syncLiveDesignPreview);
 designForm.addEventListener("change",syncLiveDesignPreview);
 designForm.addEventListener("keyup",syncLiveDesignPreview);
-let designSaveTimer=null,designSaveInProgress=false,designSavePending=false,designSaveWaiters=[];
+let designSaveTimer=null,designSaveInProgress=false,designSavePending=false,designSaveWaiters=[],designSaveLastError=null;
 let designUndoStack=[],designRedoStack=[],designHistorySnapshot="";
 function resolveDesignSaveWaiters(){const waiters=designSaveWaiters.splice(0);waiters.forEach(resolve=>resolve());}
 const DESIGN_HISTORY_LIMIT=50;
@@ -1017,12 +1018,13 @@ function scheduleDesignAutosave(){
 async function persistDesign({silent=false}={}){
   if(!editingInvitationId||!currentUser||!supabase)return;
   if(designSaveInProgress){designSavePending=true;return;}
-  clearTimeout(designSaveTimer);designSaveInProgress=true;
+  clearTimeout(designSaveTimer);designSaveInProgress=true;designSaveLastError=null;
   const form=designForm,button=form.querySelector('button[type="submit"]'),status=$("design-save-status");
   const title=String(form.elements.card_title.value||"").trim();
   const snapshotAtStart=getDesignFormSnapshot();
   if(!title||!form.checkValidity()){
     if(status)status.textContent="برای ذخیره، فیلدهای الزامی را کامل کنید.";
+    designSaveLastError=new Error("فیلدهای الزامی کامل نیستند.");
     designSaveInProgress=false;resolveDesignSaveWaiters();return;
   }
   if(!silent){button.disabled=true;button.textContent="در حال ذخیره…";}
@@ -1052,6 +1054,7 @@ async function persistDesign({silent=false}={}){
     if(!silent)message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
     if(!silent)await loadWorkspace();
   }catch(error){
+    designSaveLastError=error;
     if(uploadedPath)await deleteStoredBackground(uploadedPath,editingInvitationId).catch(()=>{});
     if(silent){if(status)status.textContent="ذخیره خودکار ناموفق بود؛ اتصال را بررسی کنید.";}
     else message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));
