@@ -126,13 +126,28 @@ try {
   ];
   for (const [field,color,selector] of colorCases) {
     await form.locator(`[name="${field}"]`).fill(color);
-    const rendered = await page.locator("#editor-preview-card").locator(selector).first().evaluate(el => getComputedStyle(el).color);
     const expected = `rgb(${parseInt(color.slice(1,3),16)}, ${parseInt(color.slice(3,5),16)}, ${parseInt(color.slice(5,7),16)})`;
-    if (rendered !== expected) throw new Error(`${field} did not independently update ${selector}: ${rendered} != ${expected}`);
+    await page.waitForFunction(({selector,expected}) => {
+      const el = document.querySelector("#editor-preview-card")?.querySelector(selector);
+      return !!el && getComputedStyle(el).color === expected;
+    }, {selector,expected}, {timeout:3000}).catch(async () => {
+      const rendered = await page.locator("#editor-preview-card").locator(selector).first().evaluate(el => getComputedStyle(el).color);
+      throw new Error(`${field} did not independently update ${selector}: ${rendered} != ${expected}`);
+    });
   }
   await page.waitForTimeout(1200);
   const colorWrite = await page.evaluate(() => (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").at(-1)?.payload?.design_json);
   if (!colorCases.every(([field,color]) => colorWrite?.[field] === color)) throw new Error("Independent colors were not persisted in the design JSON.");
+  await form.locator('[name="description"]').fill("LongInvitationTextWithoutSpaces_".repeat(90));
+  const fitCheck = await page.locator("#editor-preview-card").evaluate(card => {
+    const cardRect=card.getBoundingClientRect();
+    const nodes=[...card.querySelectorAll(".invitation-element")];
+    return nodes.map(node=>{const r=node.getBoundingClientRect();return {key:node.dataset.elementKey,left:r.left-cardRect.left,right:r.right-cardRect.left,top:r.top-cardRect.top,bottom:r.bottom-cardRect.top,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth};});
+  });
+  for(const item of fitCheck){
+    if(item.left < -1 || item.right > (await page.locator("#editor-preview-card").evaluate(el=>el.clientWidth))+1) throw new Error("Invitation text exceeds card width: "+JSON.stringify(item));
+    if(item.scrollWidth > item.clientWidth+2) throw new Error("Invitation text is horizontally clipped: "+JSON.stringify(item));
+  }
   const fieldsets = await form.locator("fieldset.text-block-editor").count();
   if (fieldsets !== 6) throw new Error("Expected six fixed text blocks, found " + fieldsets);
   console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","autosave timer/status executes","undo restores prior value","redo restores edited value","six independent text colors render correctly","six text colors are autosaved","six fixed text-block editors remain"],fieldsets,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));

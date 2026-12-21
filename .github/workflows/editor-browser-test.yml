@@ -5,6 +5,7 @@ on:
     branches:
       - feature/editor-autosave-history
       - feature/editor-per-block-colors
+      - fix/invitation-text-layout-clipping
 
 permissions:
   contents: read

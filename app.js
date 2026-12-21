@@ -548,6 +548,7 @@ function renderCardSurface(card,details,title,design={}){
   card.dataset.theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
   renderInvitationText(card,design.card_title||title||"دعوت‌نامه",design,details);
   applyDesignStyles(card,design);
+  applyElementPositions(card,design.element_positions||{});
 }
 async function openOwnerCardPreview(invitation,slug=""){
   activeCardInvitation=invitation;publicSlug=slug||null;showCardView();
@@ -759,12 +760,23 @@ function ensureDecoration(card){
   return decoration;
 }
 function applyElementPositions(card,positions={}){
+  const cardWidth=Math.max(1,card.clientWidth||card.getBoundingClientRect().width);
   card.querySelectorAll(".invitation-element").forEach(wrapper=>{
     wrapper.style.left="";wrapper.style.top="";wrapper.style.position="";wrapper.style.transform="";wrapper.style.width="";
     const key=wrapper.dataset.elementKey,point=positions&&positions[key];
     if(point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))){
-      const x=Math.max(0,Math.min(100,Number(point.x))),y=Math.max(0,Math.min(100,Number(point.y)));
-      Object.assign(wrapper.style,{position:"absolute",left:x+"%",top:y+"%",transform:"translate(-50%,-50%)",width:key==="title"?"90%":"86%"});
+      wrapper.style.width=key==="title"?"90%":"86%";
+      wrapper.style.position="absolute";
+      wrapper.style.transform="translate(-50%,-50%)";
+      let cardHeight=Math.max(1,card.clientHeight||card.getBoundingClientRect().height);
+      let elementHeight=Math.max(1,wrapper.offsetHeight);
+      if(elementHeight+32>cardHeight){card.style.minHeight=(elementHeight+32)+"px";cardHeight=Math.max(card.clientHeight,card.getBoundingClientRect().height);}
+      const halfWidth=wrapper.offsetWidth/2,halfHeight=wrapper.offsetHeight/2;
+      const minX=(halfWidth+12)/cardWidth*100,maxX=100-minX;
+      const minY=(halfHeight+12)/cardHeight*100,maxY=100-minY;
+      const x=Math.max(minX,Math.min(maxX,Number(point.x)));
+      const y=Math.max(minY,Math.min(maxY,Number(point.y)));
+      Object.assign(wrapper.style,{left:x+"%",top:y+"%"});
     }
   });
   card.classList.toggle("position-mode",positionModeEnabled&&!card.closest(".public-page")?.classList.contains("hidden"));
@@ -777,9 +789,14 @@ function setPositionMode(enabled){
   $("public-card").classList.toggle("position-mode",positionModeEnabled);
   $("editor-preview-card").classList.toggle("position-mode",positionModeEnabled);
 }
-function positionFromPointer(card,event){
+function positionFromPointer(card,event,wrapper){
   const rect=card.getBoundingClientRect();
-  return {x:Math.max(2,Math.min(98,((event.clientX-rect.left)/rect.width)*100)),y:Math.max(2,Math.min(98,((event.clientY-rect.top)/rect.height)*100))};
+  const width=Math.max(1,rect.width),height=Math.max(1,rect.height);
+  const halfWidth=(wrapper?.offsetWidth||0)/2,halfHeight=(wrapper?.offsetHeight||0)/2;
+  const minX=(halfWidth+12)/width*100,maxX=100-minX;
+  const minY=(halfHeight+12)/height*100,maxY=100-minY;
+  const rawX=((event.clientX-rect.left)/width)*100,rawY=((event.clientY-rect.top)/height)*100;
+  return {x:Math.max(minX,Math.min(maxX,rawX)),y:Math.max(minY,Math.min(maxY,rawY))};
 }
 $("toggle-position-mode").addEventListener("click",()=>setPositionMode(!positionModeEnabled));
 $("restore-saved-design").textContent="بازگردانی به تنظیمات پیش‌فرض";
@@ -839,7 +856,7 @@ $("editor-preview-card").addEventListener("pointerdown",event=>{
   const wrapper=event.target.closest(".invitation-element");if(!wrapper)return;
   event.preventDefault();wrapper.setPointerCapture?.(event.pointerId);
   recordDesignHistory();
-  const card=$("editor-preview-card"),key=wrapper.dataset.elementKey,point=positionFromPointer(card,event);
+  const card=$("editor-preview-card"),key=wrapper.dataset.elementKey,point=positionFromPointer(card,event,wrapper);
   const positions={...(editingDesign.element_positions||{}),[key]:point};
   editingDesign={...editingDesign,element_positions:positions};
   applyElementPositions(card,positions);
@@ -848,7 +865,7 @@ $("editor-preview-card").addEventListener("pointerdown",event=>{
 });
 $("editor-preview-card").addEventListener("pointermove",event=>{
   if(!activePointerDrag||activePointerDrag.pointerId!==event.pointerId)return;
-  const {card,key}=activePointerDrag,point=positionFromPointer(card,event);
+  const {card,key,wrapper}=activePointerDrag,point=positionFromPointer(card,event,wrapper);
   editingDesign={...editingDesign,element_positions:{...(editingDesign.element_positions||{}),[key]:point}};
   applyElementPositions(card,editingDesign.element_positions);
 });
@@ -905,6 +922,7 @@ function renderDesignPreview(scroll=true){
     card.dataset.theme=design.theme||"classic";
     renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,details);
     applyDesignStyles(card,design);
+    applyElementPositions(card,design.element_positions||{});
     if(notice&&notice.dataset.previewError){notice.classList.add("hidden");delete notice.dataset.previewError;}
     if(scroll)card.scrollIntoView({behavior:"smooth",block:"center"});
   }catch(error){
