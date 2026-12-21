@@ -1,6 +1,9 @@
 name: Isolated editor browser test
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - feature/editor-autosave-history
