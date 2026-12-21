@@ -1055,7 +1055,7 @@ async function persistDesign({silent=false}={}){
     renderDesignPreview(false);
     const currentSnapshot=getDesignFormSnapshot();
     const unchanged=designSnapshotsEqual(currentSnapshot,snapshotAtStart);
-    if(unchanged){designHistorySnapshot=currentSnapshot;designUndoStack=[];designRedoStack=[];updateDesignHistoryButtons();}
+    if(unchanged){designHistorySnapshot=currentSnapshot;updateDesignHistoryButtons();}
     if(status)status.textContent=unchanged?"همه تغییرات ذخیره شده‌اند":"تغییرات تازه در صف ذخیره هستند…";
     if(!silent)message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
     if(!silent)await loadWorkspace();
