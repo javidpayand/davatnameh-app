@@ -945,6 +945,12 @@ function recordDesignHistory(){
 }
 function restoreDesignHistorySnapshot(snapshot){
   const values=JSON.parse(snapshot);
+  if(selectedBackgroundFile){
+    selectedBackgroundFile=null;
+    $("background-image-file").value="";
+    if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
+    delete editingDesign.background_image_preview_url;
+  }
   for(const field of Array.from(designForm.elements)){
     if(!field.name||field.type==="file"||!(field.name in values))continue;
     if(field.type==="radio")field.checked=field.value===values[field.name];
