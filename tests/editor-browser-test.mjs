@@ -155,6 +155,28 @@ try {
     return null;
   });
   if(!selectedStyle||selectedStyle.color!=="rgb(198, 40, 40)"||!selectedStyle.fontFamily.includes("Georgia")||selectedStyle.fontSize!=="24px"||(Number(selectedStyle.weight)>=600)!==(Number(initialWeight)>=600)) throw new Error("Partial selection formatting did not persist across toolbar controls: "+JSON.stringify(selectedStyle));
+  // A selection crossing inline elements must remain exact after the toolbar steals focus.
+  await editor.evaluate(el=>{
+    el.innerHTML="ابتدا <strong>بخش میانی</strong> پایان";
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];
+    while(walker.nextNode())nodes.push(walker.currentNode);
+    const range=document.createRange();
+    range.setStart(nodes[0],2);
+    range.setEnd(nodes[1],2);
+    const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+  });
+  await page.waitForTimeout(40);
+  await page.locator("#rich-text-color").fill("#1565c0");
+  const multiNodeColor=await editor.evaluate(el=>{
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),items=[];
+    while(walker.nextNode())items.push({text:walker.currentNode.nodeValue,color:getComputedStyle(walker.currentNode.parentElement||el).color});
+    return items;
+  });
+  if(!multiNodeColor.some(x=>x.text==="تدا "&&x.color==="rgb(21, 101, 192)")||!multiNodeColor.some(x=>x.text==="بخ"&&x.color==="rgb(21, 101, 192)")) throw new Error("Color was not applied to the exact cross-element selection: "+JSON.stringify(multiNodeColor));
+  if(multiNodeColor.some(x=>(x.text==="ابت"||x.text==="ش میانی"||x.text===" پایان")&&x.color==="rgb(21, 101, 192)")) throw new Error("Cross-element formatting leaked into unselected text: "+JSON.stringify(multiNodeColor));
+  const editorControlCounts=await page.evaluate(()=>Object.fromEntries(["rich-text-color","rich-text-size","rich-text-font","rich-text-editor"].map(id=>[id,document.querySelectorAll("#"+id).length])));
+  if(Object.values(editorControlCounts).some(count=>count!==1)) throw new Error("Duplicate rich-text controls were found: "+JSON.stringify(editorControlCounts));
+
   const unaffectedText=await page.evaluate(()=>{
     const root=document.querySelector("#rich-text-editor");
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -249,7 +271,7 @@ try {
   if(mobileLayout.toolbarLeft < -1 || mobileLayout.toolbarRight > mobileLayout.viewport+1 || mobileLayout.editorLeft < -1 || mobileLayout.editorRight > mobileLayout.viewport+1) throw new Error("Rich-text controls exceed mobile viewport: "+JSON.stringify(mobileLayout));
 
   const richBlocks = await form.locator(".legacy-text-fields fieldset.text-block-editor").count();
-  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy compatibility values remain stored without duplicate fieldsets","selected text color formatting works","selected text size formatting works","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
+  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy compatibility values remain stored without duplicate fieldsets","selected text color formatting works","selected text size formatting works","cross-element partial selection survives toolbar focus","unselected text remains unchanged","single instance of each editor control","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
