@@ -263,7 +263,7 @@ function getDesignText(design,key){
   return typeof value==="string"?value.trim():"";
 }
 function renderInvitationText(card,title,design={},detailsElement){
-  if(!card||!detailsElement)throw new Error("ساختار پیش‌نمایش کارت کامل نیست.");
+  if(!card||!detailsElement)throw new Error("ساختار کارت کامل نیست.");
   const category=getPresetCategory(design);
   const fallbackHeadings=HEADING_OPTIONS[category]||HEADING_OPTIONS["عمومی"];
   const headingText=String(design.heading_text||fallbackHeadings[0]||"با مهر و شادی").trim();
@@ -500,7 +500,7 @@ async function openOwnerCardPreview(invitation,slug=""){
   const publishButton=$("publish-card-view"),shareButton=$("share-card-view");
   publishButton.disabled=false;publishButton.textContent=invitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";
   shareButton.disabled=!slug;
-  message("در حال آماده‌سازی پیش‌نمایش…",false,$("card-view-notice"));
+  message("در حال آماده‌سازی کارت…",false,$("card-view-notice"));
   try{
     const {data,error}=await supabase.from("invitation_designs").select("design_json").eq("invitation_id",invitation.id).maybeSingle();
     if(error)throw error;
@@ -511,7 +511,7 @@ async function openOwnerCardPreview(invitation,slug=""){
     }
     renderCardSurface($("card-view-card"),$("card-view-details"),invitation.title,design);
     message("",false,$("card-view-notice"));
-  }catch(error){message("پیش‌نمایش کارت بارگذاری نشد: "+error.message,true,$("card-view-notice"));}
+  }catch(error){message("بارگذاری کارت ناموفق بود: "+error.message,true,$("card-view-notice"));}
 }
 async function openPublicInvitation(slug,asOwner=false,invitation=null){
   publicSlug=slug;ownerCardView=asOwner;if(asOwner){activeCardInvitation=invitation||activeCardInvitation;const publishButton=$("publish-card-view"),shareButton=$("share-card-view");if(activeCardInvitation){publishButton.disabled=false;publishButton.textContent=activeCardInvitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";shareButton.disabled=activeCardInvitation.status!=="published";}else{publishButton.disabled=true;shareButton.disabled=true;}}if(asOwner){showCardView();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری کارت…",false,$("card-view-notice"));}else{showPublicPage();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری دعوت‌نامه…",false,$("public-notice"));}
@@ -780,7 +780,7 @@ function renderDesignPreview(scroll=true){
   const form=$("design-form"),card=$("editor-preview-card"),details=$("editor-preview-details");
   const notice=$("editor-notice");
   try{
-    if(!form||!card||!details)throw new Error("بخش پیش‌نمایش در صفحه پیدا نشد.");
+    if(!form||!card||!details)throw new Error("بخش نمایش زنده در صفحه پیدا نشد.");
     const design=collectDesignForm();
     card.dataset.theme=design.theme||"classic";
     renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,details);
@@ -790,7 +790,7 @@ function renderDesignPreview(scroll=true){
   }catch(error){
     if(notice){
       notice.dataset.previewError="true";
-      message("خطا در ساخت پیش‌نمایش: "+(error?.message||"خطای نامشخص"),true,notice);
+      message("خطا در به‌روزرسانی نمایش زنده: "+(error?.message||"خطای نامشخص"),true,notice);
       notice.scrollIntoView({behavior:"smooth",block:"nearest"});
     }
   }
@@ -799,8 +799,17 @@ $("background-image-file").addEventListener("change",e=>{const file=e.target.fil
 $("design-form").elements.background_image.addEventListener("input",()=>{if(!$("design-form").elements.background_image.value.trim())return;selectedBackgroundFile=null;$("background-image-file").value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}delete editingDesign.background_image_preview_url;});
 $("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);});
 const designForm=$("design-form");
-function syncLiveDesignPreview(){
+function syncLiveDesignPreview(event){
   if($("design-editor").classList.contains("hidden"))return;
+  if(event?.target?.name==="orientation"){
+    const orientation=event.target.value==="landscape"?"landscape":"portrait";
+    const field=designForm.elements.background_preset;
+    if(!String(field.value||"").includes("-"+orientation+"-")){
+      const replacement=(BACKGROUND_PRESETS[getPresetCategory(editingDesign)]||BACKGROUND_PRESETS["عمومی"]).find(item=>item[0].includes("-"+orientation+"-"));
+      if(replacement)field.value=replacement[0];
+      renderBackgroundPresetGallery(editingDesign);
+    }
+  }
   updateSizeLabels();
   renderDesignPreview(false);
 }
@@ -829,6 +838,7 @@ $("design-form").addEventListener("submit",async e=>{
     editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;selectedBackgroundFile=null;resetDefaultBackgroundOnSave=false;
     if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
     if(design.background_image_path){const signed=await invokeBackgroundAction("signed-view",editingInvitationId,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}
+    renderDesignPreview(false);
     message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
     await loadWorkspace();
   }catch(error){if(uploadedPath)await deleteStoredBackground(uploadedPath,editingInvitationId).catch(()=>{});message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));}
