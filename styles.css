@@ -337,3 +337,20 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
 .background-preset-tile .background-preset-sample img{object-fit:cover;}
 #design-form select[name="heading_preset"],#design-form input[name="heading_text"]{width:100%;}
 @media(max-width:720px){.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+
+/* Release 20261221-27: six fixed text blocks for invitation and memorial layouts */
+.text-block-editor{display:grid;gap:12px;margin:14px 0;padding:16px;border:1px solid #dfe8df;border-radius:14px;background:linear-gradient(145deg,#fff,#f8fbf8)}
+.text-block-editor legend{padding:0 8px;color:#245b43;font-size:14px;font-weight:850}
+.text-block-editor>label{display:grid;gap:8px}
+.text-block-editor textarea{width:100%;min-height:76px;resize:vertical;line-height:1.9}
+.text-block-size-control{grid-template-columns:1fr auto;align-items:center;font-size:13px;font-weight:700;color:#41584b}
+.text-block-size-control output{display:inline-grid;place-items:center;min-width:34px;padding:3px 7px;border-radius:7px;background:#eaf2eb;color:#245b43;font-variant-numeric:tabular-nums}
+.text-block-size-control input[type=range]{grid-column:1/-1;width:100%;accent-color:#287c58}
+.legacy-host-field{display:none!important}
+.public-card .card-heading{display:block;line-height:1.9;margin:0 0 12px}
+.public-card .public-intro,.public-card .public-description,.public-card .public-location,.public-card .public-custom-text{margin:8px 0;line-height:1.95;overflow-wrap:anywhere}
+.public-card .public-intro{font-weight:600}
+.public-card .public-location{padding-top:7px;border-top:1px solid #a27a3c40}
+.public-card .public-custom-text{padding-top:5px;font-style:italic}
+@media(max-width:600px){.text-block-editor{padding:13px;margin:11px 0}.text-block-editor legend{font-size:13px}}
