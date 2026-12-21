@@ -94,6 +94,40 @@ try {
   const initialMigratedText = await editor.innerText();
   if (!initialMigratedText.includes("متن اولیه") || !initialMigratedText.includes("متن اصلی آزمایشی")) throw new Error("Legacy invitation text was not migrated into the unified editor.");
   await editor.fill("متن ویرایش‌شده برای آزمون\nخط دوم");
+  await page.waitForTimeout(100);
+  await page.evaluate(() => {
+    const root=document.querySelector("#rich-text-editor");
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const node=walker.currentNode,index=node.nodeValue.indexOf("ویرایش‌شده");
+      if(index>=0){const range=document.createRange();range.setStart(node,index);range.setEnd(node,index+"ویرایش‌شده".length);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);return;}
+    }
+    throw new Error("Partial text for formatting test was not found.");
+  });
+  await page.getByRole("button",{name:"ضخیم"}).click();
+  let selectedStyle=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor");
+    const span=[...root.querySelectorAll("span")].find(el=>el.textContent==="ویرایش‌شده");
+    return span?{text:span.textContent,weight:getComputedStyle(span).fontWeight}:null;
+  });
+  if(!selectedStyle||Number(selectedStyle.weight)<600) throw new Error("Bold did not apply to the selected text only: "+JSON.stringify(selectedStyle));
+  await page.locator("#rich-text-color").fill("#c62828");
+  await page.locator("#rich-text-font").selectOption("Georgia");
+  await page.locator("#rich-text-size").selectOption("24");
+  selectedStyle=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor");
+    const span=[...root.querySelectorAll("span")].find(el=>el.textContent==="ویرایش‌شده");
+    const style=span?getComputedStyle(span):null;
+    return style?{text:span.textContent,weight:style.fontWeight,color:style.color,fontFamily:style.fontFamily,fontSize:style.fontSize}:null;
+  });
+  if(!selectedStyle||selectedStyle.color!=="rgb(198, 40, 40)"||!selectedStyle.fontFamily.includes("Georgia")||selectedStyle.fontSize!=="24px"||Number(selectedStyle.weight)<600) throw new Error("Partial selection formatting did not persist across toolbar controls: "+JSON.stringify(selectedStyle));
+  const unaffectedText=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor");
+    const target=[...root.querySelectorAll("span")].find(el=>el.textContent==="متن ");
+    return target?getComputedStyle(target).color:"";
+  });
+  if(unaffectedText==="rgb(198, 40, 40)") throw new Error("Color formatting leaked to unselected text.");
+
   await page.locator("#undo-design").waitFor({state:"visible"});
   await page.waitForTimeout(1200);
   const autosaveResult = await page.evaluate(() => ({
