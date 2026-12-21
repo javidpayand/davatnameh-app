@@ -21,10 +21,10 @@ const mockModule = `
 const writes = [];\nwindow.__testWrites = writes;
 const user = { id:"browser-test-user", email:"browser-test@example.invalid", user_metadata:{full_name:"Browser Test"} };
 const rows = {
-  profiles:[{full_name:"Browser Test",phone:null}],
-  user_roles:[{role:"admin"}],
+  profiles:[{user_id:"browser-test-user",full_name:"Browser Test",phone:null}],
+  user_roles:[{user_id:"browser-test-user",role:"admin"}],
   user_permissions:[],
-  invitations:[{id:"browser-test-invitation",title:"دعوت‌نامه آزمایشی",status:"draft",created_at:"2026-12-21T10:00:00Z"}],
+  invitations:[{id:"browser-test-invitation",owner_id:"browser-test-user",organization_id:null,title:"دعوت‌نامه آزمایشی",status:"draft",created_at:"2026-12-21T10:00:00Z"}],
   invitation_templates:[],
   invitation_links:[],
   invitation_designs:[{invitation_id:"browser-test-invitation",design_json:{category:"عمومی",intro_text:"متن اولیه",heading_text:"به یادماندنی"},version:1}],
