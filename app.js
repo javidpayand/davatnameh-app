@@ -839,12 +839,20 @@ function ensureDecoration(card){
 }
 function applyElementPositions(card,positions={}){
   if(!card)return;
-  // Remove a previous content-driven minimum before measuring the current rich text.
+  // Recalculate the card's natural height on every render and viewport resize.
   card.style.minHeight="";
   const cardWidth=Math.max(1,card.clientWidth||card.getBoundingClientRect().width);
   card.querySelectorAll(".invitation-element").forEach(wrapper=>{
     wrapper.style.left="";wrapper.style.top="";wrapper.style.position="";wrapper.style.transform="";wrapper.style.width="";
     const key=wrapper.dataset.elementKey,point=positions&&positions[key];
+    if(key==="rich_text"){
+      const cardStyle=getComputedStyle(card);
+      const verticalPadding=(parseFloat(cardStyle.paddingTop)||0)+(parseFloat(cardStyle.paddingBottom)||0);
+      const naturalTextHeight=Math.max(wrapper.offsetHeight,wrapper.scrollHeight);
+      const requiredHeight=Math.ceil(naturalTextHeight+verticalPadding+72);
+      const currentHeight=Math.max(1,card.clientHeight||card.getBoundingClientRect().height);
+      if(requiredHeight>currentHeight)card.style.minHeight=requiredHeight+"px";
+    }
     if(!point||!Number.isFinite(Number(point.x))||!Number.isFinite(Number(point.y)))return;
     const targetWidth=key==="title"?"90%":key==="rich_text"?"92%":"86%";
     wrapper.style.width=targetWidth;
@@ -1018,6 +1026,15 @@ function renderDesignPreview(scroll=true){
     }
   }
 }
+let editorPositionResizeFrame=0;
+window.addEventListener("resize",()=>{
+  if(editorPositionResizeFrame)cancelAnimationFrame(editorPositionResizeFrame);
+  editorPositionResizeFrame=requestAnimationFrame(()=>{
+    if($("design-editor")?.classList.contains("hidden"))return;
+    const design=collectDesignForm();
+    applyElementPositions($("editor-preview-card"),design.element_positions||{});
+  });
+});
 $("background-image-file").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){e.target.value="";return message("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.",true,$("editor-notice"));}if(file.size>5*1024*1024){e.target.value="";return message("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.",true,$("editor-notice"));}selectedBackgroundFile=file;$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl)URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=URL.createObjectURL(file);editingDesign.background_image_preview_url=backgroundPreviewObjectUrl;editingDesign.background_image="";delete editingDesign.background_image_signed_url;setBackgroundImagePreview(backgroundPreviewObjectUrl);$("background-image-notice").textContent="تصویر انتخاب شد؛ با ذخیره طراحی بارگذاری خواهد شد.";renderDesignPreview(false);});
 $("design-form").elements.background_image.addEventListener("input",()=>{if(!$("design-form").elements.background_image.value.trim())return;selectedBackgroundFile=null;$("background-image-file").value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}delete editingDesign.background_image_preview_url;});
 $("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);recordDesignHistory();scheduleDesignAutosave();});
