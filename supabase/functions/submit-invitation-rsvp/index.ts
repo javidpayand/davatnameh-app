@@ -49,23 +49,57 @@ async function resolvePublishedLink(slug: string) {
   return { link, invitation };
 }
 
+class BodyTooLargeError extends Error {}
+
+async function readJsonBody(req: Request, maxBytes: number) {
+  const declaredLength = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw new BodyTooLargeError();
+  }
+  if (!req.body) throw new SyntaxError("Request body is empty.");
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new BodyTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "روش درخواست پشتیبانی نمی‌شود." }, 405);
   if (rateLimited(req, 8)) return json({ error: "تعداد ثبت پاسخ‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید." }, 429);
-  const length = Number(req.headers.get("content-length") || "0");
-  if (length > 8000) return json({ error: "حجم اطلاعات ارسالی بیش از حد مجاز است." }, 413);
   try {
-    const body = await req.json();
+    const body = await readJsonBody(req, 8000);
     const slug = typeof body.slug === "string" ? body.slug.trim() : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const phoneRaw = typeof body.phone === "string" ? body.phone.trim() : "";
+    const phoneDigits = phoneRaw.replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g, "");
+    const phone = phoneDigits.startsWith("0098") ? "0" + phoneDigits.slice(4) : phoneDigits.startsWith("98") && phoneDigits.length >= 11 ? "0" + phoneDigits.slice(2) : phoneDigits;
     const response = body.response;
     const guestsCount = Number(body.guests_count ?? 1);
     const note = typeof body.note === "string" ? body.note.trim() : "";
     if (!/^[A-Za-z0-9_-]{16,100}$/.test(slug)) return json({ error: "شناسه لینک نامعتبر است." }, 400);
     if (name.length < 2 || name.length > 100) return json({ error: "نام باید بین ۲ تا ۱۰۰ نویسه باشد." }, 400);
-    if (phone.length > 30) return json({ error: "شماره همراه نامعتبر است." }, 400);
+    if (phone.length < 7 || phone.length > 30) return json({ error: "شماره همراه معتبر الزامی است." }, 400);
     if (!["accepted", "declined", "maybe"].includes(response)) return json({ error: "پاسخ حضور نامعتبر است." }, 400);
     if (!Number.isInteger(guestsCount) || guestsCount < 0 || guestsCount > 50) return json({ error: "تعداد همراهان باید بین صفر تا ۵۰ باشد." }, 400);
     if (note.length > 500) return json({ error: "توضیحات نباید بیش از ۵۰۰ نویسه باشد." }, 400);
@@ -73,8 +107,11 @@ Deno.serve(async (req: Request) => {
     const resolved = await resolvePublishedLink(slug);
     if (resolved.error) return json({ error: resolved.error }, 404);
     const invitationId = resolved.invitation!.id;
+    const { data: recipient, error: recipientError } = await db.from("invitation_recipients")
+      .select("id").eq("invitation_id", invitationId).eq("phone", phone).maybeSingle();
+    if (recipientError) throw recipientError;
     const { data: guest, error: guestError } = await db.from("invitation_guests")
-      .insert({ invitation_id: invitationId, name, phone: phone || null })
+      .insert({ invitation_id: invitationId, name, phone, recipient_id: recipient?.id ?? null })
       .select("id").single();
     if (guestError || !guest) throw guestError || new Error("Guest record was not created.");
 
@@ -91,6 +128,12 @@ Deno.serve(async (req: Request) => {
     }
     return json({ success: true, message: "پاسخ شما با موفقیت ثبت شد." }, 201);
   } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return json({ error: "حجم اطلاعات ارسالی بیش از حد مجاز است." }, 413);
+    }
+    if (error instanceof SyntaxError) {
+      return json({ error: "ساختار اطلاعات ارسالی معتبر نیست." }, 400);
+    }
     console.error("submit-invitation-rsvp error", error);
     return json({ error: "ثبت پاسخ با خطا مواجه شد. لطفاً دوباره تلاش کنید." }, 500);
   }
