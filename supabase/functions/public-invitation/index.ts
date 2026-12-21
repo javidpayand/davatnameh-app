@@ -1,11 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 
-const URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const secretMap = Deno.env.get("SUPABASE_SECRET_KEYS");
-const secretKey = secretMap ? JSON.parse(secretMap).default : Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-if (!URL || !secretKey) throw new Error("Supabase server credentials are not configured.");
+const secretKey = (secretMap ? JSON.parse(secretMap).default : undefined) || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+if (!SUPABASE_URL || !secretKey) throw new Error("Supabase server credentials are not configured.");
 
-const db = createClient(URL, secretKey, {
+const db = createClient(SUPABASE_URL, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 });
 
@@ -66,9 +66,15 @@ Deno.serve(async (req: Request) => {
         : Promise.resolve({ data: null, error: null }),
     ]);
     if (designError) throw designError;
+    const publicDesign = design?.design_json && typeof design.design_json === "object" ? { ...design.design_json } : {};
+    const imagePath = typeof publicDesign.background_image_path === "string" ? publicDesign.background_image_path : "";
+    if (imagePath.startsWith(`${invitation.id}/`) && !imagePath.includes("..")) {
+      const { data: signedImage } = await db.storage.from("invitation-backgrounds").createSignedUrl(imagePath, 86400);
+      if (signedImage?.signedUrl) publicDesign.background_image_signed_url = signedImage.signedUrl;
+    }
     return json({
       invitation: { title: invitation.title, published_at: invitation.published_at },
-      design: design?.design_json ?? {},
+      design: publicDesign,
       design_version: design?.version ?? 1,
       template: templateResult.data ? {
         title: templateResult.data.title,
