@@ -126,9 +126,14 @@ try {
   ];
   for (const [field,color,selector] of colorCases) {
     await form.locator(`[name="${field}"]`).fill(color);
-    const rendered = await page.locator("#editor-preview-card").locator(selector).first().evaluate(el => getComputedStyle(el).color);
     const expected = `rgb(${parseInt(color.slice(1,3),16)}, ${parseInt(color.slice(3,5),16)}, ${parseInt(color.slice(5,7),16)})`;
-    if (rendered !== expected) throw new Error(`${field} did not independently update ${selector}: ${rendered} != ${expected}`);
+    await page.waitForFunction(({selector,expected}) => {
+      const el = document.querySelector("#editor-preview-card")?.querySelector(selector);
+      return !!el && getComputedStyle(el).color === expected;
+    }, {selector,expected}, {timeout:3000}).catch(async () => {
+      const rendered = await page.locator("#editor-preview-card").locator(selector).first().evaluate(el => getComputedStyle(el).color);
+      throw new Error(`${field} did not independently update ${selector}: ${rendered} != ${expected}`);
+    });
   }
   await page.waitForTimeout(1200);
   const colorWrite = await page.evaluate(() => (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").at(-1)?.payload?.design_json);
