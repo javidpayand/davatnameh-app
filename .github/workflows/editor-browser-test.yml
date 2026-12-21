@@ -10,6 +10,7 @@ on:
       - feature/editor-per-block-colors
       - fix/invitation-text-layout-clipping
       - fix/rich-text-layout-editor-ux
+      - fix/rich-text-selection-tools-and-editor-cleanup
       - feature/unified-rich-text-editor
 
 permissions:

@@ -94,6 +94,8 @@ try {
   const initialMigratedText = await editor.innerText();
   if (!initialMigratedText.includes("متن اولیه") || !initialMigratedText.includes("متن اصلی آزمایشی")) throw new Error("Legacy invitation text was not migrated into the unified editor.");
   await editor.fill("متن ویرایش‌شده برای آزمون\nخط دوم");
+
+
   await page.locator("#undo-design").waitFor({state:"visible"});
   await page.waitForTimeout(1200);
   const autosaveResult = await page.evaluate(() => ({
@@ -114,11 +116,58 @@ try {
   await page.locator("#redo-design").click();
   const redoValue = await editor.innerText();
   if (!redoValue.includes("متن ویرایش‌شده برای آزمون")) throw new Error("Redo did not restore the edited rich text: " + redoValue);
+  await page.waitForTimeout(100);
+  await page.evaluate(() => {
+    const root=document.querySelector("#rich-text-editor");
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const node=walker.currentNode,index=node.nodeValue.indexOf("ویرایش‌شده");
+      if(index>=0){const range=document.createRange();range.setStart(node,index);range.setEnd(node,index+"ویرایش‌شده".length);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);return;}
+    }
+    throw new Error("Partial text for formatting test was not found.");
+  });
+  const initialWeight=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده"))return getComputedStyle(node.parentElement||root).fontWeight;}
+    return "400";
+  });
+  await page.getByRole("button",{name:"ضخیم"}).click();
+  let selectedStyle=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده"))return {text:"ویرایش‌شده",weight:getComputedStyle(node.parentElement||root).fontWeight};}
+    return null;
+  });
+  const expectedToggle=Number(initialWeight)>=600?value=>Number(value)<600:value=>Number(value)>=600;
+  if(!selectedStyle||!expectedToggle(selectedStyle.weight)) throw new Error("Bold did not toggle the selected text: "+JSON.stringify({initialWeight,selectedStyle,html:await editor.evaluate(el=>el.innerHTML)}));
+  await page.getByRole("button",{name:"ضخیم"}).click();
+  const restoredWeight=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده"))return getComputedStyle(node.parentElement||root).fontWeight;}
+    return null;
+  });
+  if((Number(restoredWeight)>=600)!==(Number(initialWeight)>=600)) throw new Error("Bold toggle did not restore the original bold/non-bold state: "+JSON.stringify({initialWeight,restoredWeight}));
+  await page.locator("#rich-text-color").fill("#c62828");
+  await page.locator("#rich-text-font").selectOption("Georgia");
+  await page.locator("#rich-text-size").selectOption("24");
+  selectedStyle=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده")){const style=getComputedStyle(node.parentElement||root);return {text:"ویرایش‌شده",weight:style.fontWeight,color:style.color,fontFamily:style.fontFamily,fontSize:style.fontSize};}}
+    return null;
+  });
+  if(!selectedStyle||selectedStyle.color!=="rgb(198, 40, 40)"||!selectedStyle.fontFamily.includes("Georgia")||selectedStyle.fontSize!=="24px"||(Number(selectedStyle.weight)>=600)!==(Number(initialWeight)>=600)) throw new Error("Partial selection formatting did not persist across toolbar controls: "+JSON.stringify(selectedStyle));
+  const unaffectedText=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor");
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.startsWith("متن "))return getComputedStyle(node.parentElement||root).color;}
+    return "";
+  });
+  if(unaffectedText==="rgb(198, 40, 40)") throw new Error("Color formatting leaked to unselected text.");
   await page.waitForTimeout(1200);
   if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
-  const legacyBlocks = form.locator(".legacy-text-fields fieldset.text-block-editor");
-  if (await legacyBlocks.count() !== 6) throw new Error("Legacy six-block data fields were not retained for compatibility.");
-  if (await form.locator(".legacy-text-fields").isVisible()) throw new Error("Legacy six-block controls must not be visible in the new editor.");
+  const legacyFields = form.locator(".legacy-data-compat input[type=hidden]");
+  if (await legacyFields.count() < 25) throw new Error("Legacy design data was not retained in the compact compatibility store.");
+  if (await form.locator(".legacy-data-compat").isVisible()) throw new Error("Legacy compatibility data must not render as duplicate editor controls.");
+  if (await form.locator(".text-block-editor").count()) throw new Error("Duplicate six-block editor fieldsets must be removed.");
   await editor.fill("متن نمونه برای قالب‌بندی\nخط دوم دعوت‌نامه");
   await editor.evaluate(el => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -200,7 +249,7 @@ try {
   if(mobileLayout.toolbarLeft < -1 || mobileLayout.toolbarRight > mobileLayout.viewport+1 || mobileLayout.editorLeft < -1 || mobileLayout.editorRight > mobileLayout.viewport+1) throw new Error("Rich-text controls exceed mobile viewport: "+JSON.stringify(mobileLayout));
 
   const richBlocks = await form.locator(".legacy-text-fields fieldset.text-block-editor").count();
-  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy controls remain hidden and retained","selected text color formatting works","selected text size formatting works","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
+  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy compatibility values remain stored without duplicate fieldsets","selected text color formatting works","selected text size formatting works","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

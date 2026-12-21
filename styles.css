@@ -425,3 +425,28 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
   .position-tools{display:grid;grid-template-columns:1fr;gap:8px;padding:11px}
   .position-tools .btn{width:100%}
 }
+
+/* Release 20261221-34: compact editor controls and accessible selection toolbar */
+.legacy-data-compat{display:none!important}
+.rich-text-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rich-text-toolbar label{min-width:94px}
+.rich-text-toolbar button{min-width:76px;min-height:44px}
+.rich-text-toolbar input,.rich-text-toolbar select{min-height:44px}
+.rich-text-editor{user-select:text;-webkit-user-select:text;touch-action:pan-y;cursor:text}
+.rich-text-editor::selection,.rich-text-editor *::selection{background:#b8d7f5;color:#142d46}
+.rich-text-editor-panel{min-width:0}
+.design-form{min-width:0}
+@media(max-width:600px){
+  .rich-text-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .rich-text-toolbar label{min-width:0;width:100%}
+  .rich-text-toolbar button{min-width:0;width:100%;padding:8px 4px;font-size:11px}
+  .rich-text-toolbar select,.rich-text-toolbar input[type=color]{width:100%;min-width:0}
+  .rich-text-editor{min-height:250px;max-height:58vh;overscroll-behavior:contain}
+}
+
+.advanced-design-details{padding:0;overflow:hidden}
+.advanced-design-details>summary{min-height:48px;display:flex;align-items:center;padding:12px 16px;cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:#245b43}
+.advanced-design-details>summary::-webkit-details-marker{display:none}
+.advanced-design-details>summary:after{content:"＋";margin-inline-start:auto;font-size:18px;color:#548b71}
+.advanced-design-details[open]>summary:after{content:"−"}
+.advanced-design-details>.form-grid{padding:4px 16px 16px}
