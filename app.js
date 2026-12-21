@@ -665,8 +665,8 @@ async function openDesignEditor(invitation) {
     if(!design.category){const linkedTemplate=templates.find(t=>t.id===invitation.template_id);design.category=linkedTemplate?.design_schema?.category||"عمومی";}
     if(data?.version&&!design.version)design.version=data.version;
     applyFormValues(design);
-    resetDesignHistory();
     if(design.background_image_path){try{const signed=await invokeBackgroundAction("signed-view",invitation.id,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}catch(error){message("تصویر ذخیره‌شده بارگذاری نشد: "+error.message,true,notice);}}
+    resetDesignHistory();
     renderDesignPreview(false);
     notice.classList.add("hidden");
   }catch(error){
@@ -932,6 +932,11 @@ function getDesignFormSnapshot(){
   values.__reset_default_background=!!resetDefaultBackgroundOnSave;
   return JSON.stringify(values);
 }
+function designSnapshotsEqual(left,right){
+  const a=JSON.parse(left),b=JSON.parse(right);
+  delete a.__background_image_signed_url;delete b.__background_image_signed_url;
+  return JSON.stringify(a)===JSON.stringify(b);
+}
 function updateDesignHistoryButtons(){
   const undo=$("undo-design"),redo=$("redo-design");
   if(undo)undo.disabled=designUndoStack.length===0;
@@ -1023,8 +1028,9 @@ async function persistDesign({silent=false}={}){
     if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
     if(design.background_image_path){const signed=await invokeBackgroundAction("signed-view",editingInvitationId,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}
     renderDesignPreview(false);
-    const unchanged=getDesignFormSnapshot()===snapshotAtStart;
-    if(unchanged){designHistorySnapshot=snapshotAtStart;designUndoStack=[];designRedoStack=[];updateDesignHistoryButtons();}
+    const currentSnapshot=getDesignFormSnapshot();
+    const unchanged=designSnapshotsEqual(currentSnapshot,snapshotAtStart);
+    if(unchanged){designHistorySnapshot=currentSnapshot;designUndoStack=[];designRedoStack=[];updateDesignHistoryButtons();}
     if(status)status.textContent=unchanged?"همه تغییرات ذخیره شده‌اند":"تغییرات تازه در صف ذخیره هستند…";
     if(!silent)message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
     if(!silent)await loadWorkspace();
