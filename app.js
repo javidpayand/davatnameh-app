@@ -1082,8 +1082,16 @@ function notifyRichTextChange(range=null){
   richTextEditor.dispatchEvent(new Event("input",{bubbles:true}));
 }
 function applyInlineStyleToSelection(style){
-  const range=restoreRichTextSelection();
-  if(!range||range.collapsed)return false;
+  let range=restoreRichTextSelection();
+  if(!range)return false;
+  if(range.collapsed){
+    const node=range.startContainer;
+    const element=node.nodeType===Node.ELEMENT_NODE?node:node.parentElement;
+    const block=element?.closest("p,div,li")||richTextEditor;
+    range=document.createRange();
+    range.selectNodeContents(block);
+  }
+  if(range.collapsed)return false;
   const walker=document.createTreeWalker(richTextEditor,NodeFilter.SHOW_TEXT);
   const nodes=[];
   while(walker.nextNode()){
