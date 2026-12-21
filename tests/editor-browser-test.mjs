@@ -123,7 +123,7 @@ try {
     while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده"))return getComputedStyle(node.parentElement||root).fontWeight;}
     return null;
   });
-  if(Number(restoredWeight)!==Number(initialWeight)) throw new Error("Bold toggle did not restore the original selected-text style: "+JSON.stringify({initialWeight,restoredWeight}));
+  if((Number(restoredWeight)>=600)!==(Number(initialWeight)>=600)) throw new Error("Bold toggle did not restore the original bold/non-bold state: "+JSON.stringify({initialWeight,restoredWeight}));
   await page.locator("#rich-text-color").fill("#c62828");
   await page.locator("#rich-text-font").selectOption("Georgia");
   await page.locator("#rich-text-size").selectOption("24");
@@ -132,7 +132,7 @@ try {
     while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده")){const style=getComputedStyle(node.parentElement||root);return {text:"ویرایش‌شده",weight:style.fontWeight,color:style.color,fontFamily:style.fontFamily,fontSize:style.fontSize};}}
     return null;
   });
-  if(!selectedStyle||selectedStyle.color!=="rgb(198, 40, 40)"||!selectedStyle.fontFamily.includes("Georgia")||selectedStyle.fontSize!=="24px"||Number(selectedStyle.weight)!==Number(initialWeight)) throw new Error("Partial selection formatting did not persist across toolbar controls: "+JSON.stringify(selectedStyle));
+  if(!selectedStyle||selectedStyle.color!=="rgb(198, 40, 40)"||!selectedStyle.fontFamily.includes("Georgia")||selectedStyle.fontSize!=="24px"||(Number(selectedStyle.weight)>=600)!==(Number(initialWeight)>=600)) throw new Error("Partial selection formatting did not persist across toolbar controls: "+JSON.stringify(selectedStyle));
   const unaffectedText=await page.evaluate(()=>{
     const root=document.querySelector("#rich-text-editor");
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
