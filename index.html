@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261220-24">
+  <link rel="stylesheet" href="./styles.css?v=20261221-25">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -122,8 +122,22 @@
         <section id="design-editor" class="design-editor hidden" aria-labelledby="editor-heading">
           <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div></div>
           <div class="design-editor-layout">
+          <section id="editor-preview-wrap" class="editor-preview-wrap" aria-label="پیش‌نمایش زنده کارت">
+            <div class="editor-preview-heading"><strong>پیش‌نمایش زنده کارت</strong><small>تغییرات فرم در این قسمت نمایش داده می‌شود.</small></div>
+            <article id="editor-preview-card" class="public-card" data-orientation="portrait">
+              <span class="eyebrow" id="editor-preview-heading">با مهر و شادی</span>
+              <h1 id="editor-preview-title">عنوان دعوت‌نامه</h1>
+              <div id="editor-preview-details" class="public-details"></div>
+            </article>
+          </section>
           <form id="design-form" class="design-form">
             <label>عنوان کارت<input name="card_title" maxlength="120" required></label>
+            <label>جهت کارت
+              <select name="orientation" aria-label="جهت کارت">
+                <option value="portrait">عمودی</option>
+                <option value="landscape">افقی</option>
+              </select>
+            </label>
             <label>نام میزبان<input name="host" maxlength="120" placeholder="مثلاً خانواده پایند"></label>
             <label>متن دعوت<textarea name="description" maxlength="1200" rows="4" placeholder="با شادی و افتخار از شما دعوت می‌کنیم…"></textarea></label>
             <div class="form-grid">
@@ -202,17 +216,9 @@
                 </label>
               </div>
             </fieldset>
-            <div class="editor-actions"><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="preview-design" class="btn secondary" type="button">پیش‌نمایش کارت</button><button id="restore-saved-design" class="btn secondary" type="button">بازگردانی به تنظیمات پیش‌فرض</button></div>
+            <div class="editor-actions"><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="restore-saved-design" class="btn secondary" type="button">بازگردانی به تنظیمات پیش‌فرض</button></div>
             <div class="position-tools"><button id="toggle-position-mode" class="btn secondary" type="button" aria-pressed="false">فعال‌کردن جابه‌جایی عناصر</button><button id="reset-element-positions" class="btn secondary" type="button">بازنشانی جای عناصر</button><small id="position-mode-help">برای تعیین جای دقیق عنوان و جزئیات، حالت جابه‌جایی را فعال کنید.</small></div>
           </form>
-          <section id="editor-preview-wrap" class="editor-preview-wrap" aria-label="پیش‌نمایش زنده کارت">
-            <div class="editor-preview-heading"><strong>پیش‌نمایش زنده کارت</strong><small>تغییرات فرم در این قسمت نمایش داده می‌شود.</small></div>
-            <article id="editor-preview-card" class="public-card">
-              <span class="eyebrow">شما به این مراسم دعوتید</span>
-              <h1 id="editor-preview-title">عنوان دعوت‌نامه</h1>
-              <div id="editor-preview-details" class="public-details"></div>
-            </article>
-          </section>
           </div>
           <p id="editor-notice" class="notice hidden" role="status"></p>
         </section>
@@ -224,12 +230,12 @@
   <section id="card-view-page" class="public-page hidden" aria-labelledby="card-view-title">
     <div class="section-title"><span class="eyebrow">پیش‌نمایش نهایی کارت</span></div>
     <div id="card-view-notice" class="notice hidden" role="status"></div>
-    <article id="card-view-card" class="public-card"><span class="eyebrow">شما به این مراسم دعوتید</span><h1 id="card-view-title">در حال دریافت دعوت‌نامه…</h1><div id="card-view-details" class="public-details"></div></article>
+    <article id="card-view-card" class="public-card"><span class="eyebrow">با مهر و شادی</span><h1 id="card-view-title">در حال دریافت دعوت‌نامه…</h1><div id="card-view-details" class="public-details"></div></article>
     <div class="card-publish-actions"><p>پس از بررسی نهایی، دعوت‌نامه را منتشر کنید تا لینک اختصاصی برای دعوت‌شدگان آماده شود.</p><button id="publish-card-view" class="btn primary" type="button">انتشار دعوت‌نامه</button><button id="share-card-view" class="btn secondary" type="button" disabled>ارسال لینک دعوت</button></div>
   </section>
   <section id="public-invitation" class="public-page hidden">
     <div id="public-notice" class="notice hidden" role="status"></div>
-    <article id="public-card" class="public-card"><span class="eyebrow">شما به این مراسم دعوتید</span><h1 id="public-title">در حال دریافت دعوت‌نامه…</h1><div id="public-details" class="public-details"></div></article>
+    <article id="public-card" class="public-card"><span class="eyebrow">با مهر و شادی</span><h1 id="public-title">در حال دریافت دعوت‌نامه…</h1><div id="public-details" class="public-details"></div></article>
     <form id="rsvp-form" class="rsvp-card hidden">
       <h2>پاسخ به دعوت</h2>
       <label>نام و نام خانوادگی<input name="name" required minlength="2" maxlength="100" placeholder="نام شما"></label>
