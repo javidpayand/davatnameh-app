@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/editor-autosave-history
+      - feature/editor-per-block-colors
 
 permissions:
   contents: read
