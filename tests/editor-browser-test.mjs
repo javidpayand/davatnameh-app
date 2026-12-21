@@ -116,15 +116,16 @@ try {
   await page.locator("#rich-text-size").selectOption("24");
   selectedStyle=await page.evaluate(()=>{
     const root=document.querySelector("#rich-text-editor");
-    const span=[...root.querySelectorAll("span")].find(el=>el.textContent==="ویرایش‌شده");
+    const span=[...root.querySelectorAll("span")].find(el=>el.textContent==="ویرایش‌شده"&&!el.querySelector("span"));
     const style=span?getComputedStyle(span):null;
     return style?{text:span.textContent,weight:style.fontWeight,color:style.color,fontFamily:style.fontFamily,fontSize:style.fontSize}:null;
   });
   if(!selectedStyle||selectedStyle.color!=="rgb(198, 40, 40)"||!selectedStyle.fontFamily.includes("Georgia")||selectedStyle.fontSize!=="24px"||Number(selectedStyle.weight)<600) throw new Error("Partial selection formatting did not persist across toolbar controls: "+JSON.stringify(selectedStyle));
   const unaffectedText=await page.evaluate(()=>{
     const root=document.querySelector("#rich-text-editor");
-    const target=[...root.querySelectorAll("span")].find(el=>el.textContent==="متن ");
-    return target?getComputedStyle(target).color:"";
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.startsWith("متن "))return getComputedStyle(node.parentElement||root).color;}
+    return "";
   });
   if(unaffectedText==="rgb(198, 40, 40)") throw new Error("Color formatting leaked to unselected text.");
 
