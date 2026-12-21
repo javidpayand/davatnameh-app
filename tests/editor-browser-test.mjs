@@ -94,6 +94,28 @@ try {
   const initialMigratedText = await editor.innerText();
   if (!initialMigratedText.includes("متن اولیه") || !initialMigratedText.includes("متن اصلی آزمایشی")) throw new Error("Legacy invitation text was not migrated into the unified editor.");
   await editor.fill("متن ویرایش‌شده برای آزمون\nخط دوم");
+
+
+  await page.locator("#undo-design").waitFor({state:"visible"});
+  await page.waitForTimeout(1200);
+  const autosaveResult = await page.evaluate(() => ({
+    writes: (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").length,
+    status: document.querySelector("#design-save-status")?.textContent || ""
+  }));
+  if (autosaveResult.writes < 1) throw new Error("Autosave did not issue an invitation_designs upsert.");
+  if (!autosaveResult.status) throw new Error("Autosave status was not rendered.");
+  const undo = page.locator("#undo-design");
+  if (await undo.isDisabled()) throw new Error("Undo did not become enabled after editing.");
+  await undo.click();
+  const undoValue = await editor.innerText();
+  if (!undoValue.includes("متن اولیه")) throw new Error("Undo did not restore the previous rich text: " + undoValue);
+  await page.locator("#redo-design").waitFor({state:"visible"});
+  if (await page.locator("#redo-design").isDisabled()) throw new Error("Redo was not enabled immediately after Undo.");
+  await page.waitForFunction(() => document.querySelector("#design-save-status")?.textContent !== "در حال ذخیره خودکار…", null, {timeout:10000});
+  if (await page.locator("#redo-design").isDisabled()) throw new Error("Redo remained disabled after undo autosave.");
+  await page.locator("#redo-design").click();
+  const redoValue = await editor.innerText();
+  if (!redoValue.includes("متن ویرایش‌شده برای آزمون")) throw new Error("Redo did not restore the edited rich text: " + redoValue);
   await page.waitForTimeout(100);
   await page.evaluate(() => {
     const root=document.querySelector("#rich-text-editor");
@@ -140,27 +162,6 @@ try {
     return "";
   });
   if(unaffectedText==="rgb(198, 40, 40)") throw new Error("Color formatting leaked to unselected text.");
-
-  await page.locator("#undo-design").waitFor({state:"visible"});
-  await page.waitForTimeout(1200);
-  const autosaveResult = await page.evaluate(() => ({
-    writes: (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").length,
-    status: document.querySelector("#design-save-status")?.textContent || ""
-  }));
-  if (autosaveResult.writes < 1) throw new Error("Autosave did not issue an invitation_designs upsert.");
-  if (!autosaveResult.status) throw new Error("Autosave status was not rendered.");
-  const undo = page.locator("#undo-design");
-  if (await undo.isDisabled()) throw new Error("Undo did not become enabled after editing.");
-  await undo.click();
-  const undoValue = await editor.innerText();
-  if (!undoValue.includes("متن اولیه")) throw new Error("Undo did not restore the previous rich text: " + undoValue);
-  await page.locator("#redo-design").waitFor({state:"visible"});
-  if (await page.locator("#redo-design").isDisabled()) throw new Error("Redo was not enabled immediately after Undo.");
-  await page.waitForFunction(() => document.querySelector("#design-save-status")?.textContent !== "در حال ذخیره خودکار…", null, {timeout:10000});
-  if (await page.locator("#redo-design").isDisabled()) throw new Error("Redo remained disabled after undo autosave.");
-  await page.locator("#redo-design").click();
-  const redoValue = await editor.innerText();
-  if (!redoValue.includes("متن ویرایش‌شده برای آزمون")) throw new Error("Redo did not restore the edited rich text: " + redoValue);
   await page.waitForTimeout(1200);
   if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
   const legacyFields = form.locator(".legacy-data-compat input[type=hidden]");
