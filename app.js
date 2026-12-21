@@ -176,7 +176,7 @@ function renderDraftBackgroundGallery(){
  if(!gallery||!select||!hidden)return;
  const chosen=templates.find(t=>t.id===select.value),design=chosen?.design_schema&&typeof chosen.design_schema==="object"?chosen.design_schema:{};
  const category=getPresetCategory(design),items=BACKGROUND_PRESETS[category]||BACKGROUND_PRESETS["عمومی"],previous=hidden.value;
- const selected=items.some(item=>item[0]===previous)?previous:items[0][0];
+ const selected=items.some(item=>item[0]===previous)?previous:(items.find(item=>item[0].includes("-portrait-1"))?.[0]||items[0][0]);
  hidden.value=selected;gallery.dataset.category=category;gallery.replaceChildren();
  if(hint)hint.textContent="چهار زمینه اختصاصی این مناسبت آماده است: دو افقی و دو عمودی.";
  items.forEach(([id,label])=>{
@@ -193,7 +193,8 @@ function getPresetCategory(design={}){
 }
 function getDefaultBackgroundPreset(design={}){
   const group=BACKGROUND_PRESETS[getPresetCategory(design)];
-  return group[0][0];
+  const orientation=design.orientation==="landscape"?"landscape":"portrait";
+  return group.find(item=>item[0].includes("-"+orientation+"-"))?.[0]||group[0][0];
 }
 function getBackgroundArtPath(preset){
   const prefix=String(preset||"").split("-")[0];
