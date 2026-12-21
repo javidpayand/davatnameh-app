@@ -102,7 +102,13 @@ try {
   const undoValue = await intro.inputValue();
   if (undoValue !== "متن اولیه") throw new Error("Undo did not restore the previous intro text: " + undoValue);
   await page.locator("#redo-design").waitFor({state:"visible"});
-  await page.waitForFunction(() => !document.querySelector("#redo-design")?.disabled, null, {timeout:5000});
+  if (await page.locator("#redo-design").isDisabled()) {
+    throw new Error("Redo was not enabled immediately after Undo; save status: " + await page.locator("#design-save-status").textContent());
+  }
+  await page.waitForFunction(() => document.querySelector("#design-save-status")?.textContent !== "در حال ذخیره خودکار…", null, {timeout:10000});
+  if (await page.locator("#redo-design").isDisabled()) {
+    throw new Error("Redo remained disabled after undo autosave; save status: " + await page.locator("#design-save-status").textContent());
+  }
   await page.locator("#redo-design").click();
   const redoValue = await intro.inputValue();
   if (redoValue !== "متن ویرایش‌شده برای آزمون") throw new Error("Redo did not restore the edited intro text: " + redoValue);
