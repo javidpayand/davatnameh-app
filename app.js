@@ -1099,18 +1099,23 @@ function applyInlineStyleToSelection(style){
   }
   if(range.collapsed)return false;
   const walker=document.createTreeWalker(richTextEditor,NodeFilter.SHOW_TEXT);
-  const nodes=[];
+  const segments=[];
   while(walker.nextNode()){
     const node=walker.currentNode;
     if(!node.nodeValue?.length)continue;
-    try{if(range.intersectsNode(node))nodes.push(node);}catch{}
-  }
-  const spans=[];
-  for(let i=nodes.length-1;i>=0;i--){
-    const node=nodes[i];
+    let startsAfter=false,endsBefore=false;
+    try{
+      startsAfter=range.comparePoint(node,0)===1;
+      endsBefore=range.comparePoint(node,node.length)===-1;
+    }catch{continue;}
+    if(startsAfter||endsBefore)continue;
     const start=node===range.startContainer?range.startOffset:0;
     const end=node===range.endContainer?range.endOffset:node.length;
-    if(end<=start)continue;
+    if(end>start)segments.push({node,start,end});
+  }
+  const spans=[];
+  for(let i=segments.length-1;i>=0;i--){
+    const {node,start,end}=segments[i];
     const selected=node.splitText(start);
     selected.splitText(end-start);
     const span=document.createElement("span");
@@ -1167,12 +1172,13 @@ richTextEditor?.addEventListener("paste",event=>{
   document.execCommand("insertText",false,text);
 });
 document.querySelectorAll("[data-rich-command]").forEach(button=>{
-  button.addEventListener("mousedown",event=>{rememberRichTextSelection();event.preventDefault();});
+  button.addEventListener("pointerdown",event=>{rememberRichTextSelection();event.preventDefault();});
   button.addEventListener("click",()=>applyRichTextCommand(button.dataset.richCommand));
 });
 for(const id of ["rich-text-color","rich-text-font","rich-text-size"]){
   const control=$(id);
   control?.addEventListener("pointerdown",rememberRichTextSelection);
+  control?.addEventListener("focus",rememberRichTextSelection);
   control?.addEventListener("keydown",rememberRichTextSelection);
 }
 $("rich-text-color")?.addEventListener("change",event=>applyRichTextCommand("foreColor",event.target.value));
