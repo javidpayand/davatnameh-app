@@ -100,7 +100,33 @@ $("app-tabs").addEventListener("click",async e=>{
  }
 });
 document.querySelectorAll("[data-open-workspace]").forEach(b=>b.addEventListener("click",showWorkspace));
-$("publish-card-view").addEventListener("click",async e=>{if(!activeCardInvitation)return;const result=await supabase.from("invitation_links").select("slug").eq("invitation_id",activeCardInvitation.id).eq("is_active",true).order("created_at",{ascending:false}).limit(1);if(result.error){message("دریافت لینک قبلی ناموفق بود: "+result.error.message,true,$("card-view-notice"));return;}const slug=result.data?.[0]?.slug||"";const publishedSlug=await handlePublish(activeCardInvitation.id,slug,e.currentTarget);if(publishedSlug){activeCardInvitation.status="published";publicSlug=publishedSlug;$("share-card-view").disabled=false;$("publish-card-view").textContent="کپی لینک دعوت";$("share-card-view").onclick=()=>shareInvitation(activeCardInvitation.title,publicSlug,$("share-card-view"));}});
+$("publish-card-view").addEventListener("click",async event=>{
+  // Capture currentTarget before the first await; Event.currentTarget becomes null afterwards.
+  const button=event.currentTarget;
+  const invitation=activeCardInvitation;
+  if(!invitation){message("ابتدا یک دعوت‌نامه را برای انتشار باز کنید.",true,$("card-view-notice"));return;}
+  if(!supabase||!currentUser){message("نشست کاربری معتبر نیست؛ دوباره وارد حساب شوید.",true,$("card-view-notice"));return;}
+  const oldText=button.textContent;
+  button.disabled=true;
+  button.textContent="در حال آماده‌سازی…";
+  try{
+    const {data:links,error}=await supabase.from("invitation_links").select("slug").eq("invitation_id",invitation.id).eq("is_active",true).order("created_at",{ascending:false}).limit(1);
+    if(error)throw error;
+    const existingSlug=links?.[0]?.slug||"";
+    const publishedSlug=await handlePublish(invitation.id,existingSlug,button);
+    if(!publishedSlug){button.disabled=false;return;}
+    invitation.status="published";
+    publicSlug=publishedSlug;
+    $("share-card-view").disabled=false;
+    $("share-card-view").textContent="ارسال لینک دعوت";
+    button.disabled=false;
+    button.textContent="کپی لینک دعوت";
+  }catch(error){
+    button.disabled=false;
+    button.textContent=oldText;
+    message("انتشار دعوت‌نامه ناموفق بود: "+(error?.message||"خطای نامشخص"),true,$("card-view-notice"));
+  }
+});
 $("share-card-view").addEventListener("click",()=>{if(activeCardInvitation&&publicSlug)shareInvitation(activeCardInvitation.title,publicSlug,$("share-card-view"));});
 function renderTemplateGallery(){
   const gallery=$("template-gallery"),select=$("template-select");
@@ -517,6 +543,7 @@ async function openOwnerCardPreview(invitation,slug=""){
   activeCardInvitation=invitation;publicSlug=slug||null;showCardView();
   const publishButton=$("publish-card-view"),shareButton=$("share-card-view");
   publishButton.disabled=false;publishButton.textContent=invitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";
+  shareButton.disabled=!slug;shareButton.textContent="ارسال لینک دعوت";
   shareButton.disabled=!slug;
   message("در حال آماده‌سازی کارت…",false,$("card-view-notice"));
   try{
