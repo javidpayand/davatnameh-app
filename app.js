@@ -1027,7 +1027,11 @@ async function persistDesign({silent=false}={}){
     designSaveLastError=new Error("فیلدهای الزامی کامل نیستند.");
     designSaveInProgress=false;resolveDesignSaveWaiters();return;
   }
-  if(!silent){button.disabled=true;button.textContent="در حال ذخیره…";}
+  // Lock editor controls during the database/storage transaction to prevent mixed snapshots.
+  const saveControls=Array.from(form.querySelectorAll("input,select,textarea,button"));
+  const saveControlsDisabled=saveControls.map(control=>control.disabled);
+  saveControls.forEach(control=>control.disabled=true);
+  if(!silent)button.textContent="در حال ذخیره…";
   if(status)status.textContent="در حال ذخیره خودکار…";
   let previousPath=editingDesign.background_image_path||"",uploadedPath=null;
   try{
@@ -1060,7 +1064,8 @@ async function persistDesign({silent=false}={}){
     else message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));
   }finally{
     designSaveInProgress=false;
-    if(!silent){button.disabled=false;button.textContent="ذخیره طراحی کارت";}
+    saveControls.forEach((control,index)=>control.disabled=saveControlsDisabled[index]);
+    if(!silent)button.textContent="ذخیره طراحی کارت";
     if(designSavePending){
       designSavePending=false;
       // Drain edits queued during the previous write before allowing an editor switch.
