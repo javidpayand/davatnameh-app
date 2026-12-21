@@ -670,12 +670,13 @@ $("restore-saved-design").addEventListener("click",()=>{
   delete editingDesign.background_image_signed_url;
   delete editingDesign.background_image_preview_url;
   form.elements.card_layout.value="classic";
+  form.elements.orientation.value="portrait";
   form.elements.title_size.value="30";
   form.elements.body_size.value="15";
   form.elements.title_weight.value="700";
   form.elements.frame_style.value="gold";
   form.elements.background_preset.value=preset;
-  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",title_size:30,body_size:15,title_weight:700,frame_style:"gold",background_preset:preset};
+  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",orientation:"portrait",title_size:30,body_size:15,title_weight:700,frame_style:"gold",background_preset:preset};
   delete editingDesign.element_positions;
   resetDefaultBackgroundOnSave=true;
   renderBackgroundPresetGallery(editingDesign);
