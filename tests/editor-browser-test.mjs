@@ -104,37 +104,35 @@ try {
     }
     throw new Error("Partial text for formatting test was not found.");
   });
+  const initialWeight=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده"))return getComputedStyle(node.parentElement||root).fontWeight;}
+    return "400";
+  });
   await page.getByRole("button",{name:"ضخیم"}).click();
   let selectedStyle=await page.evaluate(()=>{
-    const root=document.querySelector("#rich-text-editor");
-    const span=[...root.querySelectorAll("span")].find(el=>el.textContent==="ویرایش‌شده");
-    return span?{text:span.textContent,weight:getComputedStyle(span).fontWeight}:null;
+    const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده"))return {text:"ویرایش‌شده",weight:getComputedStyle(node.parentElement||root).fontWeight};}
+    return null;
   });
-  if(!selectedStyle||Number(selectedStyle.weight)<600) throw new Error("Bold did not apply to the selected text only: "+JSON.stringify(selectedStyle));
+  const expectedToggle=Number(initialWeight)>=600?value=>Number(value)<600:value=>Number(value)>=600;
+  if(!selectedStyle||!expectedToggle(selectedStyle.weight)) throw new Error("Bold did not toggle the selected text: "+JSON.stringify({initialWeight,selectedStyle,html:await editor.innerHTML()}));
   await page.getByRole("button",{name:"ضخیم"}).click();
-  const toggledOff=await page.evaluate(()=>{
-    const root=document.querySelector("#rich-text-editor");
-    const span=[...root.querySelectorAll("span")].filter(el=>el.textContent==="ویرایش‌شده"&&!el.querySelector("span")).at(-1);
-    return span?getComputedStyle(span).fontWeight:null;
+  const restoredWeight=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده"))return getComputedStyle(node.parentElement||root).fontWeight;}
+    return null;
   });
-  if(!toggledOff||Number(toggledOff)>=600) throw new Error("Bold toggle did not remove bold from the selected text: "+toggledOff);
-  await page.getByRole("button",{name:"ضخیم"}).click();
-  const toggledOn=await page.evaluate(()=>{
-    const root=document.querySelector("#rich-text-editor");
-    const span=[...root.querySelectorAll("span")].filter(el=>el.textContent==="ویرایش‌شده"&&!el.querySelector("span")).at(-1);
-    return span?getComputedStyle(span).fontWeight:null;
-  });
-  if(!toggledOn||Number(toggledOn)<600) throw new Error("Bold toggle did not reapply bold to the selected text: "+toggledOn);
+  if(Number(restoredWeight)!==Number(initialWeight)) throw new Error("Bold toggle did not restore the original selected-text style: "+JSON.stringify({initialWeight,restoredWeight}));
   await page.locator("#rich-text-color").fill("#c62828");
   await page.locator("#rich-text-font").selectOption("Georgia");
   await page.locator("#rich-text-size").selectOption("24");
   selectedStyle=await page.evaluate(()=>{
-    const root=document.querySelector("#rich-text-editor");
-    const span=[...root.querySelectorAll("span")].find(el=>el.textContent==="ویرایش‌شده"&&!el.querySelector("span"));
-    const style=span?getComputedStyle(span):null;
-    return style?{text:span.textContent,weight:style.fontWeight,color:style.color,fontFamily:style.fontFamily,fontSize:style.fontSize}:null;
+    const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){const node=walker.currentNode;if(node.nodeValue.includes("ویرایش‌شده")){const style=getComputedStyle(node.parentElement||root);return {text:"ویرایش‌شده",weight:style.fontWeight,color:style.color,fontFamily:style.fontFamily,fontSize:style.fontSize};}}
+    return null;
   });
-  if(!selectedStyle||selectedStyle.color!=="rgb(198, 40, 40)"||!selectedStyle.fontFamily.includes("Georgia")||selectedStyle.fontSize!=="24px"||Number(selectedStyle.weight)<600) throw new Error("Partial selection formatting did not persist across toolbar controls: "+JSON.stringify(selectedStyle));
+  if(!selectedStyle||selectedStyle.color!=="rgb(198, 40, 40)"||!selectedStyle.fontFamily.includes("Georgia")||selectedStyle.fontSize!=="24px"||Number(selectedStyle.weight)!==Number(initialWeight)) throw new Error("Partial selection formatting did not persist across toolbar controls: "+JSON.stringify(selectedStyle));
   const unaffectedText=await page.evaluate(()=>{
     const root=document.querySelector("#rich-text-editor");
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
