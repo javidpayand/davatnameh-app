@@ -116,7 +116,7 @@ try {
     return null;
   });
   const expectedToggle=Number(initialWeight)>=600?value=>Number(value)<600:value=>Number(value)>=600;
-  if(!selectedStyle||!expectedToggle(selectedStyle.weight)) throw new Error("Bold did not toggle the selected text: "+JSON.stringify({initialWeight,selectedStyle,html:await editor.innerHTML()}));
+  if(!selectedStyle||!expectedToggle(selectedStyle.weight)) throw new Error("Bold did not toggle the selected text: "+JSON.stringify({initialWeight,selectedStyle,html:await editor.evaluate(el=>el.innerHTML)}));
   await page.getByRole("button",{name:"ضخیم"}).click();
   const restoredWeight=await page.evaluate(()=>{
     const root=document.querySelector("#rich-text-editor"),walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
