@@ -87,6 +87,7 @@ try {
   await page.locator("#invitation-list .invitation-item").waitFor({state:"visible",timeout:10000});
   await page.getByRole("button",{name:"ویرایش طراحی"}).click();
   await page.locator("#design-editor").waitFor({state:"visible"});
+  await page.waitForFunction(() => document.querySelector("#design-editor")?.dataset.designLoading === "false", null, {timeout:10000});
   const form = page.locator("#design-form");
   const intro = form.locator('[name="intro_text"]');
   await intro.fill("متن ویرایش‌شده برای آزمون");
