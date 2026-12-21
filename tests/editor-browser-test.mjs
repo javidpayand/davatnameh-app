@@ -89,8 +89,11 @@ try {
   await page.locator("#design-editor").waitFor({state:"visible"});
   await page.waitForFunction(() => document.querySelector("#design-editor")?.dataset.designLoading === "false", null, {timeout:10000});
   const form = page.locator("#design-form");
-  const intro = form.locator('[name="intro_text"]');
-  await intro.fill("متن ویرایش‌شده برای آزمون");
+  const editor = page.locator("#rich-text-editor");
+  if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
+  const initialMigratedText = await editor.innerText();
+  if (!initialMigratedText.includes("متن اولیه") || !initialMigratedText.includes("متن اصلی آزمایشی")) throw new Error("Legacy invitation text was not migrated into the unified editor.");
+  await editor.fill("متن ویرایش‌شده برای آزمون\nخط دوم");
   await page.locator("#undo-design").waitFor({state:"visible"});
   await page.waitForTimeout(1200);
   const autosaveResult = await page.evaluate(() => ({
@@ -102,27 +105,20 @@ try {
   const undo = page.locator("#undo-design");
   if (await undo.isDisabled()) throw new Error("Undo did not become enabled after editing.");
   await undo.click();
-  const undoValue = await intro.inputValue();
-  if (undoValue !== "متن اولیه") throw new Error("Undo did not restore the previous intro text: " + undoValue);
+  const undoValue = await editor.innerText();
+  if (!undoValue.includes("متن اولیه")) throw new Error("Undo did not restore the previous rich text: " + undoValue);
   await page.locator("#redo-design").waitFor({state:"visible"});
-  if (await page.locator("#redo-design").isDisabled()) {
-    throw new Error("Redo was not enabled immediately after Undo; save status: " + await page.locator("#design-save-status").textContent());
-  }
+  if (await page.locator("#redo-design").isDisabled()) throw new Error("Redo was not enabled immediately after Undo.");
   await page.waitForFunction(() => document.querySelector("#design-save-status")?.textContent !== "در حال ذخیره خودکار…", null, {timeout:10000});
-  if (await page.locator("#redo-design").isDisabled()) {
-    throw new Error("Redo remained disabled after undo autosave; save status: " + await page.locator("#design-save-status").textContent());
-  }
+  if (await page.locator("#redo-design").isDisabled()) throw new Error("Redo remained disabled after undo autosave.");
   await page.locator("#redo-design").click();
-  const redoValue = await intro.inputValue();
-  if (redoValue !== "متن ویرایش‌شده برای آزمون") throw new Error("Redo did not restore the edited intro text: " + redoValue);
+  const redoValue = await editor.innerText();
+  if (!redoValue.includes("متن ویرایش‌شده برای آزمون")) throw new Error("Redo did not restore the edited rich text: " + redoValue);
   await page.waitForTimeout(1200);
-  const editor = page.locator("#rich-text-editor");
   if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
   const legacyBlocks = form.locator(".legacy-text-fields fieldset.text-block-editor");
   if (await legacyBlocks.count() !== 6) throw new Error("Legacy six-block data fields were not retained for compatibility.");
   if (await form.locator(".legacy-text-fields").isVisible()) throw new Error("Legacy six-block controls must not be visible in the new editor.");
-  const migratedText = await editor.innerText();
-  if (!migratedText.includes("متن اولیه") || !migratedText.includes("متن اصلی آزمایشی")) throw new Error("Legacy invitation text was not migrated into the unified editor.");
   await editor.fill("متن نمونه برای قالب‌بندی\nخط دوم دعوت‌نامه");
   await editor.evaluate(el => {
     const textNode = el.firstChild;
