@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261221-27">
+  <link rel="stylesheet" href="./styles.css?v=20261221-28">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -135,6 +135,7 @@
               <legend>۱. سربرگ</legend>
               <label>متن پیشنهادی سربرگ<select name="heading_preset" aria-label="انتخاب متن سربرگ"></select></label>
               <label>متن سربرگ<input name="heading_text" maxlength="140" required placeholder="متن بالای صفحه"></label>
+              <label>قلم سربرگ<select name="heading_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
               <label class="text-block-size-control">اندازه فونت سربرگ: <output id="heading-size-value">20</output> پیکسل
                 <input name="heading_size" type="range" min="12" max="36" step="1" value="20">
               </label>
@@ -142,6 +143,7 @@
             <fieldset class="text-block-editor">
               <legend>۲. متن کوتاه</legend>
               <label>متن کوتاه و توضیح مقدماتی<textarea name="intro_text" maxlength="300" rows="2" placeholder="متن کوتاه متناسب با مراسم"></textarea></label>
+              <label>قلم متن کوتاه<select name="intro_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
               <label class="text-block-size-control">اندازه فونت متن کوتاه: <output id="intro-size-value">17</output> پیکسل
                 <input name="intro_size" type="range" min="12" max="32" step="1" value="17">
               </label>
@@ -149,6 +151,7 @@
             <fieldset class="text-block-editor">
               <legend>۳. نام مرحوم / عنوان اصلی</legend>
               <label id="primary-title-label">نام مرحوم یا عنوان اصلی<input name="card_title" maxlength="120" required></label>
+              <label>قلم نام یا عنوان<select name="title_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
               <label class="text-block-size-control">اندازه فونت نام یا عنوان: <output id="title-size-value">30</output> پیکسل
                 <input name="title_size" type="range" min="20" max="56" step="1" value="30">
               </label>
@@ -156,6 +159,7 @@
             <fieldset class="text-block-editor">
               <legend>۴. متن بدنه و اصلی</legend>
               <label>متن اصلی دعوت‌نامه یا آگهی<textarea name="description" maxlength="1600" rows="5" placeholder="متن اصلی مراسم را وارد کنید"></textarea></label>
+              <label>قلم متن اصلی<select name="body_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
               <label class="text-block-size-control">اندازه فونت متن اصلی: <output id="body-size-value">15</output> پیکسل
                 <input name="body_size" type="range" min="12" max="30" step="1" value="15">
               </label>
@@ -168,10 +172,18 @@
               <legend>۵. آدرس مکان</legend>
               <label>نام مکان<input name="location" maxlength="160" placeholder="نام مسجد، تالار، سالن یا آرامستان"></label>
               <label>نشانی کامل<input name="address" maxlength="300" placeholder="نشانی دقیق محل برگزاری"></label>
+              <label>قلم آدرس مکان<select name="address_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
+              <label class="text-block-size-control">اندازه فونت آدرس: <output id="address-size-value">15</output> پیکسل
+                <input name="address_size" type="range" min="12" max="30" step="1" value="15">
+              </label>
             </fieldset>
             <fieldset class="text-block-editor">
               <legend>۶. متن دلخواه</legend>
               <label>توضیحات تکمیلی<textarea name="custom_text" maxlength="600" rows="3" placeholder="متن دلخواه و توضیحات تکمیلی"></textarea></label>
+              <label>قلم متن دلخواه<select name="custom_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
+              <label class="text-block-size-control">اندازه فونت متن دلخواه: <output id="custom-size-value">15</output> پیکسل
+                <input name="custom_size" type="range" min="12" max="30" step="1" value="15">
+              </label>
             </fieldset>
             <label class="legacy-host-field hidden">نام میزبان قدیمی<input name="host" maxlength="120"></label>
             <label>جهت کارت
