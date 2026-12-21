@@ -324,3 +324,8 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
  .design-editor-layout>.editor-preview-wrap{order:-1;width:100%}
  #editor-preview-card{min-height:0}
 }
+
+/* Orientation applies to editor, owner preview and published invitation surfaces. */
+#card-view-card[data-orientation="portrait"],#public-card[data-orientation="portrait"]{aspect-ratio:3/4}
+#card-view-card[data-orientation="landscape"],#public-card[data-orientation="landscape"]{aspect-ratio:4/3}
+#card-view-card,#public-card{min-height:0;transition:aspect-ratio .18s ease}
