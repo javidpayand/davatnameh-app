@@ -29,13 +29,6 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 .design-form input:not([type=radio]),.design-form textarea{width:100%;padding:12px 14px;border:1px solid #dfe6de;border-radius:11px;background:#fbfcfa;color:#173b33;font:inherit}
 .design-form textarea{resize:vertical;line-height:1.9}.design-form input:focus,.design-form textarea:focus{outline:2px solid #548b7144;border-color:#548b71}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.theme-picker{display:flex;gap:10px;flex-wrap:wrap;border:0;padding:0;margin:5px 0}.theme-picker legend{font-size:13px;font-weight:700;margin-bottom:10px}
-.theme-picker label{display:block;cursor:pointer}.theme-picker input{position:absolute;opacity:0;pointer-events:none}
-.theme-swatch{display:grid;place-items:center;min-width:100px;min-height:62px;padding:10px;border:2px solid transparent;border-radius:12px;font-size:12px}
-.theme-picker input:checked+.theme-swatch{outline:2px solid #548b71;outline-offset:2px}
-.classic-swatch{background:linear-gradient(135deg,#fffdf5,#e9dec5);color:#765b32}
-.rose-swatch{background:linear-gradient(135deg,#fff5f5,#eac6c7);color:#8c4e59}
-.midnight-swatch{background:linear-gradient(135deg,#17283f,#344c68);color:#fff}
 .advanced-design{border:1px solid #e6ebe3;border-radius:14px;padding:16px;margin:5px 0;background:#fbfcfa}
 .advanced-design legend{font-size:13px;font-weight:700;padding:0 7px}
 .advanced-design .form-grid{gap:14px}
@@ -43,29 +36,11 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 .advanced-design input[type=color]{width:100%;height:43px;padding:4px;border:1px solid #dfe6de;border-radius:10px;background:#fff;cursor:pointer}
 .editor-actions{display:flex;gap:10px;flex-wrap:wrap}.public-card{position:relative;overflow:hidden;min-height:340px}
 .public-card:before{content:"✦";display:block;font-size:28px;color:var(--card-accent,#a27a3c);margin-bottom:10px}
-.public-card[data-theme="rose"]{background:linear-gradient(145deg,#fff8f6,#f1d9d7);border-color:#d7a6a6;color:#754e54;--card-accent:#a75f70}
-.public-card[data-theme="rose"] h1{color:#a75f70}
-.public-card[data-theme="midnight"]{background:radial-gradient(circle at top,#344c68,#17283f 72%);border-color:#71849b;color:#edf2f7;--card-accent:#d6bd86}
-.public-card[data-theme="midnight"] h1{color:#e7cc91}
-.public-card[data-theme="midnight"] .public-details{color:#d6e0eb}
 .public-description{max-width:600px;margin:0 auto 18px;line-height:2.1;white-space:pre-wrap}
 .public-details p{overflow-wrap:anywhere}
-@media(max-width:560px){.design-editor{padding:18px}.form-grid{grid-template-columns:1fr}.editor-actions .btn{width:100%}.theme-swatch{min-width:88px}}
 
 /* Ready-made invitation templates */
-.template-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:12px 0 18px}
-.template-tile{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:132px;padding:12px;border:1px solid #e2e8df;border-radius:15px;background:#fff;text-align:right;color:#183c33;cursor:pointer;transition:border-color .18s,transform .18s,box-shadow .18s}
-.template-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px #173b3310}
-.template-tile.selected{border:2px solid #548b71;box-shadow:0 0 0 3px #548b711c}
-.template-tile small{font-size:11px;color:#75857d}
-.template-tile strong{font-size:13px}
-.template-sample{display:grid;place-items:center;align-self:stretch;flex:1;min-height:45px;border-radius:9px;background:linear-gradient(135deg,#fffdf5,#e9dec5);color:#765b32;font-family:serif;font-size:18px}
-.template-tile[data-theme="rose"] .template-sample{background:linear-gradient(135deg,#fff5f5,#eac6c7);color:#8c4e59}
-.template-tile[data-theme="midnight"] .template-sample{background:linear-gradient(135deg,#17283f,#344c68);color:#f2dcae}
-@media(max-width:420px){.template-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.template-sample{position:relative;display:block;overflow:hidden;padding:0;background:#f5f0e5}
-.template-sample img{display:block;width:100%;height:100%;min-height:74px;object-fit:cover;border-radius:9px}
 
 /* Touch-friendly drag positioning for invitation elements */
 .position-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;border:1px dashed #c9d6c9;border-radius:13px;background:#fbfcf8}
@@ -99,38 +74,6 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 
 
 /* Occasion-specific invitation background gallery */
-.background-presets-field{border:1px solid #e5e9df;border-radius:15px;padding:15px;margin:6px 0;background:#fbfcf9}
-.background-presets-field legend{font-size:14px;font-weight:800;padding:0 7px}
-.background-preset-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
-.background-preset-tile{min-width:0;display:grid;gap:7px;padding:8px;border:2px solid transparent;border-radius:13px;background:#fff;color:#254438;cursor:pointer;text-align:center}
-.background-preset-tile[aria-pressed="true"]{border-color:#548b71;box-shadow:0 0 0 3px #548b711b}
-.background-preset-tile strong{font-size:11px;line-height:1.6}
-.background-preset-sample{display:block;min-height:76px;border-radius:9px;border:1px solid #00000012;position:relative;overflow:hidden}
-.background-preset-sample:after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;font-size:23px;color:#ffffffb8;text-shadow:0 1px 5px #0005}
-.public-card[data-background-preset="wedding-petals"],.background-preset-sample[data-preset="wedding-petals"]{background:radial-gradient(ellipse at 18% 20%,#fff 0 5%,transparent 6%),radial-gradient(ellipse at 82% 72%,#f2c8ce 0 7%,transparent 8%),linear-gradient(135deg,#fffaf4,#f2dfe0 52%,#fff7ed)}
-.public-card[data-background-preset="wedding-gold"],.background-preset-sample[data-preset="wedding-gold"]{background:repeating-linear-gradient(45deg,#f9efd8 0 9px,#fffaf0 9px 18px);box-shadow:inset 0 0 0 7px #c7a86a}
-.public-card[data-background-preset="wedding-lace"],.background-preset-sample[data-preset="wedding-lace"]{background:radial-gradient(circle at 50% 50%,#fff 0 2px,transparent 3px),radial-gradient(circle at 0 0,#e9cbd1 0 2px,transparent 3px),linear-gradient(135deg,#fff8f5,#f4e8e4);background-size:18px 18px,18px 18px,auto}
-.public-card[data-background-preset="engagement-rose"],.background-preset-sample[data-preset="engagement-rose"]{background:radial-gradient(circle at 15% 15%,#f6d8d8 0 9%,transparent 10%),radial-gradient(circle at 85% 85%,#d7a2a3 0 10%,transparent 11%),linear-gradient(135deg,#fff8f6,#ead0cf)}
-.public-card[data-background-preset="engagement-hearts"],.background-preset-sample[data-preset="engagement-hearts"]{background:radial-gradient(circle at 25% 35%,#e7b5bd 0 5%,transparent 6%),radial-gradient(circle at 70% 65%,#f0cbd0 0 7%,transparent 8%),linear-gradient(145deg,#fff6f7,#f3dfe4)}
-.public-card[data-background-preset="engagement-blush"],.background-preset-sample[data-preset="engagement-blush"]{background:radial-gradient(ellipse at 10% 10%,#fff 0 15%,transparent 16%),linear-gradient(120deg,#f5d9d9,#fff7f2 48%,#e9c1c6)}
-.public-card[data-background-preset="birthday-confetti"],.background-preset-sample[data-preset="birthday-confetti"]{background:radial-gradient(circle at 15% 20%,#f6b94a 0 4%,transparent 5%),radial-gradient(circle at 80% 25%,#ef8e9b 0 5%,transparent 6%),radial-gradient(circle at 55% 78%,#75b9ad 0 5%,transparent 6%),linear-gradient(135deg,#fff3d6,#ffe1e7)}
-.public-card[data-background-preset="birthday-balloons"],.background-preset-sample[data-preset="birthday-balloons"]{background:radial-gradient(ellipse at 20% 20%,#f2a5b7 0 10%,transparent 11%),radial-gradient(ellipse at 80% 20%,#79c6ba 0 10%,transparent 11%),radial-gradient(ellipse at 50% 5%,#f5cb65 0 9%,transparent 10%),linear-gradient(135deg,#fff5d8,#e8f4f0)}
-.public-card[data-background-preset="birthday-cake"],.background-preset-sample[data-preset="birthday-cake"]{background:repeating-radial-gradient(circle at 20% 20%,#ffd36d 0 3px,transparent 4px 28px),linear-gradient(145deg,#fff0cf,#f8d9e8)}
-.public-card[data-background-preset="opening-grand"],.background-preset-sample[data-preset="opening-grand"]{background:linear-gradient(135deg,#142b35,#31545a 48%,#b48a4a);color:#fff}
-.public-card[data-background-preset="opening-ribbon"],.background-preset-sample[data-preset="opening-ribbon"]{background:linear-gradient(135deg,#fff8e7 0 42%,#c9a35e 43% 48%,#f8edd5 49% 100%)}
-.public-card[data-background-preset="opening-lights"],.background-preset-sample[data-preset="opening-lights"]{background:radial-gradient(circle at 15% 20%,#ffe8a6 0 3%,transparent 4%),radial-gradient(circle at 80% 70%,#ffe8a6 0 4%,transparent 5%),linear-gradient(135deg,#26394b,#657b88)}
-.public-card[data-background-preset="graduation-laurel"],.background-preset-sample[data-preset="graduation-laurel"]{background:radial-gradient(ellipse at 10% 50%,#9fb58a 0 7%,transparent 8%),radial-gradient(ellipse at 90% 50%,#9fb58a 0 7%,transparent 8%),linear-gradient(135deg,#f6f0df,#dce5d8)}
-.public-card[data-background-preset="graduation-confetti"],.background-preset-sample[data-preset="graduation-confetti"]{background:radial-gradient(circle at 15% 20%,#c49b58 0 3%,transparent 4%),radial-gradient(circle at 85% 30%,#607f9b 0 4%,transparent 5%),linear-gradient(135deg,#f5f0e2,#e3eaf0)}
-.public-card[data-background-preset="graduation-midnight"],.background-preset-sample[data-preset="graduation-midnight"]{background:linear-gradient(135deg,#17263e,#394e6d 55%,#c3a36a);color:#fff}
-.public-card[data-background-preset="formal-midnight"],.background-preset-sample[data-preset="formal-midnight"]{background:linear-gradient(145deg,#17283f,#304b67);color:#f3f0e8}
-.public-card[data-background-preset="formal-marble"],.background-preset-sample[data-preset="formal-marble"]{background:repeating-linear-gradient(125deg,#f8f6f0 0 20px,#e7e2d7 21px,#fff 24px,#f8f6f0 40px)}
-.public-card[data-background-preset="formal-gold"],.background-preset-sample[data-preset="formal-gold"]{background:linear-gradient(135deg,#fffdf5,#e8d9b8);box-shadow:inset 0 0 0 8px #c6a45e}
-.public-card[data-background-preset="general-elegant"],.background-preset-sample[data-preset="general-elegant"]{background:linear-gradient(135deg,#fffdf5,#e8e0ce)}
-.public-card[data-background-preset="general-floral"],.background-preset-sample[data-preset="general-floral"]{background:radial-gradient(circle at 20% 20%,#f0c8ce 0 8%,transparent 9%),radial-gradient(circle at 80% 75%,#e9c7a5 0 8%,transparent 9%),linear-gradient(135deg,#fff8f3,#f1e4e6)}
-.public-card[data-background-preset="general-celebration"],.background-preset-sample[data-preset="general-celebration"]{background:radial-gradient(circle at 20% 25%,#f4c35d 0 5%,transparent 6%),radial-gradient(circle at 80% 65%,#df91a1 0 5%,transparent 6%),linear-gradient(135deg,#fff2d6,#f3dfe8)}
-.public-card[data-background-preset^="opening-"] .eyebrow,.public-card[data-background-preset="formal-midnight"] .eyebrow,.public-card[data-background-preset="graduation-midnight"] .eyebrow{color:#f3d79a}
-.public-card[data-background-preset^="opening-"] .public-details,.public-card[data-background-preset="formal-midnight"] .public-details,.public-card[data-background-preset="graduation-midnight"] .public-details{color:#fff}
-@media(max-width:560px){.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.background-preset-sample{min-height:68px}}
 
 /* Preview content visibility and readable fallback */
 #editor-preview-card .invitation-element,
@@ -172,31 +115,8 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 .rsvp-page .rsvp-stat-grid{margin-top:0}
 @media(max-width:650px){.rsvp-page-head{align-items:stretch;flex-direction:column;padding:20px}.rsvp-page-head .btn{width:100%}.rsvp-page .rsvp-manager{padding:15px}}
 /* Image-led, occasion-specific background selection */
-.background-preset-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.background-preset-tile{padding:9px;min-height:145px;box-shadow:0 3px 14px #253c3010;transition:transform .18s,border-color .18s,box-shadow .18s}
-.background-preset-tile:hover{transform:translateY(-3px);box-shadow:0 10px 24px #253c3020}
-.background-preset-tile[aria-pressed="true"]{border-color:#287c58;box-shadow:0 0 0 3px #287c5820,0 8px 20px #253c3014}
-.background-preset-sample{display:block;position:relative;min-height:112px;overflow:hidden;border-radius:10px;background:#f7eee3}
-.background-preset-sample img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s,filter .25s}
-.background-preset-tile:hover .background-preset-sample img{transform:scale(1.05)}
-.background-preset-sample:after{content:"";position:absolute;inset:0;border:1px solid #ffffff80;border-radius:9px;pointer-events:none}
-.background-preset-tile strong{font-size:12px;min-height:32px;display:grid;place-items:center}
-.background-preset-tile[data-variant="gold"] img,.background-preset-tile[data-variant="grand"] img{filter:saturate(1.25) sepia(.12)}
-.background-preset-tile[data-variant="lace"] img,.background-preset-tile[data-variant="marble"] img{filter:brightness(1.08) saturate(.78)}
-.background-preset-tile[data-variant="hearts"] img,.background-preset-tile[data-variant="balloons"] img{filter:saturate(1.3) hue-rotate(-8deg)}
-.background-preset-tile[data-variant="blush"] img,.background-preset-tile[data-variant="floral"] img{filter:saturate(.95) hue-rotate(12deg)}
-.background-preset-tile[data-variant="confetti"] img,.background-preset-tile[data-variant="celebration"] img{filter:saturate(1.45) contrast(1.03)}
-.background-preset-tile[data-variant="midnight"] img{filter:brightness(.78) saturate(1.25)}
-.background-preset-tile[data-variant="lights"] img{filter:brightness(1.08) saturate(1.35)}
-.background-preset-tile[data-variant="ribbon"] img{filter:sepia(.25) saturate(1.2)}
-.background-preset-tile[data-variant="cake"] img{filter:saturate(1.4) hue-rotate(-12deg)}
-@media(max-width:560px){.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.background-preset-sample{min-height:95px}.background-preset-tile{min-height:130px}}
 
 /* Readable typography on the light center of occasion artwork */
-.public-card[data-background-preset^="opening-"],.public-card[data-background-preset^="formal-"]{color:#30465a!important}
-.public-card[data-background-preset^="opening-"] .public-details,.public-card[data-background-preset^="formal-"] .public-details{color:#465a6d!important}
-.public-card[data-background-preset^="opening-"] h1,.public-card[data-background-preset^="formal-"] h1{color:#8b672f!important}
-.public-card[data-background-preset^="opening-"] .eyebrow,.public-card[data-background-preset^="formal-"] .eyebrow{color:#8b672f!important}
 
 /* Release 2026-12-20-6: clearer workspace/management separation and draft background picker */
 .draft-background-field{margin-top:14px}
@@ -206,8 +126,6 @@ footer{text-align:center;color:#9aa59d;font-size:11px;padding:25px}.hidden{displ
 #dashboard.hidden{display:none!important}
 #rsvp-page .rsvp-page-head{margin-bottom:22px}
 #rsvp-page .rsvp-manager{width:100%}
-#draft-background-gallery .background-preset-tile{min-height:132px}
-@media(max-width:560px){#draft-background-gallery.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Private custom background image upload */
 .background-upload-box{display:grid;gap:8px;padding:13px;border:1px dashed #cbd9ce;border-radius:12px;background:#f8fbf8}.background-upload-box>label{font-weight:700;font-size:13px}.background-upload-box input[type=file]{width:100%;max-width:100%;padding:10px;border:1px solid #dfe7df;border-radius:9px;background:#fff}.background-upload-box>small{font-size:11px;color:#74847a}.background-image-preview-wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:5px}.background-image-preview-wrap img{width:116px;height:86px;object-fit:cover;border-radius:10px;border:1px solid #dbe4db;background:#fff}.background-image-preview-wrap .btn{min-height:38px}
@@ -331,12 +249,7 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
 #card-view-card,#public-card{min-height:0;transition:aspect-ratio .18s ease}
 
 /* Release 20261221-26: four fixed-ratio backgrounds per occasion and heading picker */
-.background-preset-gallery{grid-template-columns:repeat(4,minmax(0,1fr));}
-.background-preset-tile[data-orientation="landscape"] .background-preset-sample{aspect-ratio:900/560;min-height:0;}
-.background-preset-tile[data-orientation="portrait"] .background-preset-sample{aspect-ratio:700/900;min-height:0;}
-.background-preset-tile .background-preset-sample img{object-fit:cover;}
 #design-form select[name="heading_preset"],#design-form input[name="heading_text"]{width:100%;}
-@media(max-width:720px){.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr));}}
 
 
 /* Release 20261221-27: six fixed text blocks for invitation and memorial layouts */
