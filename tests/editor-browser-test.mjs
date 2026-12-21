@@ -27,7 +27,7 @@ const rows = {
   invitations:[{id:"browser-test-invitation",owner_id:"browser-test-user",organization_id:null,title:"دعوت‌نامه آزمایشی",status:"draft",created_at:"2026-12-21T10:00:00Z"}],
   invitation_templates:[],
   invitation_links:[],
-  invitation_designs:[{invitation_id:"browser-test-invitation",design_json:{category:"عمومی",intro_text:"متن اولیه",heading_text:"به یادماندنی"},version:1}],
+  invitation_designs:[{invitation_id:"browser-test-invitation",design_json:{category:"عمومی",intro_text:"متن اولیه",heading_text:"به یادماندنی",description:"متن اصلی آزمایشی",location:"تالار آزمایشی",address:"نشانی آزمایشی",custom_text:"متن دلخواه آزمایشی"},version:1}],
   invitation_recipients:[],
   invitation_guests:[]
 };
