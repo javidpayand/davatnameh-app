@@ -7,3 +7,6 @@ wrangler.jsonc
 .assetsignore
 node_modules/
 **/node_modules/**
+tests/
+tests/**
+**/tests/**
