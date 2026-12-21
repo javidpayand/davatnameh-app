@@ -612,6 +612,7 @@ async function openDesignEditor(invitation) {
   form.elements.card_title.value=invitation.title||"";
   setPositionMode(false);
   notice.classList.add("hidden");
+  panel.dataset.designLoading="true";
   panel.classList.remove("hidden");
   panel.scrollIntoView({behavior:"smooth",block:"start"});
 
@@ -657,6 +658,7 @@ async function openDesignEditor(invitation) {
   resetDesignHistory();
   renderDesignPreview(false);
   if(!supabase){
+    panel.dataset.designLoading="false";
     message("اتصال پایگاه داده در دسترس نیست؛ فرم باز است اما ذخیره‌سازی ممکن نیست.",true,notice);
     return;
   }
@@ -664,6 +666,7 @@ async function openDesignEditor(invitation) {
     const {data,error}=await supabase.from("invitation_designs").select("design_json,version").eq("invitation_id",invitation.id).maybeSingle();
     if(loadSequence!==editorLoadSequence)return;
     if(error){
+      panel.dataset.designLoading="false";
       message("فرم طراحی باز شد، اما طراحی قبلی بارگذاری نشد: "+error.message+"؛ می‌توانید طراحی تازه‌ای وارد کنید.",true,notice);
       return;
     }
@@ -675,8 +678,9 @@ async function openDesignEditor(invitation) {
     resetDesignHistory();
     renderDesignPreview(false);
     notice.classList.add("hidden");
+    panel.dataset.designLoading="false";
   }catch(error){
-    if(loadSequence===editorLoadSequence)message("فرم طراحی باز است؛ دریافت طراحی قبلی با خطا روبه‌رو شد: "+(error?.message||"خطای نامشخص"),true,notice);
+    if(loadSequence===editorLoadSequence){panel.dataset.designLoading="false";message("فرم طراحی باز است؛ دریافت طراحی قبلی با خطا روبه‌رو شد: "+(error?.message||"خطای نامشخص"),true,notice);}
   }
 }
 function updateSizeLabels(){
