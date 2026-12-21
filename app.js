@@ -691,7 +691,7 @@ let resetDefaultBackgroundOnSave = false;
 function setBackgroundImagePreview(url){const wrap=$("background-image-preview-wrap"),img=$("background-image-preview");if(!wrap||!img)return;if(url){img.src=url;wrap.classList.remove("hidden");}else{img.removeAttribute("src");wrap.classList.add("hidden");}}
 async function invokeBackgroundAction(action,invitationId,extra={}){const {data,error}=await supabase.functions.invoke("invitation-background",{body:{action,invitation_id:invitationId,...extra}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function uploadSelectedBackground(file,invitationId){if(!file)return null;const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};if(!allowed[file.type])throw new Error("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.");if(file.size>5*1024*1024)throw new Error("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");const signed=await invokeBackgroundAction("create-upload",invitationId,{content_type:file.type});const {error}=await supabase.storage.from("invitation-backgrounds").uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(error)throw error;return signed.path;}
-async function deleteStoredBackground(path,invitationId){if(!path)return;await invokeBackgroundAction("delete-file",invitationId,{path});}
+async function deleteStoredBackground(path,invitationId){if(!path)return;await invokeBackgroundAction("delete-file",invitationId,{path});backgroundSignedUrlCache.delete(invitationId+":"+path);}
 async function openDesignEditor(invitation) {
   // Finish all pending writes for the current invitation before switching editor context.
   const hadPendingAutosave=designSaveTimer!==null;
