@@ -1123,9 +1123,10 @@ function applyRichTextCommand(command,value=null){
   if(!richTextEditor)return;
   const range=restoreRichTextSelection();
   if(range&&["bold","italic","underline"].includes(command)){
-    const firstNode=range.startContainer.nodeType===Node.TEXT_NODE?range.startContainer:(range.startContainer.childNodes[range.startOffset]||range.startContainer.lastChild);
-    const styleElement=firstNode?.nodeType===Node.TEXT_NODE?firstNode.parentElement:firstNode;
-    const computed=styleElement?getComputedStyle(styleElement):getComputedStyle(richTextEditor);
+    const walker=document.createTreeWalker(richTextEditor,NodeFilter.SHOW_TEXT);
+    let firstSelectedText=null;
+    while(walker.nextNode()){try{if(range.intersectsNode(walker.currentNode)){firstSelectedText=walker.currentNode;break;}}catch{}}
+    const computed=firstSelectedText?getComputedStyle(firstSelectedText.parentElement||richTextEditor):getComputedStyle(richTextEditor);
     let style={};
     if(command==="bold")style={fontWeight:Number(computed.fontWeight)>=600?"400":"700"};
     if(command==="italic")style={fontStyle:computed.fontStyle==="italic"?"normal":"italic"};
