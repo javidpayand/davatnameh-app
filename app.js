@@ -263,11 +263,35 @@ function getDesignText(design,key){
   const value=typeof direct==="string"&&direct.trim()?direct:nested;
   return typeof value==="string"?value.trim():"";
 }
+const INVITATION_COPY_DEFAULTS={
+  "ترحیم":{intro_text:"با اندوه فراوان، درگذشت عزیز از دست‌رفته را به آگاهی می‌رسانیم.",description:"مراسم تشییع و یادبود زنده‌یاد برگزار می‌شود. از شما دعوت می‌شود با حضور خود، موجب تسلی خاطر بازماندگان باشید.",location:"مسجد یا آرامستان محل برگزاری",address:"نشانی محل برگزاری مراسم",custom_text:"حضور شما و قرائت فاتحه، موجب شادی روح آن عزیز و آرامش بازماندگان خواهد بود."},
+  "عروسی":{intro_text:"با افتخار و شادی، شما را به جشن پیوند خود دعوت می‌کنیم.",description:"در کنار خانواده و دوستان، آغاز زندگی مشترکمان را جشن می‌گیریم. حضور گرم شما مایه افتخار ماست.",location:"تالار پذیرایی",address:"نشانی تالار را وارد کنید",custom_text:"با مهر و سپاس، چشم‌انتظار دیدار شما هستیم."},
+  "نامزدی":{intro_text:"به شوق آغاز فصلی تازه از همراهی، میزبان شما هستیم.",description:"از شما دعوت می‌کنیم در جشن نامزدی و آغاز پیوند دو خانواده در کنار ما باشید.",location:"تالار یا محل برگزاری جشن",address:"نشانی محل برگزاری را وارد کنید",custom_text:"حضور صمیمانه شما شادی این روز را دوچندان می‌کند."},
+  "تولد":{intro_text:"یک روز خاص را در کنار عزیزان جشن می‌گیریم.",description:"با شادی و لبخند، شما را به جشن تولد دعوت می‌کنیم. بیایید خاطره‌ای شیرین بسازیم.",location:"محل برگزاری جشن",address:"نشانی محل برگزاری را وارد کنید",custom_text:"منتظر حضور پرمهر شما هستیم."},
+  "افتتاحیه":{intro_text:"با افتخار، آغاز فعالیت مجموعه را جشن می‌گیریم.",description:"بدین‌وسیله از شما دعوت می‌شود در آیین افتتاح و آغاز به کار این مجموعه حضور به‌هم رسانید.",location:"محل افتتاحیه",address:"نشانی محل برگزاری را وارد کنید",custom_text:"حضور ارزشمند شما موجب افتخار و دلگرمی ماست."},
+  "فارغ‌التحصیلی":{intro_text:"ثمره تلاش و پشتکار را در کنار شما جشن می‌گیریم.",description:"از شما دعوت می‌کنیم در جشن دانش‌آموختگی و ثبت این خاطره ارزشمند همراه ما باشید.",location:"محل برگزاری جشن",address:"نشانی محل برگزاری را وارد کنید",custom_text:"از همراهی و دلگرمی شما سپاسگزاریم."},
+  "رسمی":{intro_text:"با احترام، حضور شما مایه افتخار برگزارکنندگان است.",description:"بدین‌وسیله از جناب‌عالی دعوت می‌شود در مراسم پیش‌رو حضور به‌هم رسانید.",location:"محل برگزاری مراسم",address:"نشانی دقیق محل برگزاری را وارد کنید",custom_text:"پیشاپیش از حضور ارزشمند شما سپاسگزاریم."},
+  "نوروز":{intro_text:"به استقبال بهار و نو شدن روزگار می‌رویم.",description:"در آغاز سال نو، دورهم جمع می‌شویم تا شادی بهار را در کنار یکدیگر جشن بگیریم.",location:"محل دیدار نوروزی",address:"نشانی محل برگزاری را وارد کنید",custom_text:"نوروزتان پیروز و روزگارتان سرشار از مهر."},
+  "شب یلدا":{intro_text:"بلندترین شب سال را بهانه دیدار و مهرورزی می‌کنیم.",description:"به دورهمی صمیمانه شب یلدا دعوتید؛ شبی با قصه، انار و خاطره‌های شیرین.",location:"محل دورهمی یلدا",address:"نشانی محل برگزاری را وارد کنید",custom_text:"با حضور گرم شما، یلدای ما روشن‌تر خواهد بود."},
+  "چهارشنبه‌سوری":{intro_text:"به شادی و روشنایی، در کنار هم به استقبال بهار می‌رویم.",description:"از شما دعوت می‌کنیم در جشن چهارشنبه‌سوری و آیین استقبال از نوروز همراه ما باشید.",location:"محل برگزاری جشن",address:"نشانی محل برگزاری را وارد کنید",custom_text:"شبی سرشار از شادی و تندرستی برایتان آرزو داریم."},
+  "سیزده‌بدر":{intro_text:"روز طبیعت را بهانه‌ای برای باهم‌بودن می‌کنیم.",description:"به دورهمی دوستانه سیزده‌بدر در دل طبیعت دعوتید.",location:"محل قرار در طبیعت",address:"نشانی یا مسیر دسترسی را وارد کنید",custom_text:"با آرزوی روزی سبز و خاطره‌انگیز در کنار شما."},
+  "مهرگان":{intro_text:"جشن مهر و دوستی را در کنار شما گرامی می‌داریم.",description:"از شما دعوت می‌شود در آیین مهرگان و پاسداشت دوستی و سپاسگزاری همراه ما باشید.",location:"محل برگزاری آیین",address:"نشانی محل برگزاری را وارد کنید",custom_text:"مهر و روشنایی همراه روزگارتان باد."},
+  "سپندارمذگان":{intro_text:"به نام مهر و مهربانی، میزبان حضور شما هستیم.",description:"از شما دعوت می‌کنیم در جشن مهرورزی و پاسداشت دوستی در کنار ما باشید.",location:"محل برگزاری جشن",address:"نشانی محل برگزاری را وارد کنید",custom_text:"با مهر، چشم‌انتظار دیدار شما هستیم."},
+  "سده":{intro_text:"فروغ روشنایی و گرمای مهر را جشن می‌گیریم.",description:"به آیین کهن سده و جشن روشنایی دعوتید.",location:"محل برگزاری آیین سده",address:"نشانی محل برگزاری را وارد کنید",custom_text:"روشنایی و شادی در خانه و دل شما پایدار باد."},
+  "تیرگان":{intro_text:"جشن آب، زندگی و باران را در کنار هم برگزار می‌کنیم.",description:"از شما دعوت می‌شود در آیین تیرگان و جشن آب و باران همراه ما باشید.",location:"محل برگزاری جشن",address:"نشانی محل برگزاری را وارد کنید",custom_text:"روزگارتان چون باران، پربرکت و روشن."},
+  "عمومی":{intro_text:"با مهر و شادی، میزبان حضور شما هستیم.",description:"از شما دعوت می‌کنیم در این مراسم ویژه در کنار ما باشید.",location:"محل برگزاری مراسم",address:"نشانی محل برگزاری را وارد کنید",custom_text:"حضور ارزشمند شما موجب افتخار ماست."}
+};
+function withInvitationCopyDefaults(design={}){
+  const category=getPresetCategory(design),defaults=INVITATION_COPY_DEFAULTS[category]||INVITATION_COPY_DEFAULTS["عمومی"],copy={...design};
+  if(!Object.prototype.hasOwnProperty.call(copy,"heading_text"))copy.heading_text=(HEADING_OPTIONS[category]||HEADING_OPTIONS["عمومی"])[0];
+  if(!Object.prototype.hasOwnProperty.call(copy,"intro_text"))copy.intro_text=String(copy.host||defaults.intro_text);
+  for(const key of ["description","location","address","custom_text"])if(!Object.prototype.hasOwnProperty.call(copy,key))copy[key]=defaults[key];
+  return copy;
+}
 function renderInvitationText(card,title,design={},detailsElement){
   if(!card||!detailsElement)throw new Error("ساختار کارت کامل نیست.");
-  const category=getPresetCategory(design);
-  const fallbackHeadings=HEADING_OPTIONS[category]||HEADING_OPTIONS["عمومی"];
-  const headingText=String(design.heading_text||fallbackHeadings[0]||"با مهر و شادی").trim();
+  const copy=withInvitationCopyDefaults(design);
+  const headingText=String(copy.heading_text||"").trim();
   let eyebrow=card.querySelector(".eyebrow");
   if(!eyebrow)eyebrow=document.createElement("span");
   eyebrow.className="eyebrow card-heading";
@@ -275,38 +299,28 @@ function renderInvitationText(card,title,design={},detailsElement){
   let titleNode=card.querySelector("h1");
   if(!titleNode)titleNode=document.createElement("h1");
   titleNode.textContent=String(title||"دعوت‌نامه");
-
-  const titleWrapper=document.createElement("div");
-  titleWrapper.className="invitation-element";
-  titleWrapper.dataset.elementKey="title";
-  titleWrapper.appendChild(titleNode);
+  const titleWrapper=makePositionedElement("title",titleNode);
   detailsElement.replaceChildren();
-
-  const appendText=(key,label,value,className="")=>{
-    if(!value)return;
+  const appendText=(key,value,className="")=>{
+    if(!String(value||"").trim())return;
     const p=document.createElement("p");
     if(className)p.className=className;
-    if(label){
-      const b=document.createElement("b");
-      b.textContent=label+" : ";
-      p.append(b);
-    }
-    p.append(document.createTextNode(value));
+    p.textContent=String(value);
+    p.style.whiteSpace="pre-line";
     const wrapper=makePositionedElement(key,p);
     wrapper.style.display="block";
     wrapper.style.visibility="visible";
     detailsElement.append(wrapper);
   };
-  appendText("description","",getDesignText(design,"description"),"public-description");
-  for(const [key,label] of [["host","میزبان"],["date","تاریخ"],["time","ساعت"],["location","مکان"],["address","نشانی"]]){
-    appendText(key,label,getDesignText(design,key));
-  }
-  if(!detailsElement.childElementCount)appendText("empty-details","","جزئیات مراسم هنوز تکمیل نشده است.");
-
+  appendText("intro_text",copy.intro_text,"public-intro");
+  const bodyParts=[copy.description,[copy.date,copy.time].filter(Boolean).join(" · ")].filter(Boolean);
+  appendText("description",bodyParts.join("\n"),"public-description");
+  const place=[copy.location,copy.address].filter(Boolean).join("، ");
+  appendText("location",place,"public-location");
+  appendText("custom_text",copy.custom_text,"public-custom-text");
   const decoration=makePositionedElement("decoration",document.createTextNode("✦"));
   decoration.classList.add("invitation-decoration");
   card.replaceChildren(eyebrow,titleWrapper,detailsElement,decoration);
-
   const positions=design.element_positions&&typeof design.element_positions==="object"&&!Array.isArray(design.element_positions)?design.element_positions:{};
   applyElementPositions(card,positions);
 }
@@ -556,8 +570,10 @@ async function openDesignEditor(invitation) {
   panel.scrollIntoView({behavior:"smooth",block:"start"});
 
   const applyFormValues=(design={})=>{
-    editingDesign=design&&typeof design==="object"?design:{};
-    for(const key of ["host","description","date","time","location","address"]) form.elements[key].value=getDesignText(editingDesign,key);
+    editingDesign=withInvitationCopyDefaults(design&&typeof design==="object"?design:{});
+    for(const key of ["intro_text","description","date","time","location","address","custom_text"]) form.elements[key].value=getDesignText(editingDesign,key);
+    if(form.elements.host)form.elements.host.value=getDesignText(editingDesign,"host");
+    updatePrimaryTitleLabel(editingDesign);
     form.elements.background_preset.value=typeof editingDesign.background_preset==="string"?editingDesign.background_preset:getDefaultBackgroundPreset(editingDesign);
     renderHeadingOptions(editingDesign);
     form.elements.heading_text.value=String(editingDesign.heading_text||"").trim()||form.elements.heading_text.value;
@@ -579,8 +595,10 @@ async function openDesignEditor(invitation) {
     form.elements.card_layout.value=["classic","compact","poster"].includes(editingDesign.card_layout)?editingDesign.card_layout:"classic";
     form.elements.orientation.value=editingDesign.orientation==="landscape"?"landscape":"portrait";
     renderHeadingOptions(editingDesign);
-    form.elements.title_size.value=editingDesign.title_size||30;
-    form.elements.body_size.value=editingDesign.body_size||15;
+    form.elements.heading_size.value=editingDesign.heading_size??20;
+    form.elements.intro_size.value=editingDesign.intro_size??17;
+    form.elements.title_size.value=editingDesign.title_size??30;
+    form.elements.body_size.value=editingDesign.body_size??15;
     form.elements.title_weight.value=String(editingDesign.title_weight||700);
     form.elements.frame_style.value=["none","gold","double"].includes(editingDesign.frame_style)?editingDesign.frame_style:"gold";
     updateSizeLabels();
@@ -612,12 +630,22 @@ async function openDesignEditor(invitation) {
 }
 function updateSizeLabels(){
   const form=$("design-form");
+  $("heading-size-value").textContent=form.elements.heading_size.value;
+  $("intro-size-value").textContent=form.elements.intro_size.value;
   $("title-size-value").textContent=form.elements.title_size.value;
   $("body-size-value").textContent=form.elements.body_size.value;
 }
+function updatePrimaryTitleLabel(design={}){
+  const label=$("primary-title-label");
+  if(!label)return;
+  label.firstChild.textContent=getPresetCategory(design)==="ترحیم"?"نام مرحوم / مرحومه":"عنوان اصلی کارت";
+}
 function collectDesignForm(){
   const form=$("design-form"),data={...editingDesign};
-  for(const key of ["host","description","date","time","location","address"]) data[key]=String(form.elements[key].value||"").trim();
+  for(const key of ["intro_text","description","date","time","location","address","custom_text"]) data[key]=String(form.elements[key].value||"").trim();
+  data.host=String(data.host||"");
+  data.heading_size=Math.min(36,Math.max(12,Number(form.elements.heading_size.value)||20));
+  data.intro_size=Math.min(32,Math.max(12,Number(form.elements.intro_size.value)||17));
   data.theme=form.elements.theme.value||"classic";
   data.category=getPresetCategory(data);
   data.background_preset=form.elements.background_preset.value||getDefaultBackgroundPreset(data);
@@ -634,8 +662,8 @@ function collectDesignForm(){
   delete data.background_image_signed_url;
   data.card_layout=["classic","compact","poster"].includes(form.elements.card_layout.value)?form.elements.card_layout.value:"classic";
   data.orientation=form.elements.orientation?.value==="landscape"?"landscape":"portrait";
-  data.title_size=Math.min(48,Math.max(20,Number(form.elements.title_size.value)||30));
-  data.body_size=Math.min(24,Math.max(12,Number(form.elements.body_size.value)||15));
+  data.title_size=Math.min(56,Math.max(20,Number(form.elements.title_size.value)||30));
+  data.body_size=Math.min(30,Math.max(12,Number(form.elements.body_size.value)||15));
   data.title_weight=["400","600","700"].includes(form.elements.title_weight.value)?Number(form.elements.title_weight.value):700;
   data.frame_style=["none","gold","double"].includes(form.elements.frame_style.value)?form.elements.frame_style.value:"gold";
   data.version=Number(editingDesign.version)||1;
@@ -709,12 +737,14 @@ $("restore-saved-design").addEventListener("click",()=>{
   delete editingDesign.background_image_preview_url;
   form.elements.card_layout.value="classic";
   form.elements.orientation.value="portrait";
+  form.elements.heading_size.value="20";
+  form.elements.intro_size.value="17";
   form.elements.title_size.value="30";
   form.elements.body_size.value="15";
   form.elements.title_weight.value="700";
   form.elements.frame_style.value="gold";
   form.elements.background_preset.value=preset;
-  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",orientation:"portrait",title_size:30,body_size:15,title_weight:700,frame_style:"gold",background_preset:preset};
+  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",orientation:"portrait",heading_size:20,intro_size:17,title_size:30,body_size:15,title_weight:700,frame_style:"gold",background_preset:preset};
   delete editingDesign.element_positions;
   resetDefaultBackgroundOnSave=true;
   renderBackgroundPresetGallery(editingDesign);
@@ -773,9 +803,12 @@ function applyDesignStyles(card,design){
   card.dataset.frame=["none","gold","double"].includes(design.frame_style)?design.frame_style:"gold";
   const titleColor=/^#[0-9a-f]{6}$/i.test(design.title_color||"")?design.title_color:(accent||"#a27a3c");
   const bodyColor=/^#[0-9a-f]{6}$/i.test(design.body_color||"")?design.body_color:"#344054";
+  const headingText=card.querySelector(".card-heading");
+  if(headingText)headingText.style.fontSize=`${Math.min(36,Math.max(12,Number(design.heading_size)||20))}px`;
   const heading=card.querySelector("h1");
-  if(heading){heading.style.fontSize=`${Math.min(48,Math.max(20,Number(design.title_size)||30))}px`;heading.style.fontWeight=String(design.title_weight||700);heading.style.setProperty("color",titleColor,"important");}
-  card.querySelectorAll(".public-details p,.public-details b,.public-description").forEach(el=>{el.style.fontSize=`${Math.min(24,Math.max(12,Number(design.body_size)||15))}px`;el.style.setProperty("color",bodyColor,"important");});
+  if(heading){heading.style.fontSize=`${Math.min(56,Math.max(20,Number(design.title_size)||30))}px`;heading.style.fontWeight=String(design.title_weight||700);heading.style.setProperty("color",titleColor,"important");}
+  card.querySelectorAll(".public-intro").forEach(el=>{el.style.fontSize=`${Math.min(32,Math.max(12,Number(design.intro_size)||17))}px`;el.style.setProperty("color",bodyColor,"important");});
+  card.querySelectorAll(".public-description,.public-location,.public-custom-text").forEach(el=>{el.style.fontSize=`${Math.min(30,Math.max(12,Number(design.body_size)||15))}px`;el.style.setProperty("color",bodyColor,"important");});
 }
 function renderDesignPreview(scroll=true){
   const form=$("design-form"),card=$("editor-preview-card"),details=$("editor-preview-details");
@@ -897,9 +930,9 @@ $("new-invitation-form").addEventListener("submit",async e=>{
     const {data:invitation,error}=await supabase.from("invitations").insert({owner_id:currentUser.id,title,status:"draft",template_id:templateId}).select("id").single();
     if(error) throw error;
     const chosen=templates.find(t=>t.id===templateId);
-    const initialDesign=chosen&&chosen.design_schema&&typeof chosen.design_schema==="object"
+    const initialDesign=withInvitationCopyDefaults(chosen&&chosen.design_schema&&typeof chosen.design_schema==="object"
       ? {...chosen.design_schema,template_id:chosen.id,version:1}
-      : {category:"عمومی",version:1};
+      : {category:"عمومی",version:1});
     const pickedBackground=$("draft-background-preset")?.value;
     if(pickedBackground && (BACKGROUND_PRESETS[getPresetCategory(initialDesign)]||[]).some(item=>item[0]===pickedBackground)) initialDesign.background_preset=pickedBackground;
     const {error:designError}=await supabase.from("invitation_designs").insert({invitation_id:invitation.id,design_json:initialDesign});
