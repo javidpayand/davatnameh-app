@@ -1,0 +1,27 @@
+name: Isolated editor browser test
+
+on:
+  push:
+    branches:
+      - feature/editor-autosave-history
+
+permissions:
+  contents: read
+
+jobs:
+  editor-browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v6
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run isolated editor browser checks
+        run: node tests/editor-browser-test.mjs

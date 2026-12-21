@@ -591,6 +591,12 @@ async function invokeBackgroundAction(action,invitationId,extra={}){const {data,
 async function uploadSelectedBackground(file,invitationId){if(!file)return null;const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};if(!allowed[file.type])throw new Error("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.");if(file.size>5*1024*1024)throw new Error("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");const signed=await invokeBackgroundAction("create-upload",invitationId,{content_type:file.type});const {error}=await supabase.storage.from("invitation-backgrounds").uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(error)throw error;return signed.path;}
 async function deleteStoredBackground(path,invitationId){if(!path)return;await invokeBackgroundAction("delete-file",invitationId,{path});}
 async function openDesignEditor(invitation) {
+  // Finish all pending writes for the current invitation before switching editor context.
+  const hadPendingAutosave=designSaveTimer!==null;
+  clearTimeout(designSaveTimer);designSaveTimer=null;
+  if(designSaveInProgress)await new Promise(resolve=>designSaveWaiters.push(resolve));
+  if(hadPendingAutosave||designSavePending||designSaveLastError){designSavePending=false;await persistDesign({silent:true});}
+  if(designSaveLastError){message("به‌دلیل ذخیره‌نشدن تغییرات، تعویض دعوت‌نامه متوقف شد. ابتدا اتصال را بررسی و دوباره ذخیره کنید.",true,$("editor-notice"));return;}
   const panel=$("design-editor"), form=$("design-form"), notice=$("editor-notice");
   const loadSequence=++editorLoadSequence;
   editingInvitationId=invitation.id;
@@ -606,6 +612,7 @@ async function openDesignEditor(invitation) {
   form.elements.card_title.value=invitation.title||"";
   setPositionMode(false);
   notice.classList.add("hidden");
+  panel.dataset.designLoading="true";
   panel.classList.remove("hidden");
   panel.scrollIntoView({behavior:"smooth",block:"start"});
 
@@ -648,8 +655,10 @@ async function openDesignEditor(invitation) {
   };
 
   applyFormValues({});
+  resetDesignHistory();
   renderDesignPreview(false);
   if(!supabase){
+    panel.dataset.designLoading="false";
     message("اتصال پایگاه داده در دسترس نیست؛ فرم باز است اما ذخیره‌سازی ممکن نیست.",true,notice);
     return;
   }
@@ -657,6 +666,7 @@ async function openDesignEditor(invitation) {
     const {data,error}=await supabase.from("invitation_designs").select("design_json,version").eq("invitation_id",invitation.id).maybeSingle();
     if(loadSequence!==editorLoadSequence)return;
     if(error){
+      panel.dataset.designLoading="false";
       message("فرم طراحی باز شد، اما طراحی قبلی بارگذاری نشد: "+error.message+"؛ می‌توانید طراحی تازه‌ای وارد کنید.",true,notice);
       return;
     }
@@ -665,10 +675,12 @@ async function openDesignEditor(invitation) {
     if(data?.version&&!design.version)design.version=data.version;
     applyFormValues(design);
     if(design.background_image_path){try{const signed=await invokeBackgroundAction("signed-view",invitation.id,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}catch(error){message("تصویر ذخیره‌شده بارگذاری نشد: "+error.message,true,notice);}}
+    resetDesignHistory();
     renderDesignPreview(false);
     notice.classList.add("hidden");
+    panel.dataset.designLoading="false";
   }catch(error){
-    if(loadSequence===editorLoadSequence)message("فرم طراحی باز است؛ دریافت طراحی قبلی با خطا روبه‌رو شد: "+(error?.message||"خطای نامشخص"),true,notice);
+    if(loadSequence===editorLoadSequence){panel.dataset.designLoading="false";message("فرم طراحی باز است؛ دریافت طراحی قبلی با خطا روبه‌رو شد: "+(error?.message||"خطای نامشخص"),true,notice);}
   }
 }
 function updateSizeLabels(){
@@ -791,26 +803,33 @@ $("restore-saved-design").addEventListener("click",()=>{
   form.elements.intro_size.value="17";
   form.elements.title_size.value="30";
   form.elements.body_size.value="15";
+  form.elements.address_size.value="15";
+  form.elements.custom_size.value="15";
+  for(const key of ["heading_font","intro_font","title_font","body_font","address_font","custom_font"])form.elements[key].value="vazirmatn";
   form.elements.title_weight.value="700";
   form.elements.frame_style.value="gold";
   form.elements.background_preset.value=preset;
-  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",orientation:"portrait",heading_size:20,intro_size:17,title_size:30,body_size:15,title_weight:700,frame_style:"gold",background_preset:preset};
+  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",orientation:"portrait",heading_size:20,intro_size:17,title_size:30,body_size:15,address_size:15,custom_size:15,heading_font:"vazirmatn",intro_font:"vazirmatn",title_font:"vazirmatn",body_font:"vazirmatn",address_font:"vazirmatn",custom_font:"vazirmatn",title_weight:700,frame_style:"gold",background_preset:preset};
   delete editingDesign.element_positions;
   resetDefaultBackgroundOnSave=true;
   renderBackgroundPresetGallery(editingDesign);
   updateSizeLabels();
   renderDesignPreview(false);
-  message("تنظیمات ظاهری به حالت پیش‌فرض برنامه بازگشت. اطلاعات دعوت‌نامه حفظ شده‌اند؛ برای ثبت این حالت، «ذخیره طراحی کارت» را بزنید.",false,$("editor-notice"));
+  recordDesignHistory();
+  scheduleDesignAutosave();
+  message("تنظیمات ظاهری به حالت پیش‌فرض بازگشت و برای ذخیره خودکار در صف قرار گرفت. اطلاعات دعوت‌نامه حفظ شده‌اند.",false,$("editor-notice"));
 });
 $("reset-element-positions").addEventListener("click",()=>{
   editingDesign={...editingDesign};delete editingDesign.element_positions;
   const card=$("editor-preview-card");applyElementPositions(card,{});
-  message("جای عناصر به چیدمان پیش‌فرض بازگشت؛ برای ثبت نهایی، طراحی کارت را ذخیره کنید.",false,$("editor-notice"));
+  recordDesignHistory();scheduleDesignAutosave();
+  message("جای عناصر به چیدمان پیش‌فرض بازگشت و برای ذخیره خودکار در صف قرار گرفت.",false,$("editor-notice"));
 });
 $("editor-preview-card").addEventListener("pointerdown",event=>{
-  if(!positionModeEnabled||!editingInvitationId)return;
+  if(!positionModeEnabled||!editingInvitationId||designSaveInProgress)return;
   const wrapper=event.target.closest(".invitation-element");if(!wrapper)return;
   event.preventDefault();wrapper.setPointerCapture?.(event.pointerId);
+  recordDesignHistory();
   const card=$("editor-preview-card"),key=wrapper.dataset.elementKey,point=positionFromPointer(card,event);
   const positions={...(editingDesign.element_positions||{}),[key]:point};
   editingDesign={...editingDesign,element_positions:positions};
@@ -827,6 +846,7 @@ $("editor-preview-card").addEventListener("pointermove",event=>{
 function finishElementDrag(event){
   if(!activePointerDrag||activePointerDrag.pointerId!==event.pointerId)return;
   activePointerDrag.wrapper.classList.remove("dragging");activePointerDrag=null;
+  recordDesignHistory();scheduleDesignAutosave();
 }
 $("editor-preview-card").addEventListener("pointerup",finishElementDrag);
 $("editor-preview-card").addEventListener("pointercancel",finishElementDrag);
@@ -884,10 +904,11 @@ function renderDesignPreview(scroll=true){
 }
 $("background-image-file").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){e.target.value="";return message("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.",true,$("editor-notice"));}if(file.size>5*1024*1024){e.target.value="";return message("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.",true,$("editor-notice"));}selectedBackgroundFile=file;$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl)URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=URL.createObjectURL(file);editingDesign.background_image_preview_url=backgroundPreviewObjectUrl;editingDesign.background_image="";delete editingDesign.background_image_signed_url;setBackgroundImagePreview(backgroundPreviewObjectUrl);$("background-image-notice").textContent="تصویر انتخاب شد؛ با ذخیره طراحی بارگذاری خواهد شد.";renderDesignPreview(false);});
 $("design-form").elements.background_image.addEventListener("input",()=>{if(!$("design-form").elements.background_image.value.trim())return;selectedBackgroundFile=null;$("background-image-file").value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}delete editingDesign.background_image_preview_url;});
-$("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);});
+$("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);recordDesignHistory();scheduleDesignAutosave();});
 const designForm=$("design-form");
 function syncLiveDesignPreview(event){
   if($("design-editor").classList.contains("hidden"))return;
+  recordDesignHistory();
   if(event?.target?.name==="orientation"){
     const orientation=event.target.value==="landscape"?"landscape":"portrait";
     const field=designForm.elements.background_preset;
@@ -899,15 +920,126 @@ function syncLiveDesignPreview(event){
   }
   updateSizeLabels();
   renderDesignPreview(false);
+  scheduleDesignAutosave();
 }
 designForm.addEventListener("input",syncLiveDesignPreview);
 designForm.addEventListener("change",syncLiveDesignPreview);
 designForm.addEventListener("keyup",syncLiveDesignPreview);
-$("design-form").addEventListener("submit",async e=>{
-  e.preventDefault();if(!editingInvitationId||!currentUser)return;
-  const form=e.currentTarget,button=form.querySelector('button[type="submit"]');
-  const title=String(form.elements.card_title.value||"").trim();if(!title)return;
-  button.disabled=true;button.textContent="در حال ذخیره…";
+let designSaveTimer=null,designSaveInProgress=false,designSavePending=false,designSaveWaiters=[],designSaveLastError=null;
+let designUndoStack=[],designRedoStack=[],designHistorySnapshot="";
+function resolveDesignSaveWaiters(){const waiters=designSaveWaiters.splice(0);waiters.forEach(resolve=>resolve());}
+const DESIGN_HISTORY_LIMIT=50;
+function getDesignFormSnapshot(){
+  const values={};
+  for(const field of Array.from(designForm.elements)){
+    if(!field.name||field.type==="file"||field.type==="submit"||field.type==="button")continue;
+    if(field.type==="radio"){if(field.checked)values[field.name]=field.value;}
+    else if(field.type==="checkbox")values[field.name]=field.checked;
+    else values[field.name]=field.value;
+  }
+  values.__element_positions=editingDesign.element_positions||null;
+  values.__background_image_path=editingDesign.background_image_path||"";
+  values.__background_image_signed_url=editingDesign.background_image_signed_url||"";
+  values.__reset_default_background=!!resetDefaultBackgroundOnSave;
+  return JSON.stringify(values);
+}
+function designSnapshotsEqual(left,right){
+  const a=JSON.parse(left),b=JSON.parse(right);
+  delete a.__background_image_signed_url;delete b.__background_image_signed_url;
+  // This flag describes a one-time save operation, not persisted design content.
+  delete a.__reset_default_background;delete b.__reset_default_background;
+  return JSON.stringify(a)===JSON.stringify(b);
+}
+function updateDesignHistoryButtons(){
+  const undo=$("undo-design"),redo=$("redo-design");
+  if(undo)undo.disabled=designUndoStack.length===0;
+  if(redo)redo.disabled=designRedoStack.length===0;
+}
+function resetDesignHistory(){
+  designUndoStack=[];designRedoStack=[];designHistorySnapshot=getDesignFormSnapshot();updateDesignHistoryButtons();
+}
+function recordDesignHistory(){
+  const current=getDesignFormSnapshot();
+  if(!designHistorySnapshot){designHistorySnapshot=current;return;}
+  if(current===designHistorySnapshot)return;
+  designUndoStack.push(designHistorySnapshot);
+  if(designUndoStack.length>DESIGN_HISTORY_LIMIT)designUndoStack.shift();
+  designRedoStack=[];
+  designHistorySnapshot=current;
+  updateDesignHistoryButtons();
+}
+function restoreDesignHistorySnapshot(snapshot){
+  const values=JSON.parse(snapshot);
+  if(selectedBackgroundFile){
+    selectedBackgroundFile=null;
+    $("background-image-file").value="";
+    if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
+    delete editingDesign.background_image_preview_url;
+  }
+  for(const field of Array.from(designForm.elements)){
+    if(!field.name||field.type==="file"||!(field.name in values))continue;
+    if(field.type==="radio")field.checked=field.value===values[field.name];
+    else if(field.type==="checkbox")field.checked=!!values[field.name];
+    else field.value=values[field.name];
+  }
+  editingDesign={...editingDesign};
+  if(values.__element_positions)editingDesign.element_positions=values.__element_positions;else delete editingDesign.element_positions;
+  editingDesign.background_image_path=values.__background_image_path||"";
+  if(values.__background_image_signed_url)editingDesign.background_image_signed_url=values.__background_image_signed_url;else delete editingDesign.background_image_signed_url;
+  resetDefaultBackgroundOnSave=!!values.__reset_default_background;
+  designHistorySnapshot=snapshot;
+  updateDesignHistoryButtons();
+  updateSizeLabels();renderDesignPreview(false);
+  setBackgroundImagePreview(editingDesign.background_image_signed_url||designForm.elements.background_image.value||"");
+  // Signed storage URLs expire; refresh from the private object path when restoring history.
+  const invitationId=editingInvitationId,path=editingDesign.background_image_path;
+  if(path){
+    invokeBackgroundAction("signed-view",invitationId,{path}).then(signed=>{
+      if(editingInvitationId===invitationId&&editingDesign.background_image_path===path){
+        editingDesign.background_image_signed_url=signed.signedUrl;
+        setBackgroundImagePreview(signed.signedUrl);
+        renderDesignPreview(false);
+      }
+    }).catch(error=>message("بازیابی تصویر پس‌زمینه ناموفق بود: "+error.message,true,$("editor-notice")));
+  }
+}
+function moveDesignHistory(direction){
+  const from=direction==="undo"?designUndoStack:designRedoStack;
+  const to=direction==="undo"?designRedoStack:designUndoStack;
+  if(!from.length)return;
+  to.push(getDesignFormSnapshot());
+  const snapshot=from.pop();
+  restoreDesignHistorySnapshot(snapshot);
+  scheduleDesignAutosave();
+}
+$("undo-design").addEventListener("click",()=>moveDesignHistory("undo"));
+$("redo-design").addEventListener("click",()=>moveDesignHistory("redo"));
+function scheduleDesignAutosave(){
+  if(!editingInvitationId||!currentUser||!supabase||$("design-editor").classList.contains("hidden"))return;
+  clearTimeout(designSaveTimer);
+  const status=$("design-save-status");
+  if(status)status.textContent="تغییرات ذخیره‌نشده…";
+  if(designSaveInProgress){designSavePending=true;return;}
+  designSaveTimer=setTimeout(()=>persistDesign({silent:true}),900);
+}
+async function persistDesign({silent=false}={}){
+  if(!editingInvitationId||!currentUser||!supabase)return;
+  if(designSaveInProgress){designSavePending=true;return;}
+  clearTimeout(designSaveTimer);designSaveInProgress=true;designSaveLastError=null;
+  const form=designForm,button=form.querySelector('button[type="submit"]'),status=$("design-save-status");
+  const title=String(form.elements.card_title.value||"").trim();
+  const snapshotAtStart=getDesignFormSnapshot();
+  if(!title||!form.checkValidity()){
+    if(status)status.textContent="برای ذخیره، فیلدهای الزامی را کامل کنید.";
+    designSaveLastError=new Error("فیلدهای الزامی کامل نیستند.");
+    designSaveInProgress=false;resolveDesignSaveWaiters();return;
+  }
+  // Lock editor controls during the database/storage transaction to prevent mixed snapshots.
+  const saveControls=Array.from(form.querySelectorAll("input,select,textarea,button"));
+  const saveControlsDisabled=saveControls.map(control=>control.disabled);
+  saveControls.forEach(control=>control.disabled=true);
+  if(!silent)button.textContent="در حال ذخیره…";
+  if(status)status.textContent="در حال ذخیره خودکار…";
   let previousPath=editingDesign.background_image_path||"",uploadedPath=null;
   try{
     if(selectedBackgroundFile){uploadedPath=await uploadSelectedBackground(selectedBackgroundFile,editingInvitationId);editingDesign={...editingDesign,background_image_path:uploadedPath};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;editingDesign.background_image="";}
@@ -926,11 +1058,30 @@ $("design-form").addEventListener("submit",async e=>{
     if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
     if(design.background_image_path){const signed=await invokeBackgroundAction("signed-view",editingInvitationId,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}
     renderDesignPreview(false);
-    message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
-    await loadWorkspace();
-  }catch(error){if(uploadedPath)await deleteStoredBackground(uploadedPath,editingInvitationId).catch(()=>{});message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));}
-  finally{button.disabled=false;button.textContent="ذخیره طراحی کارت";}
-});
+    const currentSnapshot=getDesignFormSnapshot();
+    const unchanged=designSnapshotsEqual(currentSnapshot,snapshotAtStart);
+    if(unchanged){designHistorySnapshot=currentSnapshot;updateDesignHistoryButtons();}
+    if(status)status.textContent=unchanged?"همه تغییرات ذخیره شده‌اند":"تغییرات تازه در صف ذخیره هستند…";
+    if(!silent)message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
+    if(!silent)await loadWorkspace();
+  }catch(error){
+    designSaveLastError=error;
+    if(uploadedPath)await deleteStoredBackground(uploadedPath,editingInvitationId).catch(()=>{});
+    if(silent){if(status)status.textContent="ذخیره خودکار ناموفق بود؛ اتصال را بررسی کنید.";}
+    else message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));
+  }finally{
+    designSaveInProgress=false;
+    saveControls.forEach((control,index)=>control.disabled=saveControlsDisabled[index]);
+    if(!silent)button.textContent="ذخیره طراحی کارت";
+    if(designSavePending){
+      designSavePending=false;
+      // Drain edits queued during the previous write before allowing an editor switch.
+      await persistDesign({silent:true});
+    }
+    resolveDesignSaveWaiters();
+  }
+}
+$("design-form").addEventListener("submit",async e=>{e.preventDefault();await persistDesign({silent:false});});
 async function start() {
   supabase=getClient();
   if (!supabase) { ui.connection.textContent="کلید عمومی تنظیم نشده"; showMode("login"); message("کلید عمومی پروژه Supabase در دسترس نیست.",true); return; }

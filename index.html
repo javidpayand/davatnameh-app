@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261221-28">
+  <link rel="stylesheet" href="./styles.css?v=20261221-29">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -256,7 +256,7 @@
                 </label>
               </div>
             </fieldset>
-            <div class="editor-actions"><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="restore-saved-design" class="btn secondary" type="button">بازگردانی به تنظیمات پیش‌فرض</button></div>
+            <div class="editor-actions"><button class="btn secondary" id="undo-design" type="button" disabled>↶ بازگشت</button><button class="btn secondary" id="redo-design" type="button" disabled>↷ انجام دوباره</button><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="restore-saved-design" class="btn secondary" type="button">بازگردانی به تنظیمات پیش‌فرض</button><small id="design-save-status" role="status" aria-live="polite">همه تغییرات ذخیره شده‌اند</small></div>
             <div class="position-tools"><button id="toggle-position-mode" class="btn secondary" type="button" aria-pressed="false">فعال‌کردن جابه‌جایی عناصر</button><button id="reset-element-positions" class="btn secondary" type="button">بازنشانی جای عناصر</button><small id="position-mode-help">برای تعیین جای دقیق عنوان و جزئیات، حالت جابه‌جایی را فعال کنید.</small></div>
           </form>
           </div>
