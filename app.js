@@ -283,9 +283,12 @@ const INVITATION_COPY_DEFAULTS={
 };
 function withInvitationCopyDefaults(design={}){
   const category=getPresetCategory(design),defaults=INVITATION_COPY_DEFAULTS[category]||INVITATION_COPY_DEFAULTS["عمومی"],copy={...design};
-  if(!Object.prototype.hasOwnProperty.call(copy,"heading_text"))copy.heading_text=(HEADING_OPTIONS[category]||HEADING_OPTIONS["عمومی"])[0];
-  if(!Object.prototype.hasOwnProperty.call(copy,"intro_text"))copy.intro_text=String(copy.host||defaults.intro_text);
-  for(const key of ["description","location","address","custom_text"])if(!Object.prototype.hasOwnProperty.call(copy,key))copy[key]=defaults[key];
+  const shouldSeed=copy.copy_fields_initialized!==true;
+  const empty=value=>typeof value!=="string"||!value.trim();
+  if(shouldSeed&&empty(copy.heading_text))copy.heading_text=(HEADING_OPTIONS[category]||HEADING_OPTIONS["عمومی"])[0];
+  if(shouldSeed&&empty(copy.intro_text))copy.intro_text=String(copy.host||defaults.intro_text);
+  for(const key of ["description","location","address","custom_text"])if(shouldSeed&&empty(copy[key]))copy[key]=defaults[key];
+  copy.copy_fields_initialized=true;
   return copy;
 }
 function renderInvitationText(card,title,design={},detailsElement){
@@ -643,6 +646,7 @@ function updatePrimaryTitleLabel(design={}){
 function collectDesignForm(){
   const form=$("design-form"),data={...editingDesign};
   for(const key of ["intro_text","description","date","time","location","address","custom_text"]) data[key]=String(form.elements[key].value||"").trim();
+  data.copy_fields_initialized=true;
   data.host=String(data.host||"");
   data.heading_size=Math.min(36,Math.max(12,Number(form.elements.heading_size.value)||20));
   data.intro_size=Math.min(32,Math.max(12,Number(form.elements.intro_size.value)||17));
@@ -671,7 +675,7 @@ function collectDesignForm(){
 }
 let positionModeEnabled=false;
 let activePointerDrag=null;
-const POSITION_KEYS=["title","description","host","date","time","location","address","decoration"];
+const POSITION_KEYS=["title","intro_text","description","location","custom_text","decoration"];
 function makePositionedElement(key,element){
   const wrapper=document.createElement("div");wrapper.className="invitation-element";wrapper.dataset.elementKey=key;wrapper.append(element);return wrapper;
 }
