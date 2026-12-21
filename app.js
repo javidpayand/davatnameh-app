@@ -120,38 +120,86 @@ function renderTemplateGallery(){
   });
 }
 $("template-select").addEventListener("change",()=>{renderTemplateGallery();renderDraftBackgroundGallery();});
-const BACKGROUND_PRESETS={"عروسی":[["wedding-petals","گلبرگ‌های عاشقانه"],["wedding-gold","قوس طلایی"],["wedding-lace","گل و تور ظریف"]],"نامزدی":[["engagement-rose","رزگلد لطیف"],["engagement-hearts","قلب‌های عاشقانه"],["engagement-blush","شکوفه‌های صورتی"]],"تولد":[["birthday-confetti","کنفتی و شادی"],["birthday-balloons","بادکنک‌های رنگی"],["birthday-cake","جشن و ستاره"]],"افتتاحیه":[["opening-grand","افتتاحیه باشکوه"],["opening-ribbon","روبان طلایی"],["opening-lights","نور و درخشش"]],"فارغ‌التحصیلی":[["graduation-laurel","تاج افتخار"],["graduation-confetti","جشن موفقیت"],["graduation-midnight","شب فارغ‌التحصیلی"]],"رسمی":[["formal-midnight","سرمه‌ای فاخر"],["formal-marble","سنگ مرمر روشن"],["formal-gold","طلایی مینیمال"]],"ترحیم":[["memorial-lily","سوسن سفید"],["memorial-candle","شمع یادبود"],["memorial-blackgold","مشکی و طلایی آرام"]],"نوروز":[["nowruz-hyacinth","سنبل بهاری"],["nowruz-haftsin","هفت‌سین ایرانی"],["nowruz-spring","شکوفه بهار"]],"شب یلدا":[["yalda-pomegranate","انار سرخ"],["yalda-night","شب بلند یلدا"],["yalda-poetry","نقش شعر و انار"]],"چهارشنبه‌سوری":[["chaharshanbe-fire","شعله‌های آتش"],["chaharshanbe-sparks","جرقه‌های شادی"],["chaharshanbe-redgold","سرخ و طلایی"]],"سیزده‌بدر":[["sizdah-green","سبزه و طبیعت"],["sizdah-blossom","شکوفه‌های بهاری"],["sizdah-sky","آسمان بهاری"]],"مهرگان":[["mehrgan-pomegranate","انار مهرگان"],["mehrgan-gold","زرین و باشکوه"],["mehrgan-autumn","رنگ‌های پاییزی"]],"سپندارمذگان":[["sepandar-rose","گل سرخ"],["sepandar-heart","نقش مهر"],["sepandar-blush","صورتی لطیف"]],"سده":[["sdeh-fire","آتش سده"],["sdeh-night","شب جشن سده"],["sdeh-gold","شکوه آتش"]],"تیرگان":[["tirgan-water","آب و باران"],["tirgan-rainbow","رنگین‌کمان"],["tirgan-blue","آبی فیروزه‌ای"]],"عمومی":[["general-elegant","ظرافت کلاسیک"],["general-floral","گل‌های لطیف"],["general-celebration","جشن رنگی"]]};
-function renderDraftBackgroundGallery(){
-  const gallery=$("draft-background-gallery"),select=$("template-select"),hidden=$("draft-background-preset"),hint=$("draft-background-hint");
-  if(!gallery||!select||!hidden)return;
-  const chosen=templates.find(t=>t.id===select.value);
-  const design=chosen&&chosen.design_schema&&typeof chosen.design_schema==="object"?chosen.design_schema:{};
-  const category=getPresetCategory(design),items=BACKGROUND_PRESETS[category]||BACKGROUND_PRESETS["عمومی"];
-  const previous=hidden.value;
-  const selected=items.some(item=>item[0]===previous)?previous:items[0][0];
-  hidden.value=selected;gallery.dataset.category=category;gallery.replaceChildren();
-  if(hint)hint.textContent="زمینه‌های متناسب با «"+(chosen?.title||"قالب عمومی")+"» نمایش داده شده‌اند؛ یکی را انتخاب کنید.";
-  items.forEach(([id,label])=>{
-    const button=document.createElement("button");button.type="button";button.className="background-preset-tile";button.dataset.preset=id;button.dataset.variant=id.split("-").slice(1).join("-");button.setAttribute("aria-pressed",String(id===selected));
-    const sample=document.createElement("span");sample.className="background-preset-sample";const art=document.createElement("img");art.src=getBackgroundArtPath(id);art.alt="زمینه "+label;art.loading="lazy";sample.append(art);
-    const caption=document.createElement("strong");caption.textContent=label;button.append(sample,caption);
-    button.addEventListener("click",()=>{hidden.value=id;gallery.querySelectorAll(".background-preset-tile").forEach(tile=>tile.setAttribute("aria-pressed",String(tile.dataset.preset===id)));});
-    gallery.append(button);
-  });
+$("design-form").elements.heading_preset?.addEventListener("change",e=>{const opt=e.target.selectedOptions[0];if(opt?.dataset.text){$("design-form").elements.heading_text.value=opt.dataset.text;renderDesignPreview(false);}});
+const BACKGROUND_ASSET_CATEGORIES={"عروسی":"wedding","نامزدی":"engagement","تولد":"birthday","افتتاحیه":"opening","فارغ‌التحصیلی":"graduation","رسمی":"formal","ترحیم":"memorial","نوروز":"nowruz","شب یلدا":"yalda","چهارشنبه‌سوری":"chaharshanbe","سیزده‌بدر":"sizdahbedar","مهرگان":"mehrgan","سپندارمذگان":"sepandarmazgan","سده":"sdeh","تیرگان":"tirgan"};
+const BACKGROUND_LABELS={
+  "عروسی":["شکوفه‌های سپید","تالار زرین","گل‌آرایی عاشقانه","قاب گل‌دار"],
+  "نامزدی":["رزهای عاشقانه","حلقه‌های مهر","قاب صورتی","مخمل سرخ"],
+  "تولد":["جشن رنگارنگ","بادکنک‌های شادی","کیک و شمع","جشن درخشان"],
+  "افتتاحیه":["افتتاحیه فاخر","روبان و قیچی","نمای معماری","قاب رسمی"],
+  "فارغ‌التحصیلی":["تاج افتخار","کتاب و دانش","قاب دانش‌آموختگی","جشن موفقیت"],
+  "رسمی":["سرمه‌ای رسمی","مرمر روشن","طلایی مینیمال","قاب تشریفاتی"],
+  "ترحیم":["گل‌های سفید","شمع یادبود","قاب آرامش","سپیدی و سکوت"],
+  "نوروز":["شکوفه بهاری","هفت‌سین ایرانی","بهار فیروزه‌ای","سبزه و شکوفه"],
+  "شب یلدا":["انار و هندوانه","شب پرستاره","چراغ یلدایی","قصه انار"],
+  "چهارشنبه‌سوری":["شعله‌های آتش","جرقه‌های شادی","سرخی آتش","شب آتشین"],
+  "سیزده‌بدر":["طبیعت سرسبز","دشت شکوفه","جشن در طبیعت","بهار و رود"],
+  "مهرگان":["انار مهرگان","شکوه زرین","پاییز باستانی","برداشت مهر"],
+  "سپندارمذگان":["گل سرخ","نقش مهر","شکوفه‌های صورتی","عشق و لطافت"],
+  "سده":["آتش سده","شب جشن سده","فروغ زرین","شکوه آتش"],
+  "تیرگان":["آب و باران","رنگین‌کمان","آبی فیروزه‌ای","جشن آب"]
+};
+const BACKGROUND_PRESETS=Object.fromEntries(Object.entries(BACKGROUND_ASSET_CATEGORIES).map(([category,prefix])=>[category,["landscape-1","landscape-2","portrait-1","portrait-2"].map((suffix,index)=>[prefix+"-"+suffix,BACKGROUND_LABELS[category][index]])]));
+BACKGROUND_PRESETS["عمومی"]=[["formal-landscape-1","زمینه رسمی افقی"],["formal-landscape-2","زمینه کلاسیک افقی"],["formal-portrait-1","زمینه رسمی عمودی"],["formal-portrait-2","زمینه کلاسیک عمودی"]];
+const HEADING_OPTIONS={
+"عروسی":["به نام عشق، آغاز یک همراهی","پیوند دو دل، آغاز یک زندگی","جشن آغاز فصل تازه‌ای از عشق","با مهر، به جشن وصال دعوتید"],
+"نامزدی":["آغاز قصه‌ای از مهر و محبت","به شوق آغاز یک پیوند","جشن پیمان دو دل","در آستانه یک همراهی زیبا"],
+"تولد":["امروز، بهانه‌ای برای شادی","جشن یک سال خاطره و امید","به جشن لبخندها دعوتید","یک روز خاص، کنار عزیزان"],
+"افتتاحیه":["به نام خداوند جان و خرد","آغاز فصلی تازه از پیشرفت","افتتاح و بهره‌برداری","به آیین گشایش دعوتید"],
+"فارغ‌التحصیلی":["ثمره تلاش، آغاز افقی تازه","جشن دانش و پشتکار","پایان یک مسیر، آغاز راهی نو","به جشن موفقیت دعوتید"],
+"رسمی":["با احترام، حضور شما مایه افتخار است","به آیین نکوداشت دعوتید","با افتخار میزبان حضور شما هستیم","دعوت به مراسم رسمی"],
+"ترحیم":["بازگشت همه به سوی اوست","یاد و خاطره‌اش گرامی باد","در سوگ فقدان عزیزی مهربان","دعوت به مراسم یادبود"],
+"نوروز":["نوروز، نویدبخش تازگی و شکوفایی","بهار از راه می‌رسد","جشن نو شدن و مهرورزی","به دیدار بهار دعوتید"],
+"شب یلدا":["به بلندای مهر، به شیرینی باهم‌بودن","یلدا، شب مهر و خاطره‌ها","بلندترین شب، بهانه دیدار","به جشن یلدایی ما دعوتید"],
+"چهارشنبه‌سوری":["به شادی و روشنایی، در کنار هم","جشن آتش و روشنایی","به استقبال بهار","شبی برای شادی و همدلی"],
+"سیزده‌بدر":["بهار طبیعت، بهانه دیدار","روز طبیعت، روز باهم‌بودن","به جشن سبزه و شکوفه دعوتید","طبیعت، مهر و دوستی"],
+"مهرگان":["جشن مهر و روشنایی","به آیین مهرگان دعوتید","پاسداشت مهر و دوستی","جشن شکوه و سپاس"],
+"سپندارمذگان":["به نام مهر و مهربانی","جشن عشق و دوستی","روز مهرورزی و سپاس","به جشن مهربانی دعوتید"],
+"سده":["فروغ روشنایی و گرمای مهر","جشن آتش و روشنایی","به آیین کهن سده دعوتید","شب شکوه و فروغ"],
+"تیرگان":["به شادی آب و باران","جشن آب، زندگی و باران","به آیین تیرگان دعوتید","جشن مهر و باران"],
+"عمومی":["با مهر و شادی","دعوت به یک روز به‌یادماندنی","با افتخار میزبان شما هستیم","به جمع ما بپیوندید"]
+};
+function renderHeadingOptions(design={}){
+ const form=$("design-form");if(!form)return;
+ const select=form.elements.heading_preset,input=form.elements.heading_text;
+ const category=getPresetCategory(design),items=HEADING_OPTIONS[category]||HEADING_OPTIONS["عمومی"];
+ const current=String(design.heading_text||"").trim();
+ select.replaceChildren();
+ items.forEach((value,index)=>{const option=document.createElement("option");option.value="h"+(index+1);option.textContent=value;option.dataset.text=value;select.append(option);});
+ const custom=document.createElement("option");custom.value="custom";custom.textContent="متن دلخواه";select.append(custom);
+ const match=items.indexOf(current);select.value=match>=0?"h"+(match+1):(current?"custom":"h1");
+ input.value=current||items[0];
+ if(!current)input.value=items[0];
 }
-
+function renderDraftBackgroundGallery(){
+ const gallery=$("draft-background-gallery"),select=$("template-select"),hidden=$("draft-background-preset"),hint=$("draft-background-hint");
+ if(!gallery||!select||!hidden)return;
+ const chosen=templates.find(t=>t.id===select.value),design=chosen?.design_schema&&typeof chosen.design_schema==="object"?chosen.design_schema:{};
+ const category=getPresetCategory(design),items=BACKGROUND_PRESETS[category]||BACKGROUND_PRESETS["عمومی"],previous=hidden.value;
+ const selected=items.some(item=>item[0]===previous)?previous:(items.find(item=>item[0].includes("-portrait-1"))?.[0]||items[0][0]);
+ hidden.value=selected;gallery.dataset.category=category;gallery.replaceChildren();
+ if(hint)hint.textContent="چهار زمینه اختصاصی این مناسبت آماده است: دو افقی و دو عمودی.";
+ items.forEach(([id,label])=>{
+  const button=document.createElement("button");button.type="button";button.className="background-preset-tile";button.dataset.preset=id;button.dataset.orientation=id.includes("-landscape-")?"landscape":"portrait";button.setAttribute("aria-pressed",String(id===selected));
+  const sample=document.createElement("span");sample.className="background-preset-sample";const art=document.createElement("img");art.src=getBackgroundArtPath(id);art.alt="زمینه "+label;art.loading="lazy";sample.append(art);
+  const caption=document.createElement("strong");caption.textContent=label+" · "+(button.dataset.orientation==="landscape"?"افقی":"عمودی");button.append(sample,caption);
+  button.addEventListener("click",()=>{hidden.value=id;gallery.querySelectorAll(".background-preset-tile").forEach(tile=>tile.setAttribute("aria-pressed",String(tile.dataset.preset===id)));});
+  gallery.append(button);
+ });
+}
 function getPresetCategory(design={}){
   const category=String(design.category||design.event_category||"").trim();
   return Object.prototype.hasOwnProperty.call(BACKGROUND_PRESETS,category)?category:"عمومی";
 }
 function getDefaultBackgroundPreset(design={}){
   const group=BACKGROUND_PRESETS[getPresetCategory(design)];
-  return group[0][0];
+  const orientation=design.orientation==="landscape"?"landscape":"portrait";
+  return group.find(item=>item[0].includes("-"+orientation+"-"))?.[0]||group[0][0];
 }
 function getBackgroundArtPath(preset){
   const prefix=String(preset||"").split("-")[0];
   const art={wedding:"wedding",engagement:"engagement",birthday:"birthday",opening:"opening",graduation:"graduation",formal:"formal",memorial:"memorial",nowruz:"nowruz",yalda:"yalda",chaharshanbe:"chaharshanbe",sizdahbedar:"sizdahbedar",mehrgan:"mehrgan",sepandar:"sepandarmazgan",sdeh:"sdeh",tirgan:"tirgan",general:"general"}[prefix]||"general";
-  return "./assets/invitation-backgrounds/"+art+".svg";
+  return "./assets/invitation-backgrounds/generated/"+String(preset||"formal-landscape-1")+".webp";
 }
 function getPresetTint(preset){
   const key=String(preset||"").split("-").slice(1).join("-");
@@ -186,6 +234,7 @@ function renderBackgroundPresetGallery(design={}){
     const button=document.createElement("button");
     button.type="button";
     button.className="background-preset-tile";
+    button.dataset.orientation=id.includes("-landscape-")?"landscape":"portrait";
     button.dataset.preset=id;
     button.dataset.variant=id.split("-").slice(1).join("-");
     button.setAttribute("aria-pressed",String(id===current));
@@ -198,7 +247,7 @@ function renderBackgroundPresetGallery(design={}){
     art.loading="lazy";
     sample.append(art);
     const caption=document.createElement("strong");
-    caption.textContent=label;
+    caption.textContent=label+" · "+(button.dataset.orientation==="landscape"?"افقی":"عمودی");
     button.append(sample,caption);
     button.addEventListener("click",()=>{
       presetInput.value=id;
@@ -215,30 +264,14 @@ function getDesignText(design,key){
   return typeof value==="string"?value.trim():"";
 }
 function renderInvitationText(card,title,design={},detailsElement){
-  if(!card||!detailsElement)throw new Error("ساختار پیش‌نمایش کارت کامل نیست.");
+  if(!card||!detailsElement)throw new Error("ساختار کارت کامل نیست.");
   const category=getPresetCategory(design);
-  const headings={
-    "عروسی":"به نام عشق، آغاز یک همراهی",
-    "نامزدی":"آغاز قصه‌ای از مهر و محبت",
-    "تولد":"امروز، بهانه‌ای برای شادی",
-    "افتتاحیه":"به نام خداوند جان و خرد",
-    "فارغ‌التحصیلی":"ثمره تلاش، آغاز افقی تازه",
-    "رسمی":"با احترام، حضور شما مایه افتخار است",
-    "ترحیم":"بازگشت همه به سوی اوست",
-    "نوروز":"نوروز، نویدبخش تازگی و شکوفایی",
-    "شب یلدا":"به بلندای مهر، به شیرینی باهم‌بودن",
-    "چهارشنبه‌سوری":"به شادی و روشنایی، در کنار هم",
-    "سیزده‌بدر":"بهار طبیعت، بهانه دیدار",
-    "مهرگان":"جشن مهر و روشنایی",
-    "سپندارمذگان":"به نام مهر و مهربانی",
-    "سده":"فروغ روشنایی و گرمای مهر",
-    "تیرگان":"به شادی آب و باران",
-    "عمومی":"با مهر و شادی"
-  };
+  const fallbackHeadings=HEADING_OPTIONS[category]||HEADING_OPTIONS["عمومی"];
+  const headingText=String(design.heading_text||fallbackHeadings[0]||"با مهر و شادی").trim();
   let eyebrow=card.querySelector(".eyebrow");
   if(!eyebrow)eyebrow=document.createElement("span");
   eyebrow.className="eyebrow card-heading";
-  eyebrow.textContent=headings[category]||headings["عمومی"];
+  eyebrow.textContent=headingText;
   let titleNode=card.querySelector("h1");
   if(!titleNode)titleNode=document.createElement("h1");
   titleNode.textContent=String(title||"دعوت‌نامه");
@@ -468,7 +501,7 @@ async function openOwnerCardPreview(invitation,slug=""){
   const publishButton=$("publish-card-view"),shareButton=$("share-card-view");
   publishButton.disabled=false;publishButton.textContent=invitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";
   shareButton.disabled=!slug;
-  message("در حال آماده‌سازی پیش‌نمایش…",false,$("card-view-notice"));
+  message("در حال آماده‌سازی کارت…",false,$("card-view-notice"));
   try{
     const {data,error}=await supabase.from("invitation_designs").select("design_json").eq("invitation_id",invitation.id).maybeSingle();
     if(error)throw error;
@@ -479,7 +512,7 @@ async function openOwnerCardPreview(invitation,slug=""){
     }
     renderCardSurface($("card-view-card"),$("card-view-details"),invitation.title,design);
     message("",false,$("card-view-notice"));
-  }catch(error){message("پیش‌نمایش کارت بارگذاری نشد: "+error.message,true,$("card-view-notice"));}
+  }catch(error){message("بارگذاری کارت ناموفق بود: "+error.message,true,$("card-view-notice"));}
 }
 async function openPublicInvitation(slug,asOwner=false,invitation=null){
   publicSlug=slug;ownerCardView=asOwner;if(asOwner){activeCardInvitation=invitation||activeCardInvitation;const publishButton=$("publish-card-view"),shareButton=$("share-card-view");if(activeCardInvitation){publishButton.disabled=false;publishButton.textContent=activeCardInvitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";shareButton.disabled=activeCardInvitation.status!=="published";}else{publishButton.disabled=true;shareButton.disabled=true;}}if(asOwner){showCardView();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری کارت…",false,$("card-view-notice"));}else{showPublicPage();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری دعوت‌نامه…",false,$("public-notice"));}
@@ -526,6 +559,8 @@ async function openDesignEditor(invitation) {
     editingDesign=design&&typeof design==="object"?design:{};
     for(const key of ["host","description","date","time","location","address"]) form.elements[key].value=getDesignText(editingDesign,key);
     form.elements.background_preset.value=typeof editingDesign.background_preset==="string"?editingDesign.background_preset:getDefaultBackgroundPreset(editingDesign);
+    renderHeadingOptions(editingDesign);
+    form.elements.heading_text.value=String(editingDesign.heading_text||"").trim()||form.elements.heading_text.value;
     renderBackgroundPresetGallery(editingDesign);
     const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
     form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value===theme);
@@ -543,6 +578,7 @@ async function openDesignEditor(invitation) {
     else setBackgroundImagePreview("");
     form.elements.card_layout.value=["classic","compact","poster"].includes(editingDesign.card_layout)?editingDesign.card_layout:"classic";
     form.elements.orientation.value=editingDesign.orientation==="landscape"?"landscape":"portrait";
+    renderHeadingOptions(editingDesign);
     form.elements.title_size.value=editingDesign.title_size||30;
     form.elements.body_size.value=editingDesign.body_size||15;
     form.elements.title_weight.value=String(editingDesign.title_weight||700);
@@ -585,6 +621,8 @@ function collectDesignForm(){
   data.theme=form.elements.theme.value||"classic";
   data.category=getPresetCategory(data);
   data.background_preset=form.elements.background_preset.value||getDefaultBackgroundPreset(data);
+  data.heading_text=String(form.elements.heading_text?.value||"").trim().slice(0,140);
+  data.orientation=form.elements.orientation?.value==="landscape"?"landscape":"portrait";
   data.font_family=["vazirmatn","serif","tahoma"].includes(form.elements.font_family.value)?form.elements.font_family.value:"vazirmatn";
   data.text_align=["center","right","left"].includes(form.elements.text_align.value)?form.elements.text_align.value:"center";
   data.accent_color=/^#[0-9a-f]{6}$/i.test(form.elements.accent_color.value)?form.elements.accent_color.value:"#a27a3c";
@@ -743,8 +781,8 @@ function renderDesignPreview(scroll=true){
   const form=$("design-form"),card=$("editor-preview-card"),details=$("editor-preview-details");
   const notice=$("editor-notice");
   try{
-    if(!form||!card||!details)throw new Error("بخش پیش‌نمایش در صفحه پیدا نشد.");
-    const design=collectDesignForm();
+    if(!form||!card||!details)throw new Error("بخش نمایش زنده در صفحه پیدا نشد.");
+    const design={...collectDesignForm(),background_image_signed_url:editingDesign.background_image_signed_url||""};
     card.dataset.theme=design.theme||"classic";
     renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,details);
     applyDesignStyles(card,design);
@@ -753,7 +791,7 @@ function renderDesignPreview(scroll=true){
   }catch(error){
     if(notice){
       notice.dataset.previewError="true";
-      message("خطا در ساخت پیش‌نمایش: "+(error?.message||"خطای نامشخص"),true,notice);
+      message("خطا در به‌روزرسانی نمایش زنده: "+(error?.message||"خطای نامشخص"),true,notice);
       notice.scrollIntoView({behavior:"smooth",block:"nearest"});
     }
   }
@@ -762,8 +800,17 @@ $("background-image-file").addEventListener("change",e=>{const file=e.target.fil
 $("design-form").elements.background_image.addEventListener("input",()=>{if(!$("design-form").elements.background_image.value.trim())return;selectedBackgroundFile=null;$("background-image-file").value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}delete editingDesign.background_image_preview_url;});
 $("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);});
 const designForm=$("design-form");
-function syncLiveDesignPreview(){
+function syncLiveDesignPreview(event){
   if($("design-editor").classList.contains("hidden"))return;
+  if(event?.target?.name==="orientation"){
+    const orientation=event.target.value==="landscape"?"landscape":"portrait";
+    const field=designForm.elements.background_preset;
+    if(!String(field.value||"").includes("-"+orientation+"-")){
+      const replacement=(BACKGROUND_PRESETS[getPresetCategory(editingDesign)]||BACKGROUND_PRESETS["عمومی"]).find(item=>item[0].includes("-"+orientation+"-"));
+      if(replacement)field.value=replacement[0];
+      renderBackgroundPresetGallery(editingDesign);
+    }
+  }
   updateSizeLabels();
   renderDesignPreview(false);
 }
@@ -792,6 +839,7 @@ $("design-form").addEventListener("submit",async e=>{
     editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;selectedBackgroundFile=null;resetDefaultBackgroundOnSave=false;
     if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
     if(design.background_image_path){const signed=await invokeBackgroundAction("signed-view",editingInvitationId,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}
+    renderDesignPreview(false);
     message("طراحی و تصویر زمینه با موفقیت ذخیره شد.",false,$("editor-notice"));
     await loadWorkspace();
   }catch(error){if(uploadedPath)await deleteStoredBackground(uploadedPath,editingInvitationId).catch(()=>{});message("ذخیره طراحی ناموفق بود: "+error.message,true,$("editor-notice"));}

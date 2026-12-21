@@ -329,3 +329,11 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
 #card-view-card[data-orientation="portrait"],#public-card[data-orientation="portrait"]{aspect-ratio:3/4}
 #card-view-card[data-orientation="landscape"],#public-card[data-orientation="landscape"]{aspect-ratio:4/3}
 #card-view-card,#public-card{min-height:0;transition:aspect-ratio .18s ease}
+
+/* Release 20261221-26: four fixed-ratio backgrounds per occasion and heading picker */
+.background-preset-gallery{grid-template-columns:repeat(4,minmax(0,1fr));}
+.background-preset-tile[data-orientation="landscape"] .background-preset-sample{aspect-ratio:900/560;min-height:0;}
+.background-preset-tile[data-orientation="portrait"] .background-preset-sample{aspect-ratio:700/900;min-height:0;}
+.background-preset-tile .background-preset-sample img{object-fit:cover;}
+#design-form select[name="heading_preset"],#design-form input[name="heading_text"]{width:100%;}
+@media(max-width:720px){.background-preset-gallery{grid-template-columns:repeat(2,minmax(0,1fr));}}

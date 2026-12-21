@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261221-25">
+  <link rel="stylesheet" href="./styles.css?v=20261221-26">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -122,16 +122,18 @@
         <section id="design-editor" class="design-editor hidden" aria-labelledby="editor-heading">
           <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div></div>
           <div class="design-editor-layout">
-          <section id="editor-preview-wrap" class="editor-preview-wrap" aria-label="پیش‌نمایش زنده کارت">
-            <div class="editor-preview-heading"><strong>پیش‌نمایش زنده کارت</strong><small>تغییرات فرم در این قسمت نمایش داده می‌شود.</small></div>
+          <section id="editor-preview-wrap" class="editor-preview-wrap" aria-label="نمایش زنده کارت">
+            <div class="editor-preview-heading"><strong>نمایش زنده طرح</strong><small>تغییرات فرم بلافاصله در کارت اعمال می‌شود.</small></div>
             <article id="editor-preview-card" class="public-card" data-orientation="portrait">
-              <span class="eyebrow" id="editor-preview-heading">با مهر و شادی</span>
+              <span class="eyebrow" id="editor-preview-occasion-heading">با مهر و شادی</span>
               <h1 id="editor-preview-title">عنوان دعوت‌نامه</h1>
               <div id="editor-preview-details" class="public-details"></div>
             </article>
           </section>
           <form id="design-form" class="design-form">
             <label>عنوان کارت<input name="card_title" maxlength="120" required></label>
+            <label>عنوان بالای کارت<select name="heading_preset" aria-label="انتخاب عنوان بالای کارت"></select></label>
+            <label>متن عنوان بالای کارت<input name="heading_text" maxlength="140" required placeholder="عنوان متناسب با مناسبت"></label>
             <label>جهت کارت
               <select name="orientation" aria-label="جهت کارت">
                 <option value="portrait">عمودی</option>
@@ -184,7 +186,7 @@
                   <label for="background-image-file">یا تصویر دلخواه را از دستگاه انتخاب کنید</label>
                   <input id="background-image-file" type="file" accept="image/jpeg,image/png,image/webp">
                   <small>JPG، PNG یا WebP · حداکثر ۵ مگابایت</small>
-                  <div id="background-image-preview-wrap" class="background-image-preview-wrap hidden"><img id="background-image-preview" alt="پیش‌نمایش تصویر زمینه انتخاب‌شده"><button id="remove-background-image" class="btn secondary" type="button">حذف تصویر دلخواه</button></div>
+                  <div id="background-image-preview-wrap" class="background-image-preview-wrap hidden"><img id="background-image-preview" alt="تصویر زمینه انتخاب‌شده"><button id="remove-background-image" class="btn secondary" type="button">حذف تصویر دلخواه</button></div>
                   <small id="background-image-notice" class="field-hint">تصویر پس از ذخیره طراحی، به‌صورت خصوصی بارگذاری می‌شود.</small>
                 </div>
                 <label>چیدمان کارت
@@ -228,7 +230,7 @@
   </main>
 
   <section id="card-view-page" class="public-page hidden" aria-labelledby="card-view-title">
-    <div class="section-title"><span class="eyebrow">پیش‌نمایش نهایی کارت</span></div>
+    <div class="section-title"><span class="eyebrow">کارت نهایی</span></div>
     <div id="card-view-notice" class="notice hidden" role="status"></div>
     <article id="card-view-card" class="public-card"><span class="eyebrow">با مهر و شادی</span><h1 id="card-view-title">در حال دریافت دعوت‌نامه…</h1><div id="card-view-details" class="public-details"></div></article>
     <div class="card-publish-actions"><p>پس از بررسی نهایی، دعوت‌نامه را منتشر کنید تا لینک اختصاصی برای دعوت‌شدگان آماده شود.</p><button id="publish-card-view" class="btn primary" type="button">انتشار دعوت‌نامه</button><button id="share-card-view" class="btn secondary" type="button" disabled>ارسال لینک دعوت</button></div>
@@ -247,6 +249,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261220-24"></script>
+  <script type="module" src="./app.js?v=20261221-26"></script>
 </body>
 </html>

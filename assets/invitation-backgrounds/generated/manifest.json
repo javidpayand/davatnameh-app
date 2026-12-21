@@ -1,0 +1,546 @@
+{
+  "total": 60,
+  "categories": 15,
+  "assets": [
+    {
+      "category": "memorial",
+      "title": "ترحیم",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "memorial-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "memorial",
+      "title": "ترحیم",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "memorial-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "memorial",
+      "title": "ترحیم",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "memorial-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "memorial",
+      "title": "ترحیم",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "memorial-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "wedding",
+      "title": "عروسی",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "wedding-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "wedding",
+      "title": "عروسی",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "wedding-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "wedding",
+      "title": "عروسی",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "wedding-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "wedding",
+      "title": "عروسی",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "wedding-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "engagement",
+      "title": "نامزدی",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "engagement-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "engagement",
+      "title": "نامزدی",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "engagement-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "engagement",
+      "title": "نامزدی",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "engagement-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "engagement",
+      "title": "نامزدی",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "engagement-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "birthday",
+      "title": "تولد",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "birthday-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "birthday",
+      "title": "تولد",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "birthday-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "birthday",
+      "title": "تولد",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "birthday-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "birthday",
+      "title": "تولد",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "birthday-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "graduation",
+      "title": "فارغ‌التحصیلی",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "graduation-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "graduation",
+      "title": "فارغ‌التحصیلی",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "graduation-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "graduation",
+      "title": "فارغ‌التحصیلی",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "graduation-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "graduation",
+      "title": "فارغ‌التحصیلی",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "graduation-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "formal",
+      "title": "رسمی",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "formal-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "formal",
+      "title": "رسمی",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "formal-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "formal",
+      "title": "رسمی",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "formal-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "formal",
+      "title": "رسمی",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "formal-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "opening",
+      "title": "افتتاحیه",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "opening-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "opening",
+      "title": "افتتاحیه",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "opening-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "opening",
+      "title": "افتتاحیه",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "opening-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "opening",
+      "title": "افتتاحیه",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "opening-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "nowruz",
+      "title": "نوروز",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "nowruz-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "nowruz",
+      "title": "نوروز",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "nowruz-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "nowruz",
+      "title": "نوروز",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "nowruz-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "nowruz",
+      "title": "نوروز",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "nowruz-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "yalda",
+      "title": "شب یلدا",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "yalda-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "yalda",
+      "title": "شب یلدا",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "yalda-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "yalda",
+      "title": "شب یلدا",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "yalda-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "yalda",
+      "title": "شب یلدا",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "yalda-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "chaharshanbe",
+      "title": "چهارشنبه‌سوری",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "chaharshanbe-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "chaharshanbe",
+      "title": "چهارشنبه‌سوری",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "chaharshanbe-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "chaharshanbe",
+      "title": "چهارشنبه‌سوری",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "chaharshanbe-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "chaharshanbe",
+      "title": "چهارشنبه‌سوری",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "chaharshanbe-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "sizdahbedar",
+      "title": "سیزده‌بدر",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "sizdahbedar-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "sizdahbedar",
+      "title": "سیزده‌بدر",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "sizdahbedar-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "sizdahbedar",
+      "title": "سیزده‌بدر",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "sizdahbedar-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "sizdahbedar",
+      "title": "سیزده‌بدر",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "sizdahbedar-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "mehrgan",
+      "title": "مهرگان",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "mehrgan-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "mehrgan",
+      "title": "مهرگان",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "mehrgan-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "mehrgan",
+      "title": "مهرگان",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "mehrgan-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "mehrgan",
+      "title": "مهرگان",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "mehrgan-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "sepandarmazgan",
+      "title": "سپندارمذگان",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "sepandarmazgan-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "sepandarmazgan",
+      "title": "سپندارمذگان",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "sepandarmazgan-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "sepandarmazgan",
+      "title": "سپندارمذگان",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "sepandarmazgan-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "sepandarmazgan",
+      "title": "سپندارمذگان",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "sepandarmazgan-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "sdeh",
+      "title": "سده",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "sdeh-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "sdeh",
+      "title": "سده",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "sdeh-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "sdeh",
+      "title": "سده",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "sdeh-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "sdeh",
+      "title": "سده",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "sdeh-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "tirgan",
+      "title": "تیرگان",
+      "orientation": "landscape",
+      "variant": 1,
+      "file": "tirgan-landscape-1.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "tirgan",
+      "title": "تیرگان",
+      "orientation": "landscape",
+      "variant": 2,
+      "file": "tirgan-landscape-2.webp",
+      "width": 900,
+      "height": 560
+    },
+    {
+      "category": "tirgan",
+      "title": "تیرگان",
+      "orientation": "portrait",
+      "variant": 1,
+      "file": "tirgan-portrait-1.webp",
+      "width": 700,
+      "height": 900
+    },
+    {
+      "category": "tirgan",
+      "title": "تیرگان",
+      "orientation": "portrait",
+      "variant": 2,
+      "file": "tirgan-portrait-2.webp",
+      "width": 700,
+      "height": 900
+    }
+  ]
+}
