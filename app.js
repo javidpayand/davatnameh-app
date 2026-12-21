@@ -1059,35 +1059,87 @@ const richTextEditor=$("rich-text-editor");
 let savedRichTextRange=null;
 function rememberRichTextSelection(){
   const selection=window.getSelection();
-  if(selection?.rangeCount&&richTextEditor?.contains(selection.anchorNode))savedRichTextRange=selection.getRangeAt(0).cloneRange();
-}
-document.addEventListener("selectionchange",rememberRichTextSelection);
-function restoreRichTextSelection(){
-  if(!richTextEditor)return;
-  richTextEditor.focus();
-  const selection=window.getSelection();
-  if(savedRichTextRange&&richTextEditor.contains(savedRichTextRange.commonAncestorContainer)){
-    selection.removeAllRanges();selection.addRange(savedRichTextRange);
+  if(selection?.rangeCount&&richTextEditor?.contains(selection.anchorNode)){
+    savedRichTextRange=selection.getRangeAt(0).cloneRange();
   }
 }
-function applyRichTextCommand(command,value=null){
-  if(!richTextEditor)return;
-  restoreRichTextSelection();
-  document.execCommand("styleWithCSS",false,true);
-  document.execCommand(command,false,value);
+document.addEventListener("selectionchange",rememberRichTextSelection);
+richTextEditor?.addEventListener("blur",rememberRichTextSelection);
+function restoreRichTextSelection(){
+  if(!richTextEditor)return null;
+  const range=savedRichTextRange&&richTextEditor.contains(savedRichTextRange.commonAncestorContainer)?savedRichTextRange.cloneRange():null;
+  richTextEditor.focus({preventScroll:true});
+  const selection=window.getSelection();
+  if(range){selection.removeAllRanges();selection.addRange(range);}
+  return range;
+}
+function notifyRichTextChange(range=null){
+  if(range){
+    const selection=window.getSelection();
+    selection.removeAllRanges();selection.addRange(range);
+    savedRichTextRange=range.cloneRange();
+  }else rememberRichTextSelection();
   richTextEditor.dispatchEvent(new Event("input",{bubbles:true}));
-  rememberRichTextSelection();
+}
+function applyInlineStyleToSelection(style){
+  const range=restoreRichTextSelection();
+  if(!range||range.collapsed)return false;
+  const walker=document.createTreeWalker(richTextEditor,NodeFilter.SHOW_TEXT);
+  const nodes=[];
+  while(walker.nextNode()){
+    const node=walker.currentNode;
+    if(!node.nodeValue?.length)continue;
+    try{if(range.intersectsNode(node))nodes.push(node);}catch{}
+  }
+  const spans=[];
+  for(let i=nodes.length-1;i>=0;i--){
+    const node=nodes[i];
+    const start=node===range.startContainer?range.startOffset:0;
+    const end=node===range.endContainer?range.endOffset:node.length;
+    if(end<=start)continue;
+    const selected=node.splitText(start);
+    selected.splitText(end-start);
+    const span=document.createElement("span");
+    for(const [property,value] of Object.entries(style))span.style[property]=value;
+    selected.parentNode.insertBefore(span,selected);
+    span.append(selected);
+    spans.unshift(span);
+  }
+  if(!spans.length)return false;
+  const next=document.createRange();
+  next.setStartBefore(spans[0]);next.setEndAfter(spans[spans.length-1]);
+  notifyRichTextChange(next);
+  return true;
+}
+function applyRichTextCommand(command){
+  if(!richTextEditor)return;
+  const range=restoreRichTextSelection();
+  if(range&&!range.collapsed&&["bold","italic","underline"].includes(command)){
+    const firstText=range.startContainer.nodeType===Node.TEXT_NODE?range.startContainer:range.startContainer.firstChild;
+    const computed=firstText?getComputedStyle(firstText.parentElement||richTextEditor):getComputedStyle(richTextEditor);
+    let style={};
+    if(command==="bold")style={fontWeight:Number(computed.fontWeight)>=600?"400":"700"};
+    if(command==="italic")style={fontStyle:computed.fontStyle==="italic"?"normal":"italic"};
+    if(command==="underline")style={textDecoration:computed.textDecorationLine.includes("underline")?"none":"underline"};
+    applyInlineStyleToSelection(style);
+    return;
+  }
+  if(range&&!range.collapsed&&command==="foreColor"){
+    applyInlineStyleToSelection({color:arguments[1]});
+    return;
+  }
+  if(range&&!range.collapsed&&command==="fontName"){
+    applyInlineStyleToSelection({fontFamily:arguments[1]});
+    return;
+  }
+  if(!range||range.collapsed)return;
+  if(command.startsWith("justify")){
+    document.execCommand(command,false,null);
+    notifyRichTextChange();
+  }
 }
 function applyRichTextSize(size){
-  restoreRichTextSelection();
-  const selection=window.getSelection();
-  if(!selection?.rangeCount||selection.isCollapsed||!richTextEditor.contains(selection.anchorNode))return;
-  const range=selection.getRangeAt(0),span=document.createElement("span");
-  span.style.fontSize=Math.min(72,Math.max(10,Number(size)||16))+"px";
-  span.append(range.extractContents());range.insertNode(span);
-  selection.removeAllRanges();const next=document.createRange();next.selectNodeContents(span);selection.addRange(next);
-  savedRichTextRange=next.cloneRange();
-  richTextEditor.dispatchEvent(new Event("input",{bubbles:true}));
+  applyInlineStyleToSelection({fontSize:Math.min(72,Math.max(10,Number(size)||16))+"px"});
 }
 richTextEditor?.addEventListener("input",()=>{
   $("design-form").elements.rich_text_html.value=sanitizeRichTextHtml(richTextEditor.innerHTML);
@@ -1101,16 +1153,18 @@ document.querySelectorAll("[data-rich-command]").forEach(button=>{
   button.addEventListener("mousedown",event=>event.preventDefault());
   button.addEventListener("click",()=>applyRichTextCommand(button.dataset.richCommand));
 });
-$("rich-text-color")?.addEventListener("pointerdown",rememberRichTextSelection);
+for(const id of ["rich-text-color","rich-text-font","rich-text-size"]){
+  const control=$(id);
+  control?.addEventListener("pointerdown",rememberRichTextSelection);
+  control?.addEventListener("keydown",rememberRichTextSelection);
+}
 $("rich-text-color")?.addEventListener("change",event=>applyRichTextCommand("foreColor",event.target.value));
-$("rich-text-font")?.addEventListener("pointerdown",rememberRichTextSelection);
 $("rich-text-font")?.addEventListener("change",event=>applyRichTextCommand("fontName",event.target.value));
-$("rich-text-size")?.addEventListener("pointerdown",rememberRichTextSelection);
 $("rich-text-size")?.addEventListener("change",event=>applyRichTextSize(event.target.value));
 $("rich-text-newline")?.addEventListener("mousedown",event=>event.preventDefault());
-$("rich-text-newline")?.addEventListener("click",()=>applyRichTextCommand("insertLineBreak"));
+$("rich-text-newline")?.addEventListener("click",()=>{const range=restoreRichTextSelection();if(range&&!range.collapsed){document.execCommand("insertLineBreak");notifyRichTextChange();}});
 $("rich-text-paragraph")?.addEventListener("mousedown",event=>event.preventDefault());
-$("rich-text-paragraph")?.addEventListener("click",()=>applyRichTextCommand("insertParagraph"));
+$("rich-text-paragraph")?.addEventListener("click",()=>{const range=restoreRichTextSelection();if(range&&!range.collapsed){document.execCommand("insertParagraph");notifyRichTextChange();}});
 $("rich-text-align-right")?.addEventListener("mousedown",event=>event.preventDefault());
 $("rich-text-align-right")?.addEventListener("click",()=>applyRichTextCommand("justifyRight"));
 $("rich-text-align-center")?.addEventListener("mousedown",event=>event.preventDefault());
