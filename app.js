@@ -942,6 +942,8 @@ function getDesignFormSnapshot(){
 function designSnapshotsEqual(left,right){
   const a=JSON.parse(left),b=JSON.parse(right);
   delete a.__background_image_signed_url;delete b.__background_image_signed_url;
+  // This flag describes a one-time save operation, not persisted design content.
+  delete a.__reset_default_background;delete b.__reset_default_background;
   return JSON.stringify(a)===JSON.stringify(b);
 }
 function updateDesignHistoryButtons(){
