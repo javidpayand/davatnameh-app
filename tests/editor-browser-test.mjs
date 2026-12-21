@@ -101,7 +101,7 @@ try {
   await undo.click();
   const undoValue = await intro.inputValue();
   if (undoValue !== "متن اولیه") throw new Error("Undo did not restore the previous intro text: " + undoValue);
-  await page.locator("#redo-design").click();
+  await page.locator("#redo-design").waitFor({state:"visible"});\n  await page.waitForFunction(() => !document.querySelector("#redo-design")?.disabled, null, {timeout:5000});\n  await page.locator("#redo-design").click();
   const redoValue = await intro.inputValue();
   if (redoValue !== "متن ویرایش‌شده برای آزمون") throw new Error("Redo did not restore the edited intro text: " + redoValue);
   await page.waitForTimeout(1200);
