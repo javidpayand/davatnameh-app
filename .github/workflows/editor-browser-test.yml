@@ -1,4 +1,5 @@
 name: Isolated editor browser test
+# Covers background-image cache, exact preview reuse, and upload-control regression.
 
 on:
   pull_request:
@@ -11,6 +12,7 @@ on:
       - fix/invitation-text-layout-clipping
       - fix/rich-text-layout-editor-ux
       - fix/rich-text-selection-toolbar
+      - fix/background-preview-consistency
       - fix/rich-text-selection-tools-and-editor-cleanup
       - feature/unified-rich-text-editor
 

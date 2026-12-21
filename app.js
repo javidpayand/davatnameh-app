@@ -14,7 +14,7 @@ let currentUser = null;
 let currentRole = "user";
 let currentPermissions = {};
 let editingInvitation = null;
-let templates = [];
+
 let publicSlug = null;
 let ownerCardView = false;
 let activeCardInvitation = null;
@@ -128,45 +128,7 @@ $("publish-card-view").addEventListener("click",async event=>{
   }
 });
 $("share-card-view").addEventListener("click",()=>{if(activeCardInvitation&&publicSlug)shareInvitation(activeCardInvitation.title,publicSlug,$("share-card-view"));});
-function renderTemplateGallery(){
-  const gallery=$("template-gallery"),select=$("template-select");
-  gallery.replaceChildren();
-  templates.forEach(template=>{
-    const design=template.design_schema&&typeof template.design_schema==="object"?template.design_schema:{};
-    const button=document.createElement("button");button.type="button";button.className="template-tile";button.dataset.theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
-    button.classList.toggle("selected",select.value===template.id);
-    const category=document.createElement("small");category.textContent=design.category||"عمومی";
-    const title=document.createElement("strong");title.textContent=template.title;
-    const sample=document.createElement("span");sample.className="template-sample";
-    const artwork={"عروسی":"wedding.svg","نامزدی":"engagement.svg","تولد":"birthday.svg","افتتاحیه":"opening.svg","فارغ‌التحصیلی":"graduation.svg","رسمی":"formal.svg","ترحیم":"memorial.svg","نوروز":"nowruz.svg","شب یلدا":"yalda.svg","چهارشنبه‌سوری":"chaharshanbe.svg","سیزده‌بدر":"sizdahbedar.svg","مهرگان":"mehrgan.svg","سپندارمذگان":"sepandarmazgan.svg","سده":"sdeh.svg","تیرگان":"tirgan.svg"}[design.category]||"formal.svg";
-    const art=document.createElement("img");art.src="./assets/templates/"+artwork;art.alt="پیش‌نمایش هنری "+template.title;art.loading="lazy";sample.append(art);
-    button.append(category,title,sample);
-    button.addEventListener("click",()=>{select.value=template.id;renderTemplateGallery();renderDraftBackgroundGallery();});
-    gallery.append(button);
-  });
-}
-$("template-select").addEventListener("change",()=>{renderTemplateGallery();renderDraftBackgroundGallery();});
 $("design-form").elements.heading_preset?.addEventListener("change",e=>{const opt=e.target.selectedOptions[0];if(opt?.dataset.text){$("design-form").elements.heading_text.value=opt.dataset.text;renderDesignPreview(false);}});
-const BACKGROUND_ASSET_CATEGORIES={"عروسی":"wedding","نامزدی":"engagement","تولد":"birthday","افتتاحیه":"opening","فارغ‌التحصیلی":"graduation","رسمی":"formal","ترحیم":"memorial","نوروز":"nowruz","شب یلدا":"yalda","چهارشنبه‌سوری":"chaharshanbe","سیزده‌بدر":"sizdahbedar","مهرگان":"mehrgan","سپندارمذگان":"sepandarmazgan","سده":"sdeh","تیرگان":"tirgan"};
-const BACKGROUND_LABELS={
-  "عروسی":["شکوفه‌های سپید","تالار زرین","گل‌آرایی عاشقانه","قاب گل‌دار"],
-  "نامزدی":["رزهای عاشقانه","حلقه‌های مهر","قاب صورتی","مخمل سرخ"],
-  "تولد":["جشن رنگارنگ","بادکنک‌های شادی","کیک و شمع","جشن درخشان"],
-  "افتتاحیه":["افتتاحیه فاخر","روبان و قیچی","نمای معماری","قاب رسمی"],
-  "فارغ‌التحصیلی":["تاج افتخار","کتاب و دانش","قاب دانش‌آموختگی","جشن موفقیت"],
-  "رسمی":["سرمه‌ای رسمی","مرمر روشن","طلایی مینیمال","قاب تشریفاتی"],
-  "ترحیم":["گل‌های سفید","شمع یادبود","قاب آرامش","سپیدی و سکوت"],
-  "نوروز":["شکوفه بهاری","هفت‌سین ایرانی","بهار فیروزه‌ای","سبزه و شکوفه"],
-  "شب یلدا":["انار و هندوانه","شب پرستاره","چراغ یلدایی","قصه انار"],
-  "چهارشنبه‌سوری":["شعله‌های آتش","جرقه‌های شادی","سرخی آتش","شب آتشین"],
-  "سیزده‌بدر":["طبیعت سرسبز","دشت شکوفه","جشن در طبیعت","بهار و رود"],
-  "مهرگان":["انار مهرگان","شکوه زرین","پاییز باستانی","برداشت مهر"],
-  "سپندارمذگان":["گل سرخ","نقش مهر","شکوفه‌های صورتی","عشق و لطافت"],
-  "سده":["آتش سده","شب جشن سده","فروغ زرین","شکوه آتش"],
-  "تیرگان":["آب و باران","رنگین‌کمان","آبی فیروزه‌ای","جشن آب"]
-};
-const BACKGROUND_PRESETS=Object.fromEntries(Object.entries(BACKGROUND_ASSET_CATEGORIES).map(([category,prefix])=>[category,["landscape-1","landscape-2","portrait-1","portrait-2"].map((suffix,index)=>[prefix+"-"+suffix,BACKGROUND_LABELS[category][index]])]));
-BACKGROUND_PRESETS["عمومی"]=[["formal-landscape-1","زمینه رسمی افقی"],["formal-landscape-2","زمینه کلاسیک افقی"],["formal-portrait-1","زمینه رسمی عمودی"],["formal-portrait-2","زمینه کلاسیک عمودی"]];
 const HEADING_OPTIONS={
 "عروسی":["به نام عشق، آغاز یک همراهی","پیوند دو دل، آغاز یک زندگی","جشن آغاز فصل تازه‌ای از عشق","با مهر، به جشن وصال دعوتید"],
 "نامزدی":["آغاز قصه‌ای از مهر و محبت","به شوق آغاز یک پیوند","جشن پیمان دو دل","در آستانه یک همراهی زیبا"],
@@ -197,91 +159,9 @@ function renderHeadingOptions(design={}){
  input.value=current||items[0];
  if(!current)input.value=items[0];
 }
-function renderDraftBackgroundGallery(){
- const gallery=$("draft-background-gallery"),select=$("template-select"),hidden=$("draft-background-preset"),hint=$("draft-background-hint");
- if(!gallery||!select||!hidden)return;
- const chosen=templates.find(t=>t.id===select.value),design=chosen?.design_schema&&typeof chosen.design_schema==="object"?chosen.design_schema:{};
- const category=getPresetCategory(design),items=BACKGROUND_PRESETS[category]||BACKGROUND_PRESETS["عمومی"],previous=hidden.value;
- const selected=items.some(item=>item[0]===previous)?previous:(items.find(item=>item[0].includes("-portrait-1"))?.[0]||items[0][0]);
- hidden.value=selected;gallery.dataset.category=category;gallery.replaceChildren();
- if(hint)hint.textContent="چهار زمینه اختصاصی این مناسبت آماده است: دو افقی و دو عمودی.";
- items.forEach(([id,label])=>{
-  const button=document.createElement("button");button.type="button";button.className="background-preset-tile";button.dataset.preset=id;button.dataset.orientation=id.includes("-landscape-")?"landscape":"portrait";button.setAttribute("aria-pressed",String(id===selected));
-  const sample=document.createElement("span");sample.className="background-preset-sample";const art=document.createElement("img");art.src=getBackgroundArtPath(id);art.alt="زمینه "+label;art.loading="lazy";sample.append(art);
-  const caption=document.createElement("strong");caption.textContent=label+" · "+(button.dataset.orientation==="landscape"?"افقی":"عمودی");button.append(sample,caption);
-  button.addEventListener("click",()=>{hidden.value=id;gallery.querySelectorAll(".background-preset-tile").forEach(tile=>tile.setAttribute("aria-pressed",String(tile.dataset.preset===id)));});
-  gallery.append(button);
- });
-}
 function getPresetCategory(design={}){
   const category=String(design.category||design.event_category||"").trim();
-  return Object.prototype.hasOwnProperty.call(BACKGROUND_PRESETS,category)?category:"عمومی";
-}
-function getDefaultBackgroundPreset(design={}){
-  const group=BACKGROUND_PRESETS[getPresetCategory(design)];
-  const orientation=design.orientation==="landscape"?"landscape":"portrait";
-  return group.find(item=>item[0].includes("-"+orientation+"-"))?.[0]||group[0][0];
-}
-function getBackgroundArtPath(preset){
-  const prefix=String(preset||"").split("-")[0];
-  const art={wedding:"wedding",engagement:"engagement",birthday:"birthday",opening:"opening",graduation:"graduation",formal:"formal",memorial:"memorial",nowruz:"nowruz",yalda:"yalda",chaharshanbe:"chaharshanbe",sizdahbedar:"sizdahbedar",mehrgan:"mehrgan",sepandar:"sepandarmazgan",sdeh:"sdeh",tirgan:"tirgan",general:"general"}[prefix]||"general";
-  return "./assets/invitation-backgrounds/generated/"+String(preset||"formal-landscape-1")+".webp";
-}
-function getPresetTint(preset){
-  const key=String(preset||"").split("-").slice(1).join("-");
-  const tints={
-    petals:"rgba(246,175,190,.18)",gold:"rgba(229,190,103,.25)",lace:"rgba(255,255,255,.12)",
-    rose:"rgba(244,160,183,.22)",hearts:"rgba(235,92,139,.18)",blush:"rgba(255,213,218,.22)",
-    confetti:"rgba(255,190,63,.20)",balloons:"rgba(75,197,196,.18)",cake:"rgba(245,126,166,.18)",
-    grand:"rgba(29,66,74,.12)",ribbon:"rgba(215,166,77,.20)",lights:"rgba(246,205,98,.18)",
-    laurel:"rgba(133,167,119,.18)",midnight:"rgba(31,53,85,.18)",marble:"rgba(220,225,230,.16)",
-    elegant:"rgba(255,255,255,.08)",floral:"rgba(225,151,170,.18)",celebration:"rgba(242,178,65,.18)",lily:"rgba(255,255,255,.18)",candle:"rgba(224,207,160,.18)",blackgold:"rgba(195,164,103,.18)",hyacinth:"rgba(169,119,185,.18)",haftsin:"rgba(91,158,117,.18)",spring:"rgba(143,190,132,.18)",pomegranate:"rgba(181,42,63,.20)",night:"rgba(36,42,83,.18)",poetry:"rgba(160,68,91,.18)",fire:"rgba(237,95,43,.22)",sparks:"rgba(245,171,65,.18)",redgold:"rgba(190,72,54,.18)",green:"rgba(108,163,105,.18)",blossom:"rgba(240,170,178,.18)",sky:"rgba(110,176,212,.18)",autumn:"rgba(190,111,57,.18)",heart:"rgba(218,100,126,.18)",rose:"rgba(210,119,137,.18)",water:"rgba(76,166,193,.18)",rainbow:"rgba(135,156,201,.18)",blue:"rgba(69,150,185,.18)"
-  };
-  return tints[key]||"rgba(255,255,255,.12)";
-}
-function renderBackgroundPresetGallery(design={}){
-  const gallery=$("background-preset-gallery"),form=$("design-form");
-  if(!gallery||!form)return;
-  let presetInput=form.querySelector('[name="background_preset"]');
-  if(!presetInput){
-    presetInput=document.createElement("input");
-    presetInput.type="hidden";
-    presetInput.name="background_preset";
-    form.append(presetInput);
-  }
-  const category=getPresetCategory(design);
-  const items=BACKGROUND_PRESETS[category]||BACKGROUND_PRESETS["عمومی"];
-  const saved=String(presetInput.value||"");
-  const current=items.some(item=>item[0]===saved)?saved:getDefaultBackgroundPreset({...design,category});
-  presetInput.value=current;
-  gallery.dataset.category=category;
-  gallery.replaceChildren();
-  items.forEach(([id,label])=>{
-    const button=document.createElement("button");
-    button.type="button";
-    button.className="background-preset-tile";
-    button.dataset.orientation=id.includes("-landscape-")?"landscape":"portrait";
-    button.dataset.preset=id;
-    button.dataset.variant=id.split("-").slice(1).join("-");
-    button.setAttribute("aria-pressed",String(id===current));
-    const sample=document.createElement("span");
-    sample.className="background-preset-sample";
-    sample.dataset.preset=id;
-    const art=document.createElement("img");
-    art.src=getBackgroundArtPath(id);
-    art.alt="تصویر زمینه "+label;
-    art.loading="lazy";
-    sample.append(art);
-    const caption=document.createElement("strong");
-    caption.textContent=label+" · "+(button.dataset.orientation==="landscape"?"افقی":"عمودی");
-    button.append(sample,caption);
-    button.addEventListener("click",()=>{
-      presetInput.value=id;
-      gallery.querySelectorAll(".background-preset-tile").forEach(tile=>tile.setAttribute("aria-pressed",String(tile.dataset.preset===id)));
-      renderDesignPreview(false);
-    });
-    gallery.append(button);
-  });
+  return Object.prototype.hasOwnProperty.call(HEADING_OPTIONS,category)?category:"عمومی";
 }
 function getDesignText(design,key){
   const direct=design&&design[key];
@@ -495,9 +375,9 @@ async function deleteExpiredInvitations(){
 }
 
 async function loadWorkspace(){
- if(!currentUser||!supabase)return;const list=$("invitation-list"),select=$("template-select");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت اطلاعات…";list.append(loading);
- const [{data:rows,error:re},{data:ts,error:te}]=await Promise.all([supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false}),supabase.from("invitation_templates").select("id,title,design_schema").eq("is_active",true).order("created_at",{ascending:false})]);
- if(re){message("دریافت دعوت‌نامه‌ها ناموفق بود: "+re.message,true,$("workspace-notice"));list.replaceChildren();return;}templates=ts||[];select.replaceChildren();addOption(select,"","بدون قالب (شروع ساده)");if(te)message("قالب‌ها فعلاً بارگذاری نشدند؛ می‌توانید بدون قالب شروع کنید.",true,$("workspace-notice"));else{templates.forEach(t=>addOption(select,t.id,t.title));renderTemplateGallery();}
+ if(!currentUser||!supabase)return;const list=$("invitation-list");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت اطلاعات…";list.append(loading);
+ const {data:rows,error:re}=await supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false});
+ if(re){message("دریافت دعوت‌نامه‌ها ناموفق بود: "+re.message,true,$("workspace-notice"));list.replaceChildren();return;}
  if(!rows?.length){const x=document.createElement("p");x.className="empty-state";x.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید.";list.replaceChildren(x);$("rsvp-overview")?.classList.add("hidden");return;}
  const ids=rows.map(r=>r.id),[{data:links,error:le},{data:designRows,error:de},data]=await Promise.all([supabase.from("invitation_links").select("id,invitation_id,slug,is_active").in("invitation_id",ids).order("created_at",{ascending:false}),supabase.from("invitation_designs").select("invitation_id,design_json").in("invitation_id",ids),loadRSVPRecords(ids)]);if(le)throw le;if(de)throw de;const designByInvitation=new Map((designRows||[]).map(d=>[d.invitation_id,d.design_json||{}]));
  cachedRecipients=data.recipients;cachedRsvpGuests=data.guests;
@@ -623,24 +503,52 @@ function renderCardSurface(card,details,title,design={}){
   applyDesignStyles(card,design);
   applyElementPositions(card,design.element_positions||{});
 }
+const backgroundSignedUrlCache=new Map();
+let cardPreviewLoadSequence=0;
+async function getSignedBackgroundUrl(invitationId,path){
+  const key=invitationId+":"+path,now=Date.now(),cached=backgroundSignedUrlCache.get(key);
+  if(cached&&cached.expiresAt>now)return cached.url;
+  const signed=await invokeBackgroundAction("signed-view",invitationId,{path});
+  backgroundSignedUrlCache.set(key,{url:signed.signedUrl,expiresAt:now+23*60*60*1000});
+  return signed.signedUrl;
+}
+function preloadBackgroundImage(url){
+  if(!url)return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const image=new Image();
+    image.onload=()=>resolve(true);
+    image.onerror=()=>resolve(false);
+    image.src=url;
+    if(typeof image.decode==="function")image.decode().then(()=>resolve(true)).catch(()=>{});
+  });
+}
 async function openOwnerCardPreview(invitation,slug=""){
+  const loadSequence=++cardPreviewLoadSequence;
   activeCardInvitation=invitation;publicSlug=slug||null;showCardView();
   const publishButton=$("publish-card-view"),shareButton=$("share-card-view");
   publishButton.disabled=false;publishButton.textContent=invitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";
   shareButton.disabled=!slug;shareButton.textContent="ارسال لینک دعوت";
-  shareButton.disabled=!slug;
   message("در حال آماده‌سازی کارت…",false,$("card-view-notice"));
   try{
     const {data,error}=await supabase.from("invitation_designs").select("design_json").eq("invitation_id",invitation.id).maybeSingle();
     if(error)throw error;
+    if(loadSequence!==cardPreviewLoadSequence)return;
     const design=data?.design_json&&typeof data.design_json==="object"?{...data.design_json}:{};
-    if(design.background_image_path&&!design.background_image_signed_url){
-      const signed=await invokeBackgroundAction("signed-view",invitation.id,{path:design.background_image_path});
-      design.background_image_signed_url=signed.signedUrl;
-    }
+    const path=design.background_image_path;
+    const cached=path?backgroundSignedUrlCache.get(invitation.id+":"+path):null;
+    if(cached&&cached.expiresAt>Date.now())design.background_image_signed_url=cached.url;
     renderCardSurface($("card-view-card"),$("card-view-details"),invitation.title,design);
-    message("",false,$("card-view-notice"));
-  }catch(error){message("بارگذاری کارت ناموفق بود: "+error.message,true,$("card-view-notice"));}
+    if(path&&!design.background_image_signed_url){
+      message("متن کارت آماده است؛ تصویر زمینه در حال بارگذاری است…",false,$("card-view-notice"));
+      const url=await getSignedBackgroundUrl(invitation.id,path);
+      if(loadSequence!==cardPreviewLoadSequence)return;
+      await preloadBackgroundImage(url);
+      if(loadSequence!==cardPreviewLoadSequence)return;
+      design.background_image_signed_url=url;
+      applyDesignStyles($("card-view-card"),design);
+    }
+    if(loadSequence===cardPreviewLoadSequence)message("",false,$("card-view-notice"));
+  }catch(error){if(loadSequence===cardPreviewLoadSequence)message("بارگذاری کارت ناموفق بود: "+error.message,true,$("card-view-notice"));}
 }
 async function openPublicInvitation(slug,asOwner=false,invitation=null){
   publicSlug=slug;ownerCardView=asOwner;if(asOwner){activeCardInvitation=invitation||activeCardInvitation;const publishButton=$("publish-card-view"),shareButton=$("share-card-view");if(activeCardInvitation){publishButton.disabled=false;publishButton.textContent=activeCardInvitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";shareButton.disabled=activeCardInvitation.status!=="published";}else{publishButton.disabled=true;shareButton.disabled=true;}}if(asOwner){showCardView();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری کارت…",false,$("card-view-notice"));}else{showPublicPage();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری دعوت‌نامه…",false,$("public-notice"));}
@@ -663,7 +571,7 @@ let resetDefaultBackgroundOnSave = false;
 function setBackgroundImagePreview(url){const wrap=$("background-image-preview-wrap"),img=$("background-image-preview");if(!wrap||!img)return;if(url){img.src=url;wrap.classList.remove("hidden");}else{img.removeAttribute("src");wrap.classList.add("hidden");}}
 async function invokeBackgroundAction(action,invitationId,extra={}){const {data,error}=await supabase.functions.invoke("invitation-background",{body:{action,invitation_id:invitationId,...extra}});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function uploadSelectedBackground(file,invitationId){if(!file)return null;const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};if(!allowed[file.type])throw new Error("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.");if(file.size>5*1024*1024)throw new Error("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");const signed=await invokeBackgroundAction("create-upload",invitationId,{content_type:file.type});const {error}=await supabase.storage.from("invitation-backgrounds").uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(error)throw error;return signed.path;}
-async function deleteStoredBackground(path,invitationId){if(!path)return;await invokeBackgroundAction("delete-file",invitationId,{path});}
+async function deleteStoredBackground(path,invitationId){if(!path)return;await invokeBackgroundAction("delete-file",invitationId,{path});backgroundSignedUrlCache.delete(invitationId+":"+path);}
 async function openDesignEditor(invitation) {
   // Finish all pending writes for the current invitation before switching editor context.
   const hadPendingAutosave=designSaveTimer!==null;
@@ -695,11 +603,9 @@ async function openDesignEditor(invitation) {
     for(const key of ["intro_text","description","date","time","location","address","custom_text"]) form.elements[key].value=getDesignText(editingDesign,key);
     if(form.elements.host)form.elements.host.value=getDesignText(editingDesign,"host");
     updatePrimaryTitleLabel(editingDesign);
-    form.elements.background_preset.value=typeof editingDesign.background_preset==="string"?editingDesign.background_preset:getDefaultBackgroundPreset(editingDesign);
     renderHeadingOptions(editingDesign);
     form.elements.heading_text.value=String(editingDesign.heading_text||"").trim()||form.elements.heading_text.value;
-    renderBackgroundPresetGallery(editingDesign);
-    const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
+      const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
     form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value===theme);
     form.elements.font_family.value=["vazirmatn","serif","tahoma"].includes(editingDesign.font_family)?editingDesign.font_family:"vazirmatn";
     form.elements.text_align.value=["center","right","left"].includes(editingDesign.text_align)?editingDesign.text_align:"center";
@@ -753,10 +659,10 @@ async function openDesignEditor(invitation) {
       return;
     }
     const design=data?.design_json&&typeof data.design_json==="object"?{...data.design_json}:{};
-    if(!design.category){const linkedTemplate=templates.find(t=>t.id===invitation.template_id);design.category=linkedTemplate?.design_schema?.category||"عمومی";}
+    if(!design.category)design.category="عمومی";
     if(data?.version&&!design.version)design.version=data.version;
     applyFormValues(design);
-    if(design.background_image_path){try{const signed=await invokeBackgroundAction("signed-view",invitation.id,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}catch(error){message("تصویر ذخیره‌شده بارگذاری نشد: "+error.message,true,notice);}}
+    if(design.background_image_path){try{const signedUrl=await getSignedBackgroundUrl(invitation.id,design.background_image_path);editingDesign.background_image_signed_url=signedUrl;await preloadBackgroundImage(signedUrl);setBackgroundImagePreview(signedUrl);}catch(error){message("تصویر ذخیره‌شده بارگذاری نشد: "+error.message,true,notice);}}
     resetDesignHistory();
     renderDesignPreview(false);
     notice.classList.add("hidden");
@@ -793,7 +699,6 @@ function collectDesignForm(){
   for(const key of ["heading_font","intro_font","title_font","body_font","address_font","custom_font"])data[key]=validFont(form.elements[key]?.value);
   data.theme=form.elements.theme.value||"classic";
   data.category=getPresetCategory(data);
-  data.background_preset=form.elements.background_preset.value||getDefaultBackgroundPreset(data);
   data.heading_text=String(form.elements.heading_text?.value||"").trim().slice(0,140);
   data.orientation=form.elements.orientation?.value==="landscape"?"landscape":"portrait";
   data.font_family=["vazirmatn","serif","tahoma"].includes(form.elements.font_family.value)?form.elements.font_family.value:"vazirmatn";
@@ -896,8 +801,6 @@ $("restore-saved-design").textContent="بازگردانی به تنظیمات پ
 $("restore-saved-design").addEventListener("click",()=>{
   if(!editingInvitationId)return;
   const form=$("design-form");
-  const category=editingDesign.category||getPresetCategory(editingDesign);
-  const preset=getDefaultBackgroundPreset({...editingDesign,category});
   form.elements.theme.value="classic";
   form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value==="classic");
   form.elements.font_family.value="vazirmatn";
@@ -927,11 +830,9 @@ $("restore-saved-design").addEventListener("click",()=>{
   for(const key of ["heading_font","intro_font","title_font","body_font","address_font","custom_font"])form.elements[key].value="vazirmatn";
   form.elements.title_weight.value="700";
   form.elements.frame_style.value="gold";
-  form.elements.background_preset.value=preset;
-  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",heading_color:"#a27a3c",intro_color:"#344054",address_color:"#344054",custom_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",orientation:"portrait",heading_size:20,intro_size:17,title_size:30,body_size:15,address_size:15,custom_size:15,heading_font:"vazirmatn",intro_font:"vazirmatn",title_font:"vazirmatn",body_font:"vazirmatn",address_font:"vazirmatn",custom_font:"vazirmatn",title_weight:700,frame_style:"gold",background_preset:preset};
+  editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",heading_color:"#a27a3c",intro_color:"#344054",address_color:"#344054",custom_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",orientation:"portrait",heading_size:20,intro_size:17,title_size:30,body_size:15,address_size:15,custom_size:15,heading_font:"vazirmatn",intro_font:"vazirmatn",title_font:"vazirmatn",body_font:"vazirmatn",address_font:"vazirmatn",custom_font:"vazirmatn",title_weight:700,frame_style:"gold"};
   delete editingDesign.element_positions;
   resetDefaultBackgroundOnSave=true;
-  renderBackgroundPresetGallery(editingDesign);
   updateSizeLabels();
   renderDesignPreview(false);
   recordDesignHistory();
@@ -977,14 +878,12 @@ function applyDesignStyles(card,design){
   card.style.fontFamily=fonts[design.font_family]||fonts.vazirmatn;
   card.style.textAlign=["center","right","left"].includes(design.text_align)?design.text_align:"center";
   if(accent)card.style.setProperty("--card-accent",accent);
-  const preset=String(design.background_preset||getDefaultBackgroundPreset(design));
-  card.dataset.backgroundPreset=preset;
   card.style.backgroundColor=background||"";
   const chosenImage=design.background_image_signed_url||design.background_image_preview_url||design.background_image;
   const customImage=chosenImage&&(/^https:\/\//i.test(chosenImage)||/^blob:/i.test(chosenImage));
   card.style.backgroundImage=customImage
     ? `linear-gradient(#ffffffa8,#ffffffa8),url("${String(chosenImage).replace(/["\\\\]/g,"")}")`
-    : `linear-gradient(${getPresetTint(preset)},${getPresetTint(preset)}),url("${getBackgroundArtPath(preset)}")`;
+    : "none";
   card.style.backgroundSize="cover";
   card.style.backgroundPosition="center";
   card.dataset.layout=["classic","compact","poster"].includes(design.card_layout)?design.card_layout:"classic";
@@ -1036,21 +935,12 @@ window.addEventListener("resize",()=>{
   });
 });
 $("background-image-file").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){e.target.value="";return message("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.",true,$("editor-notice"));}if(file.size>5*1024*1024){e.target.value="";return message("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.",true,$("editor-notice"));}selectedBackgroundFile=file;$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl)URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=URL.createObjectURL(file);editingDesign.background_image_preview_url=backgroundPreviewObjectUrl;editingDesign.background_image="";delete editingDesign.background_image_signed_url;setBackgroundImagePreview(backgroundPreviewObjectUrl);$("background-image-notice").textContent="تصویر انتخاب شد؛ با ذخیره طراحی بارگذاری خواهد شد.";renderDesignPreview(false);});
-$("design-form").elements.background_image.addEventListener("input",()=>{if(!$("design-form").elements.background_image.value.trim())return;selectedBackgroundFile=null;$("background-image-file").value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}delete editingDesign.background_image_preview_url;});
+$("design-form").elements.background_image?.addEventListener("input",()=>{if(!$("design-form").elements.background_image.value.trim())return;selectedBackgroundFile=null;$("background-image-file").value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}delete editingDesign.background_image_preview_url;});
 $("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);recordDesignHistory();scheduleDesignAutosave();});
 const designForm=$("design-form");
 function syncLiveDesignPreview(event){
   if($("design-editor").classList.contains("hidden"))return;
   recordDesignHistory();
-  if(event?.target?.name==="orientation"){
-    const orientation=event.target.value==="landscape"?"landscape":"portrait";
-    const field=designForm.elements.background_preset;
-    if(!String(field.value||"").includes("-"+orientation+"-")){
-      const replacement=(BACKGROUND_PRESETS[getPresetCategory(editingDesign)]||BACKGROUND_PRESETS["عمومی"]).find(item=>item[0].includes("-"+orientation+"-"));
-      if(replacement)field.value=replacement[0];
-      renderBackgroundPresetGallery(editingDesign);
-    }
-  }
   updateSizeLabels();
   renderDesignPreview(false);
   scheduleDesignAutosave();
@@ -1331,7 +1221,7 @@ async function persistDesign({silent=false}={}){
     if(editingInvitation)editingInvitation.title=title;
     editingDesign=design;editingDesign.version=(Number(editingDesign.version)||1)+1;selectedBackgroundFile=null;resetDefaultBackgroundOnSave=false;
     if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}
-    if(design.background_image_path){const signed=await invokeBackgroundAction("signed-view",editingInvitationId,{path:design.background_image_path});editingDesign.background_image_signed_url=signed.signedUrl;setBackgroundImagePreview(signed.signedUrl);}
+    if(design.background_image_path){const signedUrl=await getSignedBackgroundUrl(editingInvitationId,design.background_image_path);editingDesign.background_image_signed_url=signedUrl;await preloadBackgroundImage(signedUrl);setBackgroundImagePreview(signedUrl);}
     renderDesignPreview(false);
     const currentSnapshot=getDesignFormSnapshot();
     const unchanged=designSnapshotsEqual(currentSnapshot,snapshotAtStart);
@@ -1402,25 +1292,20 @@ $("new-password-form").addEventListener("submit",async e=>{
 $("new-invitation-form").addEventListener("submit",async e=>{
   e.preventDefault(); if(!currentUser) return;
   const form=e.currentTarget, submit=form.querySelector('button[type="submit"]'), f=new FormData(form);
-  const title=String(f.get("title")||"").trim(), templateId=String(f.get("template_id")||"")||null;
+  const title=String(f.get("title")||"").trim();
   if(!title) return;
   submit.disabled=true; submit.textContent="در حال ایجاد…";
   try {
-    const {data:invitation,error}=await supabase.from("invitations").insert({owner_id:currentUser.id,title,status:"draft",template_id:templateId}).select("id").single();
+    const {data:invitation,error}=await supabase.from("invitations").insert({owner_id:currentUser.id,title,status:"draft",template_id:null}).select("id").single();
     if(error) throw error;
-    const chosen=templates.find(t=>t.id===templateId);
-    const initialDesign=withInvitationCopyDefaults(chosen&&chosen.design_schema&&typeof chosen.design_schema==="object"
-      ? {...chosen.design_schema,template_id:chosen.id,version:1}
-      : {category:"عمومی",version:1});
-    const pickedBackground=$("draft-background-preset")?.value;
-    if(pickedBackground && (BACKGROUND_PRESETS[getPresetCategory(initialDesign)]||[]).some(item=>item[0]===pickedBackground)) initialDesign.background_preset=pickedBackground;
+    const initialDesign=withInvitationCopyDefaults({category:"عمومی",version:1});
     const {error:designError}=await supabase.from("invitation_designs").insert({invitation_id:invitation.id,design_json:initialDesign});
     if(designError) {
       await supabase.from("invitations").delete().eq("id",invitation.id).eq("owner_id",currentUser.id);
       throw designError;
     }
     activeCardInvitation={id:invitation.id,title,status:"draft"};publicSlug=null;
-    form.reset();renderTemplateGallery();renderDraftBackgroundGallery(); message("پیش‌نویس دعوت‌نامه با موفقیت ساخته شد.",false,$("workspace-notice"));
+    form.reset(); message("پیش‌نویس دعوت‌نامه با موفقیت ساخته شد.",false,$("workspace-notice"));
     await loadWorkspace();
   } catch(error) { message("ایجاد دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice")); }
   finally {submit.disabled=false; submit.textContent="ایجاد پیش‌نویس";}
