@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261221-26">
+  <link rel="stylesheet" href="./styles.css?v=20261221-27">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -131,23 +131,55 @@
             </article>
           </section>
           <form id="design-form" class="design-form">
-            <label>عنوان کارت<input name="card_title" maxlength="120" required></label>
-            <label>عنوان بالای کارت<select name="heading_preset" aria-label="انتخاب عنوان بالای کارت"></select></label>
-            <label>متن عنوان بالای کارت<input name="heading_text" maxlength="140" required placeholder="عنوان متناسب با مناسبت"></label>
+            <fieldset class="text-block-editor">
+              <legend>۱. سربرگ</legend>
+              <label>متن پیشنهادی سربرگ<select name="heading_preset" aria-label="انتخاب متن سربرگ"></select></label>
+              <label>متن سربرگ<input name="heading_text" maxlength="140" required placeholder="متن بالای صفحه"></label>
+              <label class="text-block-size-control">اندازه فونت سربرگ: <output id="heading-size-value">20</output> پیکسل
+                <input name="heading_size" type="range" min="12" max="36" step="1" value="20">
+              </label>
+            </fieldset>
+            <fieldset class="text-block-editor">
+              <legend>۲. متن کوتاه</legend>
+              <label>متن کوتاه و توضیح مقدماتی<textarea name="intro_text" maxlength="300" rows="2" placeholder="متن کوتاه متناسب با مراسم"></textarea></label>
+              <label class="text-block-size-control">اندازه فونت متن کوتاه: <output id="intro-size-value">17</output> پیکسل
+                <input name="intro_size" type="range" min="12" max="32" step="1" value="17">
+              </label>
+            </fieldset>
+            <fieldset class="text-block-editor">
+              <legend>۳. نام مرحوم / عنوان اصلی</legend>
+              <label id="primary-title-label">نام مرحوم یا عنوان اصلی<input name="card_title" maxlength="120" required></label>
+              <label class="text-block-size-control">اندازه فونت نام یا عنوان: <output id="title-size-value">30</output> پیکسل
+                <input name="title_size" type="range" min="20" max="56" step="1" value="30">
+              </label>
+            </fieldset>
+            <fieldset class="text-block-editor">
+              <legend>۴. متن بدنه و اصلی</legend>
+              <label>متن اصلی دعوت‌نامه یا آگهی<textarea name="description" maxlength="1600" rows="5" placeholder="متن اصلی مراسم را وارد کنید"></textarea></label>
+              <label class="text-block-size-control">اندازه فونت متن اصلی: <output id="body-size-value">15</output> پیکسل
+                <input name="body_size" type="range" min="12" max="30" step="1" value="15">
+              </label>
+              <div class="form-grid">
+                <label>تاریخ مراسم<input name="date" maxlength="80" placeholder="تاریخ برگزاری مراسم"></label>
+                <label>ساعت مراسم<input name="time" maxlength="50" placeholder="ساعت برگزاری مراسم"></label>
+              </div>
+            </fieldset>
+            <fieldset class="text-block-editor">
+              <legend>۵. آدرس مکان</legend>
+              <label>نام مکان<input name="location" maxlength="160" placeholder="نام مسجد، تالار، سالن یا آرامستان"></label>
+              <label>نشانی کامل<input name="address" maxlength="300" placeholder="نشانی دقیق محل برگزاری"></label>
+            </fieldset>
+            <fieldset class="text-block-editor">
+              <legend>۶. متن دلخواه</legend>
+              <label>توضیحات تکمیلی<textarea name="custom_text" maxlength="600" rows="3" placeholder="متن دلخواه و توضیحات تکمیلی"></textarea></label>
+            </fieldset>
+            <label class="legacy-host-field hidden">نام میزبان قدیمی<input name="host" maxlength="120"></label>
             <label>جهت کارت
               <select name="orientation" aria-label="جهت کارت">
                 <option value="portrait">عمودی</option>
                 <option value="landscape">افقی</option>
               </select>
             </label>
-            <label>نام میزبان<input name="host" maxlength="120" placeholder="مثلاً خانواده پایند"></label>
-            <label>متن دعوت<textarea name="description" maxlength="1200" rows="4" placeholder="با شادی و افتخار از شما دعوت می‌کنیم…"></textarea></label>
-            <div class="form-grid">
-              <label>تاریخ مراسم<input name="date" maxlength="80" placeholder="مثلاً پنجشنبه ۲۰ دی"></label>
-              <label>ساعت مراسم<input name="time" maxlength="50" placeholder="مثلاً ساعت ۱۹"></label>
-            </div>
-            <label>عنوان مکان<input name="location" maxlength="160" placeholder="نام تالار یا محل برگزاری"></label>
-            <label>نشانی<input name="address" maxlength="300" placeholder="نشانی محل مراسم"></label>
             <fieldset class="background-presets-field">
               <legend>طرح زمینه مناسب مراسم</legend>
               <input type="hidden" name="background_preset" value="general-elegant">
@@ -196,12 +228,6 @@
                     <option value="poster">پوستری</option>
                   </select>
                 </label>
-                <label>اندازه عنوان <output id="title-size-value">30</output> پیکسل
-                  <input name="title_size" type="range" min="20" max="48" step="1" value="30">
-                </label>
-                <label>اندازه متن <output id="body-size-value">15</output> پیکسل
-                  <input name="body_size" type="range" min="12" max="24" step="1" value="15">
-                </label>
                 <label>ضخامت عنوان
                   <select name="title_weight">
                     <option value="400">معمولی</option>
@@ -249,6 +275,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261221-26"></script>
+  <script type="module" src="./app.js?v=20261221-27"></script>
 </body>
 </html>
