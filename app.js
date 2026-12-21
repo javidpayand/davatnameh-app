@@ -591,6 +591,11 @@ async function invokeBackgroundAction(action,invitationId,extra={}){const {data,
 async function uploadSelectedBackground(file,invitationId){if(!file)return null;const allowed={"image/jpeg":true,"image/png":true,"image/webp":true};if(!allowed[file.type])throw new Error("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.");if(file.size>5*1024*1024)throw new Error("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");const signed=await invokeBackgroundAction("create-upload",invitationId,{content_type:file.type});const {error}=await supabase.storage.from("invitation-backgrounds").uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});if(error)throw error;return signed.path;}
 async function deleteStoredBackground(path,invitationId){if(!path)return;await invokeBackgroundAction("delete-file",invitationId,{path});}
 async function openDesignEditor(invitation) {
+  // Finish all pending writes for the current invitation before switching editor context.
+  const hadPendingAutosave=designSaveTimer!==null;
+  clearTimeout(designSaveTimer);designSaveTimer=null;
+  if(designSaveInProgress)await new Promise(resolve=>designSaveWaiters.push(resolve));
+  if(hadPendingAutosave||designSavePending){designSavePending=false;await persistDesign({silent:true});}
   const panel=$("design-editor"), form=$("design-form"), notice=$("editor-notice");
   const loadSequence=++editorLoadSequence;
   editingInvitationId=invitation.id;
@@ -915,8 +920,9 @@ function syncLiveDesignPreview(event){
 designForm.addEventListener("input",syncLiveDesignPreview);
 designForm.addEventListener("change",syncLiveDesignPreview);
 designForm.addEventListener("keyup",syncLiveDesignPreview);
-let designSaveTimer=null,designSaveInProgress=false,designSavePending=false;
+let designSaveTimer=null,designSaveInProgress=false,designSavePending=false,designSaveWaiters=[];
 let designUndoStack=[],designRedoStack=[],designHistorySnapshot="";
+function resolveDesignSaveWaiters(){const waiters=designSaveWaiters.splice(0);waiters.forEach(resolve=>resolve());}
 const DESIGN_HISTORY_LIMIT=50;
 function getDesignFormSnapshot(){
   const values={};
@@ -977,6 +983,17 @@ function restoreDesignHistorySnapshot(snapshot){
   designHistorySnapshot=snapshot;
   updateSizeLabels();renderDesignPreview(false);
   setBackgroundImagePreview(editingDesign.background_image_signed_url||designForm.elements.background_image.value||"");
+  // Signed storage URLs expire; refresh from the private object path when restoring history.
+  const invitationId=editingInvitationId,path=editingDesign.background_image_path;
+  if(path){
+    invokeBackgroundAction("signed-view",invitationId,{path}).then(signed=>{
+      if(editingInvitationId===invitationId&&editingDesign.background_image_path===path){
+        editingDesign.background_image_signed_url=signed.signedUrl;
+        setBackgroundImagePreview(signed.signedUrl);
+        renderDesignPreview(false);
+      }
+    }).catch(error=>message("بازیابی تصویر پس‌زمینه ناموفق بود: "+error.message,true,$("editor-notice")));
+  }
 }
 function moveDesignHistory(direction){
   const from=direction==="undo"?designUndoStack:designRedoStack;
@@ -1006,7 +1023,7 @@ async function persistDesign({silent=false}={}){
   const snapshotAtStart=getDesignFormSnapshot();
   if(!title||!form.checkValidity()){
     if(status)status.textContent="برای ذخیره، فیلدهای الزامی را کامل کنید.";
-    designSaveInProgress=false;return;
+    designSaveInProgress=false;resolveDesignSaveWaiters();return;
   }
   if(!silent){button.disabled=true;button.textContent="در حال ذخیره…";}
   if(status)status.textContent="در حال ذخیره خودکار…";
@@ -1041,7 +1058,12 @@ async function persistDesign({silent=false}={}){
   }finally{
     designSaveInProgress=false;
     if(!silent){button.disabled=false;button.textContent="ذخیره طراحی کارت";}
-    if(designSavePending){designSavePending=false;scheduleDesignAutosave();}
+    if(designSavePending){
+      designSavePending=false;
+      // Drain edits queued during the previous write before allowing an editor switch.
+      await persistDesign({silent:true});
+    }
+    resolveDesignSaveWaiters();
   }
 }
 $("design-form").addEventListener("submit",async e=>{e.preventDefault();await persistDesign({silent:false});});
