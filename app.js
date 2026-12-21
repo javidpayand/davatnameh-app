@@ -721,7 +721,7 @@ function collectDesignForm(){
   data.text_align=["center","right","left"].includes(form.elements.text_align.value)?form.elements.text_align.value:"center";
   data.accent_color=/^#[0-9a-f]{6}$/i.test(form.elements.accent_color.value)?form.elements.accent_color.value:"#a27a3c";
   data.title_color=/^#[0-9a-f]{6}$/i.test(form.elements.title_color.value)?form.elements.title_color.value:data.accent_color;
-  data.body_color=/^#[0-9a-f]{6}$/i.test(form.elements.body_color.value)?form.elements.body_color:"#344054";
+  data.body_color=/^#[0-9a-f]{6}$/i.test(form.elements.body_color.value)?form.elements.body_color.value:"#344054";
   for(const key of ["heading_color","intro_color","address_color","custom_color"])data[key]=/^#[0-9a-f]{6}$/i.test(form.elements[key]?.value||"")?form.elements[key].value:"#344054";
   data.background_color=/^#[0-9a-f]{6}$/i.test(form.elements.background_color.value)?form.elements.background_color.value:"#fffdf5";
   const imageUrl=String(form.elements.background_image.value||"").trim();
