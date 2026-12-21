@@ -132,7 +132,9 @@ try {
   await page.locator("#rich-text-color").fill("#123456");
   await page.waitForFunction(() => /color:\s*rgb\(18, 52, 86\)|color:\s*#123456/i.test(document.querySelector("#rich-text-editor")?.innerHTML||""), null, {timeout:3000});
   await editor.evaluate(el => {
-    const textNode = el.querySelector("span")?.firstChild || el.firstChild;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const textNode = walker.nextNode();
+    if (!textNode) throw new Error("No selectable text node found for size formatting.");
     const range = document.createRange();
     range.setStart(textNode, 0);
     range.setEnd(textNode, Math.min(4, textNode.textContent.length));
