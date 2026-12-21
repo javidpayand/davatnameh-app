@@ -148,7 +148,7 @@
               </div>
               <input type="hidden" name="rich_text_html" id="rich-text-html">
               <div id="rich-text-editor" class="rich-text-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="متن کامل دعوت‌نامه" dir="rtl" spellcheck="true"></div>
-              <p class="rich-text-help">برای تغییر رنگ، اندازه یا قلم، ابتدا بخشی از متن را با انگشت یا ماوس انتخاب کنید. کل متن در همین کادر قابل ویرایش است.</p>
+              <p class="rich-text-help">برای تغییر رنگ، اندازه یا قلم، بخشی از متن را انتخاب کنید. اگر انتخابی نداشته باشید، تنظیمات روی پاراگراف جاری اعمال می‌شود.</p>
             </section>
             <div class="legacy-data-compat" hidden aria-hidden="true">
               <select name="heading_preset"></select>
@@ -176,8 +176,8 @@
               <label><input type="radio" name="theme" value="rose"><span class="theme-swatch rose-swatch">رزگلد</span></label>
               <label><input type="radio" name="theme" value="midnight"><span class="theme-swatch midnight-swatch">شبانه</span></label>
             </fieldset>
-            <fieldset class="advanced-design">
-              <legend>تنظیمات پیشرفته طراحی</legend>
+            <details class="advanced-design advanced-design-details">
+              <summary>تنظیمات پیشرفته طراحی</summary>
               <div class="form-grid">
                 <label>قلم پیش‌فرض متن
                   <select name="font_family">
@@ -227,7 +227,7 @@
                   </select>
                 </label>
               </div>
-            </fieldset>
+            </details>
             <div class="editor-actions"><button class="btn secondary" id="undo-design" type="button" disabled>↶ بازگشت</button><button class="btn secondary" id="redo-design" type="button" disabled>↷ انجام دوباره</button><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="restore-saved-design" class="btn secondary" type="button">بازگردانی به تنظیمات پیش‌فرض</button><small id="design-save-status" role="status" aria-live="polite">همه تغییرات ذخیره شده‌اند</small></div>
             <div class="position-tools"><button id="toggle-position-mode" class="btn secondary" type="button" aria-pressed="false">فعال‌کردن جابه‌جایی عناصر</button><button id="reset-element-positions" class="btn secondary" type="button">بازنشانی جای عناصر</button><small id="position-mode-help">برای تعیین جای دقیق عنوان و جزئیات، حالت جابه‌جایی را فعال کنید.</small></div>
           </form>
