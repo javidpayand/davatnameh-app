@@ -116,9 +116,26 @@ try {
   const redoValue = await intro.inputValue();
   if (redoValue !== "متن ویرایش‌شده برای آزمون") throw new Error("Redo did not restore the edited intro text: " + redoValue);
   await page.waitForTimeout(1200);
+  const colorCases = [
+    ["heading_color", "#123456", ".card-heading"],
+    ["intro_color", "#234567", ".public-intro"],
+    ["title_color", "#345678", "h1"],
+    ["body_color", "#456789", ".public-description"],
+    ["address_color", "#56789a", ".public-location"],
+    ["custom_color", "#6789ab", ".public-custom-text"]
+  ];
+  for (const [field,color,selector] of colorCases) {
+    await form.locator(`[name="${field}"]`).fill(color);
+    const rendered = await page.locator("#editor-preview-card").locator(selector).first().evaluate(el => getComputedStyle(el).color);
+    const expected = `rgb(${parseInt(color.slice(1,3),16)}, ${parseInt(color.slice(3,5),16)}, ${parseInt(color.slice(5,7),16)})`;
+    if (rendered !== expected) throw new Error(`${field} did not independently update ${selector}: ${rendered} != ${expected}`);
+  }
+  await page.waitForTimeout(1200);
+  const colorWrite = await page.evaluate(() => (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").at(-1)?.payload?.design_json);
+  if (!colorCases.every(([field,color]) => colorWrite?.[field] === color)) throw new Error("Independent colors were not persisted in the design JSON.");
   const fieldsets = await form.locator("fieldset.text-block-editor").count();
   if (fieldsets !== 6) throw new Error("Expected six fixed text blocks, found " + fieldsets);
-  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","autosave timer/status executes","undo restores prior value","redo restores edited value","six fixed text-block editors remain"],fieldsets,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
+  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","autosave timer/status executes","undo restores prior value","redo restores edited value","six independent text colors render correctly","six text colors are autosaved","six fixed text-block editors remain"],fieldsets,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
