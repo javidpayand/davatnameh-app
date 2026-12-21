@@ -84,7 +84,6 @@ try {
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(() => document.querySelector("#app-tabs") && !document.querySelector("#app-tabs").classList.contains("hidden"),{timeout:15000}).catch(()=>{});
-  await page.locator('#app-tabs [data-tab="workspace"]').click();
   await page.locator("#invitation-list .invitation-item").waitFor({state:"visible",timeout:10000});
   await page.getByRole("button",{name:"ویرایش طراحی"}).click();
   await page.locator("#design-editor").waitFor({state:"visible"});
