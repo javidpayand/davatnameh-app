@@ -190,6 +190,11 @@ try {
     const fr=form.getBoundingClientRect(),pr=preview.getBoundingClientRect(),tr=toolbar.getBoundingClientRect(),er=editor.getBoundingClientRect();
     return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,formTop:fr.top,previewTop:pr.top,toolbarLeft:tr.left,toolbarRight:tr.right,editorLeft:er.left,editorRight:er.right,toolbarColumns:getComputedStyle(toolbar).gridTemplateColumns};
   });
+  const mobileCardBounds = await page.locator('#editor-preview-card [data-element-key="rich_text"]').evaluate(node=>{
+    const card=node.closest(".public-card"),a=node.getBoundingClientRect(),b=card.getBoundingClientRect();
+    return {left:a.left-b.left,right:a.right-b.left,top:a.top-b.top,bottom:a.bottom-b.top,cardWidth:card.clientWidth,cardHeight:card.clientHeight};
+  });
+  if(mobileCardBounds.left < -1 || mobileCardBounds.right > mobileCardBounds.cardWidth+1 || mobileCardBounds.top < -1 || mobileCardBounds.bottom > mobileCardBounds.cardHeight+1) throw new Error("Rich text escapes card after mobile resize: "+JSON.stringify(mobileCardBounds));
   if(mobileLayout.documentWidth>mobileLayout.viewport+1) throw new Error("Editor page has horizontal overflow on mobile: "+JSON.stringify(mobileLayout));
   if(mobileLayout.formTop>mobileLayout.previewTop) throw new Error("Mobile editor controls should appear before the preview: "+JSON.stringify(mobileLayout));
   if(mobileLayout.toolbarLeft < -1 || mobileLayout.toolbarRight > mobileLayout.viewport+1 || mobileLayout.editorLeft < -1 || mobileLayout.editorRight > mobileLayout.viewport+1) throw new Error("Rich-text controls exceed mobile viewport: "+JSON.stringify(mobileLayout));
