@@ -162,6 +162,19 @@ try {
     if(item.left < -1 || item.right > cardWidth+1) throw new Error("Invitation text exceeds card width: "+JSON.stringify(item));
     if(item.scrollWidth > item.clientWidth+2) throw new Error("Invitation text is horizontally clipped: "+JSON.stringify(item));
   }
+
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(150);
+  const mobileLayout = await page.evaluate(() => {
+    const form=document.querySelector("#design-form"),preview=document.querySelector("#editor-preview-wrap");
+    const toolbar=document.querySelector(".rich-text-toolbar"),editor=document.querySelector("#rich-text-editor");
+    const fr=form.getBoundingClientRect(),pr=preview.getBoundingClientRect(),tr=toolbar.getBoundingClientRect(),er=editor.getBoundingClientRect();
+    return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,formTop:fr.top,previewTop:pr.top,toolbarLeft:tr.left,toolbarRight:tr.right,editorLeft:er.left,editorRight:er.right,toolbarColumns:getComputedStyle(toolbar).gridTemplateColumns};
+  });
+  if(mobileLayout.documentWidth>mobileLayout.viewport+1) throw new Error("Editor page has horizontal overflow on mobile: "+JSON.stringify(mobileLayout));
+  if(mobileLayout.formTop>mobileLayout.previewTop) throw new Error("Mobile editor controls should appear before the preview: "+JSON.stringify(mobileLayout));
+  if(mobileLayout.toolbarLeft < -1 || mobileLayout.toolbarRight > mobileLayout.viewport+1 || mobileLayout.editorLeft < -1 || mobileLayout.editorRight > mobileLayout.viewport+1) throw new Error("Rich-text controls exceed mobile viewport: "+JSON.stringify(mobileLayout));
+
   const richBlocks = await form.locator(".legacy-text-fields fieldset.text-block-editor").count();
   console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy controls remain hidden and retained","selected text color formatting works","selected text size formatting works","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
