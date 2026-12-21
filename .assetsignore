@@ -1,0 +1,7 @@
+.*
+**/.*
+supabase/
+supabase/**
+README-fa.md
+wrangler.jsonc
+.assetsignore
