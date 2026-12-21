@@ -988,6 +988,7 @@ function restoreDesignHistorySnapshot(snapshot){
   if(values.__background_image_signed_url)editingDesign.background_image_signed_url=values.__background_image_signed_url;else delete editingDesign.background_image_signed_url;
   resetDefaultBackgroundOnSave=!!values.__reset_default_background;
   designHistorySnapshot=snapshot;
+  updateDesignHistoryButtons();
   updateSizeLabels();renderDesignPreview(false);
   setBackgroundImagePreview(editingDesign.background_image_signed_url||designForm.elements.background_image.value||"");
   // Signed storage URLs expire; refresh from the private object path when restoring history.
