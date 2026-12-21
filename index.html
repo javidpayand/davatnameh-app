@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261221-29">
+  <link rel="stylesheet" href="./styles.css?v=20261221-32">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -131,7 +131,27 @@
             </article>
           </section>
           <form id="design-form" class="design-form">
-            <fieldset class="text-block-editor">
+            <section class="rich-text-editor-panel" aria-label="ویرایشگر یکپارچه متن دعوت‌نامه">
+              <div class="rich-text-editor-heading"><strong>متن دعوت‌نامه</strong><small>هر بخش از متن را انتخاب کنید و فقط همان قسمت را قالب‌بندی کنید.</small></div>
+              <div class="rich-text-toolbar" role="toolbar" aria-label="ابزارهای قالب‌بندی متن">
+                <label>رنگ متن<input id="rich-text-color" type="color" value="#344054" aria-label="رنگ بخش انتخاب‌شده"></label>
+                <label>اندازه<select id="rich-text-size" aria-label="اندازه متن"><option value="12">۱۲</option><option value="14">۱۴</option><option value="16" selected>۱۶</option><option value="18">۱۸</option><option value="20">۲۰</option><option value="24">۲۴</option><option value="28">۲۸</option><option value="32">۳۲</option><option value="40">۴۰</option><option value="48">۴۸</option><option value="56">۵۶</option><option value="64">۶۴</option></select></label>
+                <label>قلم<select id="rich-text-font" aria-label="قلم بخش انتخاب‌شده"><option value="Vazirmatn">وزیرمتن</option><option value="Tahoma">Tahoma</option><option value="Georgia">کلاسیک</option><option value="Arial">Arial</option></select></label>
+                <button class="btn secondary rich-tool-button" type="button" data-rich-command="bold" aria-label="ضخیم"><strong>ضخیم</strong></button>
+                <button class="btn secondary rich-tool-button" type="button" data-rich-command="italic" aria-label="مورب"><em>مورب</em></button>
+                <button class="btn secondary rich-tool-button" type="button" data-rich-command="underline" aria-label="زیرخط"><u>زیرخط</u></button>
+                <button id="rich-text-align-right" class="btn secondary rich-tool-button" type="button">راست‌چین</button>
+                <button id="rich-text-align-center" class="btn secondary rich-tool-button" type="button">وسط‌چین</button>
+                <button id="rich-text-align-left" class="btn secondary rich-tool-button" type="button">چپ‌چین</button>
+                <button id="rich-text-newline" class="btn secondary rich-tool-button" type="button">سطر بعد</button>
+                <button id="rich-text-paragraph" class="btn secondary rich-tool-button" type="button">پاراگراف جدید</button>
+              </div>
+              <input type="hidden" name="rich_text_html" id="rich-text-html">
+              <div id="rich-text-editor" class="rich-text-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="متن کامل دعوت‌نامه" dir="rtl" spellcheck="true"></div>
+              <p class="rich-text-help">برای تغییر رنگ، اندازه یا قلم، ابتدا بخشی از متن را با انگشت یا ماوس انتخاب کنید. کل متن در همین کادر قابل ویرایش است.</p>
+            </section>
+            <div class="legacy-text-fields hidden" aria-hidden="true">
+<fieldset class="text-block-editor">
               <legend>۱. سربرگ</legend>
               <label>متن پیشنهادی سربرگ<select name="heading_preset" aria-label="انتخاب متن سربرگ"></select></label>
               <label>متن سربرگ<input name="heading_text" maxlength="140" required placeholder="متن بالای صفحه"></label>
@@ -191,6 +211,8 @@
                 <input name="custom_size" type="range" min="12" max="30" step="1" value="15">
               </label>
             </fieldset>
+            
+            </div>
             <label class="legacy-host-field hidden">نام میزبان قدیمی<input name="host" maxlength="120"></label>
             <label>جهت کارت
               <select name="orientation" aria-label="جهت کارت">
@@ -291,6 +313,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261221-31"></script>
+  <script type="module" src="./app.js?v=20261221-32"></script>
 </body>
 </html>

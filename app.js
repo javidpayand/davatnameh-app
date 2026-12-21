@@ -317,8 +317,82 @@ function withInvitationCopyDefaults(design={}){
   copy.copy_fields_initialized=true;
   return copy;
 }
+function escapeRichText(value){
+  return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function sanitizeRichTextHtml(input){
+  const parser=new DOMParser(),doc=parser.parseFromString(String(input||""),"text/html");
+  const allowedTags=new Set(["P","DIV","BR","SPAN","STRONG","B","EM","I","U","UL","OL","LI"]);
+  const safeStyle=(style)=>{
+    const out=[];
+    for(const prop of ["color","font-size","font-family","font-weight","font-style","text-decoration","text-align","line-height"]){
+      const value=style.getPropertyValue(prop).trim();
+      if(!value)continue;
+      if(prop==="color"&&(/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|black|white|red|blue|green|gray|grey)$/i.test(value)))out.push("color:"+value);
+      if(prop==="font-size"){const m=value.match(/^(\d+(?:\.\d+)?)(px|pt)$/i);if(m){const px=m[2].toLowerCase()==="pt"?Number(m[1])*1.333:Number(m[1]);out.push("font-size:"+Math.min(72,Math.max(10,px))+"px");}}
+      if(prop==="font-family"&&/^(Vazirmatn|Tahoma|Georgia|Arial|Times New Roman)(\s*,.*)?$/i.test(value))out.push("font-family:"+value);
+      if(prop==="font-weight"&&/^(normal|bold|[1-9]00)$/i.test(value))out.push("font-weight:"+value);
+      if(prop==="font-style"&&/^(normal|italic|oblique)$/i.test(value))out.push("font-style:"+value);
+      if(prop==="text-decoration"&&/^(none|underline|line-through)$/i.test(value))out.push("text-decoration:"+value);
+      if(prop==="text-align"&&/^(left|right|center|justify)$/i.test(value))out.push("text-align:"+value);
+      if(prop==="line-height"&&/^(\d+(?:\.\d+)?|\d+(?:\.\d+)?px)$/i.test(value))out.push("line-height:"+value);
+    }
+    return out.join(";");
+  };
+  const cleanNode=(node)=>{
+    if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(node.nodeValue||"");
+    if(node.nodeType!==Node.ELEMENT_NODE)return document.createDocumentFragment();
+    const tag=node.tagName;
+    if(!allowedTags.has(tag)){const fragment=document.createDocumentFragment();node.childNodes.forEach(child=>fragment.append(cleanNode(child)));return fragment;}
+    const clean=document.createElement(tag.toLowerCase());
+    const style=safeStyle(node.style);
+    if(style)clean.setAttribute("style",style);
+    node.childNodes.forEach(child=>clean.append(cleanNode(child)));
+    return clean;
+  };
+  const output=document.createElement("div");
+  doc.body.childNodes.forEach(node=>output.append(cleanNode(node)));
+  return output.innerHTML;
+}
+function legacyDesignToRichTextHtml(design={},title="دعوت‌نامه"){
+  const copy=withInvitationCopyDefaults(design),fonts={vazirmatn:"Vazirmatn,Tahoma,sans-serif",serif:"Georgia,serif",tahoma:"Tahoma,sans-serif"},blocks=[];
+  const add=(value,color,size,font,weight="400")=>{
+    const text=String(value||"").trim();if(!text)return;
+    const safeColor=/^#[0-9a-f]{6}$/i.test(color||"")?color:"#344054";
+    const px=Math.min(72,Math.max(10,Number(size)||16));
+    const family=fonts[font]||fonts.vazirmatn;
+    const html=escapeRichText(text).replace(/\r?\n/g,"<br>");
+    blocks.push('<p style="color:'+safeColor+';font-size:'+px+'px;font-family:'+family+';font-weight:'+weight+';text-align:center;line-height:1.9;margin:0 0 12px">'+html+"</p>");
+  };
+  add(copy.heading_text,copy.heading_color||copy.accent_color,copy.heading_size||20,copy.heading_font,"600");
+  add(title,copy.title_color||copy.accent_color,copy.title_size||30,copy.title_font,String(copy.title_weight||700));
+  add(copy.intro_text,copy.intro_color||copy.body_color,copy.intro_size||17,copy.intro_font,"500");
+  add(copy.description,copy.body_color,copy.body_size||15,copy.body_font);
+  add([copy.date,copy.time].filter(Boolean).join(" · "),copy.body_color,copy.body_size||15,copy.body_font);
+  add([copy.location,copy.address].filter(Boolean).join("، "),copy.address_color||copy.body_color,copy.address_size||15,copy.address_font);
+  add(copy.custom_text,copy.custom_color||copy.body_color,copy.custom_size||15,copy.custom_font);
+  return sanitizeRichTextHtml(blocks.join(""));
+}
+
 function renderInvitationText(card,title,design={},detailsElement){
   if(!card||!detailsElement)throw new Error("ساختار کارت کامل نیست.");
+  detailsElement.replaceChildren();
+  const richHtml=String(design.rich_text_html||"").trim();
+  if(richHtml){
+    const content=document.createElement("div");
+    content.className="rich-text-content";
+    content.innerHTML=sanitizeRichTextHtml(richHtml);
+    const wrapper=makePositionedElement("rich_text",content);
+    wrapper.style.display="block";
+    wrapper.style.visibility="visible";
+    detailsElement.append(wrapper);
+    const decoration=makePositionedElement("decoration",document.createTextNode("✦"));
+    decoration.classList.add("invitation-decoration");
+    card.replaceChildren(detailsElement,decoration);
+    const positions=design.element_positions&&typeof design.element_positions==="object"&&!Array.isArray(design.element_positions)?design.element_positions:{};
+    applyElementPositions(card,positions);
+    return;
+  }
   const copy=withInvitationCopyDefaults(design);
   const headingText=String(copy.heading_text||"").trim();
   let eyebrow=card.querySelector(".eyebrow");
@@ -329,7 +403,6 @@ function renderInvitationText(card,title,design={},detailsElement){
   if(!titleNode)titleNode=document.createElement("h1");
   titleNode.textContent=String(title||"دعوت‌نامه");
   const titleWrapper=makePositionedElement("title",titleNode);
-  detailsElement.replaceChildren();
   const appendText=(key,value,className="")=>{
     if(!String(value||"").trim())return;
     const p=document.createElement("p");
@@ -656,6 +729,10 @@ async function openDesignEditor(invitation) {
     for(const key of ["heading_font","intro_font","title_font","body_font","address_font","custom_font"])form.elements[key].value=["vazirmatn","serif","tahoma"].includes(editingDesign[key])?editingDesign[key]:"vazirmatn";
     form.elements.title_weight.value=String(editingDesign.title_weight||700);
     form.elements.frame_style.value=["none","gold","double"].includes(editingDesign.frame_style)?editingDesign.frame_style:"gold";
+    const richEditor=$("rich-text-editor");
+    const richHtml=String(editingDesign.rich_text_html||"").trim()||legacyDesignToRichTextHtml(editingDesign,form.elements.card_title.value||invitation.title||"دعوت‌نامه");
+    form.elements.rich_text_html.value=sanitizeRichTextHtml(richHtml);
+    if(richEditor)richEditor.innerHTML=form.elements.rich_text_html.value;
     updateSizeLabels();
   };
 
@@ -705,6 +782,7 @@ function updatePrimaryTitleLabel(design={}){
 function collectDesignForm(){
   const form=$("design-form"),data={...editingDesign};
   for(const key of ["intro_text","description","date","time","location","address","custom_text"]) data[key]=String(form.elements[key].value||"").trim();
+  data.rich_text_html=sanitizeRichTextHtml(form.elements.rich_text_html?.value||$("rich-text-editor")?.innerHTML||"");
   data.copy_fields_initialized=true;
   data.host=String(data.host||"");
   data.heading_size=Math.min(36,Math.max(12,Number(form.elements.heading_size.value)||20));
@@ -739,7 +817,7 @@ function collectDesignForm(){
 }
 let positionModeEnabled=false;
 let activePointerDrag=null;
-const POSITION_KEYS=["title","intro_text","description","location","custom_text","decoration"];
+const POSITION_KEYS=["title","intro_text","description","location","custom_text","rich_text","decoration"];
 function makePositionedElement(key,element){
   const wrapper=document.createElement("div");wrapper.className="invitation-element";wrapper.dataset.elementKey=key;wrapper.append(element);return wrapper;
 }
@@ -953,6 +1031,69 @@ function syncLiveDesignPreview(event){
   renderDesignPreview(false);
   scheduleDesignAutosave();
 }
+const richTextEditor=$("rich-text-editor");
+let savedRichTextRange=null;
+function rememberRichTextSelection(){
+  const selection=window.getSelection();
+  if(selection?.rangeCount&&richTextEditor?.contains(selection.anchorNode))savedRichTextRange=selection.getRangeAt(0).cloneRange();
+}
+document.addEventListener("selectionchange",rememberRichTextSelection);
+function restoreRichTextSelection(){
+  if(!richTextEditor)return;
+  richTextEditor.focus();
+  const selection=window.getSelection();
+  if(savedRichTextRange&&richTextEditor.contains(savedRichTextRange.commonAncestorContainer)){
+    selection.removeAllRanges();selection.addRange(savedRichTextRange);
+  }
+}
+function applyRichTextCommand(command,value=null){
+  if(!richTextEditor)return;
+  restoreRichTextSelection();
+  document.execCommand("styleWithCSS",false,true);
+  document.execCommand(command,false,value);
+  richTextEditor.dispatchEvent(new Event("input",{bubbles:true}));
+  rememberRichTextSelection();
+}
+function applyRichTextSize(size){
+  restoreRichTextSelection();
+  const selection=window.getSelection();
+  if(!selection?.rangeCount||selection.isCollapsed||!richTextEditor.contains(selection.anchorNode))return;
+  const range=selection.getRangeAt(0),span=document.createElement("span");
+  span.style.fontSize=Math.min(72,Math.max(10,Number(size)||16))+"px";
+  span.append(range.extractContents());range.insertNode(span);
+  selection.removeAllRanges();const next=document.createRange();next.selectNodeContents(span);selection.addRange(next);
+  savedRichTextRange=next.cloneRange();
+  richTextEditor.dispatchEvent(new Event("input",{bubbles:true}));
+}
+richTextEditor?.addEventListener("input",()=>{
+  $("design-form").elements.rich_text_html.value=sanitizeRichTextHtml(richTextEditor.innerHTML);
+});
+richTextEditor?.addEventListener("paste",event=>{
+  event.preventDefault();
+  const text=event.clipboardData?.getData("text/plain")||"";
+  document.execCommand("insertText",false,text);
+});
+document.querySelectorAll("[data-rich-command]").forEach(button=>{
+  button.addEventListener("mousedown",event=>event.preventDefault());
+  button.addEventListener("click",()=>applyRichTextCommand(button.dataset.richCommand));
+});
+$("rich-text-color")?.addEventListener("pointerdown",rememberRichTextSelection);
+$("rich-text-color")?.addEventListener("change",event=>applyRichTextCommand("foreColor",event.target.value));
+$("rich-text-font")?.addEventListener("pointerdown",rememberRichTextSelection);
+$("rich-text-font")?.addEventListener("change",event=>applyRichTextCommand("fontName",event.target.value));
+$("rich-text-size")?.addEventListener("pointerdown",rememberRichTextSelection);
+$("rich-text-size")?.addEventListener("change",event=>applyRichTextSize(event.target.value));
+$("rich-text-newline")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-newline")?.addEventListener("click",()=>applyRichTextCommand("insertLineBreak"));
+$("rich-text-paragraph")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-paragraph")?.addEventListener("click",()=>applyRichTextCommand("insertParagraph"));
+$("rich-text-align-right")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-align-right")?.addEventListener("click",()=>applyRichTextCommand("justifyRight"));
+$("rich-text-align-center")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-align-center")?.addEventListener("click",()=>applyRichTextCommand("justifyCenter"));
+$("rich-text-align-left")?.addEventListener("mousedown",event=>event.preventDefault());
+$("rich-text-align-left")?.addEventListener("click",()=>applyRichTextCommand("justifyLeft"));
+
 designForm.addEventListener("input",syncLiveDesignPreview);
 designForm.addEventListener("change",syncLiveDesignPreview);
 designForm.addEventListener("keyup",syncLiveDesignPreview);
@@ -1013,6 +1154,8 @@ function restoreDesignHistorySnapshot(snapshot){
     else if(field.type==="checkbox")field.checked=!!values[field.name];
     else field.value=values[field.name];
   }
+  const richEditor=$("rich-text-editor");
+  if(richEditor&&designForm.elements.rich_text_html)richEditor.innerHTML=sanitizeRichTextHtml(designForm.elements.rich_text_html.value);
   editingDesign={...editingDesign};
   if(values.__element_positions)editingDesign.element_positions=values.__element_positions;else delete editingDesign.element_positions;
   editingDesign.background_image_path=values.__background_image_path||"";

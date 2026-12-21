@@ -89,8 +89,11 @@ try {
   await page.locator("#design-editor").waitFor({state:"visible"});
   await page.waitForFunction(() => document.querySelector("#design-editor")?.dataset.designLoading === "false", null, {timeout:10000});
   const form = page.locator("#design-form");
-  const intro = form.locator('[name="intro_text"]');
-  await intro.fill("متن ویرایش‌شده برای آزمون");
+  const editor = page.locator("#rich-text-editor");
+  if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
+  const initialMigratedText = await editor.innerText();
+  if (!initialMigratedText.includes("متن اولیه") || !initialMigratedText.includes("متن اصلی آزمایشی")) throw new Error("Legacy invitation text was not migrated into the unified editor.");
+  await editor.fill("متن ویرایش‌شده برای آزمون\nخط دوم");
   await page.locator("#undo-design").waitFor({state:"visible"});
   await page.waitForTimeout(1200);
   const autosaveResult = await page.evaluate(() => ({
@@ -102,56 +105,68 @@ try {
   const undo = page.locator("#undo-design");
   if (await undo.isDisabled()) throw new Error("Undo did not become enabled after editing.");
   await undo.click();
-  const undoValue = await intro.inputValue();
-  if (undoValue !== "متن اولیه") throw new Error("Undo did not restore the previous intro text: " + undoValue);
+  const undoValue = await editor.innerText();
+  if (!undoValue.includes("متن اولیه")) throw new Error("Undo did not restore the previous rich text: " + undoValue);
   await page.locator("#redo-design").waitFor({state:"visible"});
-  if (await page.locator("#redo-design").isDisabled()) {
-    throw new Error("Redo was not enabled immediately after Undo; save status: " + await page.locator("#design-save-status").textContent());
-  }
+  if (await page.locator("#redo-design").isDisabled()) throw new Error("Redo was not enabled immediately after Undo.");
   await page.waitForFunction(() => document.querySelector("#design-save-status")?.textContent !== "در حال ذخیره خودکار…", null, {timeout:10000});
-  if (await page.locator("#redo-design").isDisabled()) {
-    throw new Error("Redo remained disabled after undo autosave; save status: " + await page.locator("#design-save-status").textContent());
-  }
+  if (await page.locator("#redo-design").isDisabled()) throw new Error("Redo remained disabled after undo autosave.");
   await page.locator("#redo-design").click();
-  const redoValue = await intro.inputValue();
-  if (redoValue !== "متن ویرایش‌شده برای آزمون") throw new Error("Redo did not restore the edited intro text: " + redoValue);
+  const redoValue = await editor.innerText();
+  if (!redoValue.includes("متن ویرایش‌شده برای آزمون")) throw new Error("Redo did not restore the edited rich text: " + redoValue);
   await page.waitForTimeout(1200);
-  const colorCases = [
-    ["heading_color", "#123456", ".card-heading"],
-    ["intro_color", "#234567", ".public-intro"],
-    ["title_color", "#345678", "h1"],
-    ["body_color", "#456789", ".public-description"],
-    ["address_color", "#56789a", ".public-location"],
-    ["custom_color", "#6789ab", ".public-custom-text"]
-  ];
-  for (const [field,color,selector] of colorCases) {
-    await form.locator(`[name="${field}"]`).fill(color);
-    const expected = `rgb(${parseInt(color.slice(1,3),16)}, ${parseInt(color.slice(3,5),16)}, ${parseInt(color.slice(5,7),16)})`;
-    await page.waitForFunction(({selector,expected}) => {
-      const el = document.querySelector("#editor-preview-card")?.querySelector(selector);
-      return !!el && getComputedStyle(el).color === expected;
-    }, {selector,expected}, {timeout:3000}).catch(async () => {
-      const rendered = await page.locator("#editor-preview-card").locator(selector).first().evaluate(el => getComputedStyle(el).color);
-      throw new Error(`${field} did not independently update ${selector}: ${rendered} != ${expected}`);
-    });
-  }
+  if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
+  const legacyBlocks = form.locator(".legacy-text-fields fieldset.text-block-editor");
+  if (await legacyBlocks.count() !== 6) throw new Error("Legacy six-block data fields were not retained for compatibility.");
+  if (await form.locator(".legacy-text-fields").isVisible()) throw new Error("Legacy six-block controls must not be visible in the new editor.");
+  await editor.fill("متن نمونه برای قالب‌بندی\nخط دوم دعوت‌نامه");
+  await editor.evaluate(el => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const textNode = walker.nextNode();
+    if (!textNode) throw new Error("No text node found for color formatting.");
+    const range = document.createRange();
+    range.setStart(textNode, 0);
+    range.setEnd(textNode, Math.min(4, textNode.textContent.length));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.locator("#rich-text-color").fill("#123456");
+  await page.waitForFunction(() => /color:\s*rgb\(18, 52, 86\)|color:\s*#123456/i.test(document.querySelector("#rich-text-editor")?.innerHTML||""), null, {timeout:3000});
+  await editor.evaluate(el => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const textNode = walker.nextNode();
+    if (!textNode) throw new Error("No selectable text node found for size formatting.");
+    const range = document.createRange();
+    range.setStart(textNode, 0);
+    range.setEnd(textNode, Math.min(4, textNode.textContent.length));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.locator("#rich-text-size").selectOption("24");
+  await page.waitForFunction(() => /font-size:\s*24px/i.test(document.querySelector("#rich-text-editor")?.innerHTML||""), null, {timeout:3000});
+  await page.locator('[data-rich-command="bold"]').click();
   await page.waitForTimeout(1200);
-  const colorWrite = await page.evaluate(() => (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").at(-1)?.payload?.design_json);
-  if (!colorCases.every(([field,color]) => colorWrite?.[field] === color)) throw new Error("Independent colors were not persisted in the design JSON.");
-  await form.locator('[name="description"]').fill("LongInvitationTextWithoutSpaces_".repeat(90));
+  const richWrite = await page.evaluate(() => (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").at(-1)?.payload?.design_json);
+  if (!richWrite?.rich_text_html || !richWrite.rich_text_html.includes("24px") || !richWrite.rich_text_html.includes("color:")) throw new Error("Rich-text formatting was not persisted in the design JSON: " + JSON.stringify(richWrite?.rich_text_html));
+  await editor.fill("LongInvitationTextWithoutSpaces_".repeat(90));
+  await page.waitForTimeout(250);
   const fitCheck = await page.locator("#editor-preview-card").evaluate(card => {
     const cardRect=card.getBoundingClientRect();
     const nodes=[...card.querySelectorAll(".invitation-element")];
     return nodes.map(node=>{const r=node.getBoundingClientRect();return {key:node.dataset.elementKey,left:r.left-cardRect.left,right:r.right-cardRect.left,top:r.top-cardRect.top,bottom:r.bottom-cardRect.top,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth};});
   });
+  const cardWidth = await page.locator("#editor-preview-card").evaluate(el=>el.clientWidth);
   for(const item of fitCheck){
-    if(item.left < -1 || item.right > (await page.locator("#editor-preview-card").evaluate(el=>el.clientWidth))+1) throw new Error("Invitation text exceeds card width: "+JSON.stringify(item));
+    if(item.left < -1 || item.right > cardWidth+1) throw new Error("Invitation text exceeds card width: "+JSON.stringify(item));
     if(item.scrollWidth > item.clientWidth+2) throw new Error("Invitation text is horizontally clipped: "+JSON.stringify(item));
   }
-  const fieldsets = await form.locator("fieldset.text-block-editor").count();
-  if (fieldsets !== 6) throw new Error("Expected six fixed text blocks, found " + fieldsets);
-  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","autosave timer/status executes","undo restores prior value","redo restores edited value","six independent text colors render correctly","six text colors are autosaved","six fixed text-block editors remain"],fieldsets,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
+  const richBlocks = await form.locator(".legacy-text-fields fieldset.text-block-editor").count();
+  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy controls remain hidden and retained","selected text color formatting works","selected text size formatting works","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
 }
+
+// Unified rich-text editor migration and formatting regression coverage.
