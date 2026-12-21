@@ -782,7 +782,7 @@ function renderDesignPreview(scroll=true){
   const notice=$("editor-notice");
   try{
     if(!form||!card||!details)throw new Error("بخش نمایش زنده در صفحه پیدا نشد.");
-    const design=collectDesignForm();
+    const design={...collectDesignForm(),background_image_signed_url:editingDesign.background_image_signed_url||""};
     card.dataset.theme=design.theme||"classic";
     renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,details);
     applyDesignStyles(card,design);
