@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261221-34">
+  <link rel="stylesheet" href="./styles.css?v=20261221-35">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -122,14 +122,6 @@
         <section id="design-editor" class="design-editor hidden" aria-labelledby="editor-heading">
           <div class="section-title"><div><span class="eyebrow">شخصی‌سازی دعوت‌نامه</span><h3 id="editor-heading">ویرایش کارت دعوت</h3></div></div>
           <div class="design-editor-layout">
-          <section id="editor-preview-wrap" class="editor-preview-wrap" aria-label="نمایش زنده کارت">
-            <div class="editor-preview-heading"><strong>نمایش زنده طرح</strong><small>تغییرات فرم بلافاصله در کارت اعمال می‌شود.</small></div>
-            <article id="editor-preview-card" class="public-card" data-orientation="portrait">
-              <span class="eyebrow" id="editor-preview-occasion-heading">با مهر و شادی</span>
-              <h1 id="editor-preview-title">عنوان دعوت‌نامه</h1>
-              <div id="editor-preview-details" class="public-details"></div>
-            </article>
-          </section>
           <form id="design-form" class="design-form">
             <section class="rich-text-editor-panel" aria-label="ویرایشگر یکپارچه متن دعوت‌نامه">
               <div class="rich-text-editor-heading"><strong>متن دعوت‌نامه</strong><small>هر بخش از متن را انتخاب کنید و فقط همان قسمت را قالب‌بندی کنید.</small></div>
@@ -231,6 +223,14 @@
             <div class="editor-actions"><button class="btn secondary" id="undo-design" type="button" disabled>↶ بازگشت</button><button class="btn secondary" id="redo-design" type="button" disabled>↷ انجام دوباره</button><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="restore-saved-design" class="btn secondary" type="button">بازگردانی به تنظیمات پیش‌فرض</button><small id="design-save-status" role="status" aria-live="polite">همه تغییرات ذخیره شده‌اند</small></div>
             <div class="position-tools"><button id="toggle-position-mode" class="btn secondary" type="button" aria-pressed="false">فعال‌کردن جابه‌جایی عناصر</button><button id="reset-element-positions" class="btn secondary" type="button">بازنشانی جای عناصر</button><small id="position-mode-help">برای تعیین جای دقیق عنوان و جزئیات، حالت جابه‌جایی را فعال کنید.</small></div>
           </form>
+          <section id="editor-preview-wrap" class="editor-preview-wrap" aria-label="نمایش زنده کارت">
+            <div class="editor-preview-heading"><strong>نمایش زنده طرح</strong><small>تغییرات فرم بلافاصله در کارت اعمال می‌شود.</small></div>
+            <article id="editor-preview-card" class="public-card" data-orientation="portrait">
+              <span class="eyebrow" id="editor-preview-occasion-heading">با مهر و شادی</span>
+              <h1 id="editor-preview-title">عنوان دعوت‌نامه</h1>
+              <div id="editor-preview-details" class="public-details"></div>
+            </article>
+          </section>
           </div>
           <p id="editor-notice" class="notice hidden" role="status"></p>
         </section>
@@ -259,6 +259,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261221-34"></script>
+  <script type="module" src="./app.js?v=20261221-35"></script>
 </body>
 </html>
