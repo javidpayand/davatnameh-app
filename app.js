@@ -498,7 +498,6 @@ $("refresh-admin-users").addEventListener("click",()=>loadAdminUsers().catch(e=>
 
 function showPublicPage(){document.body.classList.add("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("card-view-page").classList.add("hidden");$("app-tabs").classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.remove("hidden");}
 function renderCardSurface(card,details,title,design={}){
-  card.dataset.theme=["classic","rose","midnight"].includes(design.theme)?design.theme:"classic";
   renderInvitationText(card,design.card_title||title||"دعوت‌نامه",design,details);
   applyDesignStyles(card,design);
   applyElementPositions(card,design.element_positions||{});
@@ -605,12 +604,10 @@ async function openDesignEditor(invitation) {
     updatePrimaryTitleLabel(editingDesign);
     renderHeadingOptions(editingDesign);
     form.elements.heading_text.value=String(editingDesign.heading_text||"").trim()||form.elements.heading_text.value;
-      const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
-    form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value===theme);
+
     form.elements.font_family.value=["vazirmatn","serif","tahoma"].includes(editingDesign.font_family)?editingDesign.font_family:"vazirmatn";
     form.elements.text_align.value=["center","right","left"].includes(editingDesign.text_align)?editingDesign.text_align:"center";
-    const palette={classic:{accent:"#a27a3c",background:"#fffdf5"},rose:{accent:"#a75f70",background:"#fff5f5"},midnight:{accent:"#e7cc91",background:"#17283f"}};
-    const defaults=palette[theme];
+    const defaults={accent:"#a27a3c",background:"#fffdf5"};
     form.elements.accent_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.accent_color||"")?editingDesign.accent_color:defaults.accent;
     form.elements.title_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.title_color||"")?editingDesign.title_color:defaults.accent;
     form.elements.body_color.value=/^#[0-9a-f]{6}$/i.test(editingDesign.body_color||"")?editingDesign.body_color:"#344054";
@@ -697,7 +694,7 @@ function collectDesignForm(){
   data.custom_size=Math.min(30,Math.max(12,Number(form.elements.custom_size.value)||15));
   const validFont=v=>["vazirmatn","serif","tahoma"].includes(v)?v:"vazirmatn";
   for(const key of ["heading_font","intro_font","title_font","body_font","address_font","custom_font"])data[key]=validFont(form.elements[key]?.value);
-  data.theme=form.elements.theme.value||"classic";
+  data.theme="classic";
   data.category=getPresetCategory(data);
   data.heading_text=String(form.elements.heading_text?.value||"").trim().slice(0,140);
   data.orientation=form.elements.orientation?.value==="landscape"?"landscape":"portrait";
@@ -801,8 +798,6 @@ $("restore-saved-design").textContent="بازگردانی به تنظیمات پ
 $("restore-saved-design").addEventListener("click",()=>{
   if(!editingInvitationId)return;
   const form=$("design-form");
-  form.elements.theme.value="classic";
-  form.querySelectorAll('input[name="theme"]').forEach(input=>input.checked=input.value==="classic");
   form.elements.font_family.value="vazirmatn";
   form.elements.text_align.value="center";
   form.elements.accent_color.value="#a27a3c";
@@ -911,7 +906,6 @@ function renderDesignPreview(scroll=true){
   try{
     if(!form||!card||!details)throw new Error("بخش نمایش زنده در صفحه پیدا نشد.");
     const design={...collectDesignForm(),background_image_signed_url:editingDesign.background_image_signed_url||""};
-    card.dataset.theme=design.theme||"classic";
     renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,details);
     applyDesignStyles(card,design);
     applyElementPositions(card,design.element_positions||{});
