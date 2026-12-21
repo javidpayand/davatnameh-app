@@ -376,8 +376,8 @@ async function deleteExpiredInvitations(){
 
 async function loadWorkspace(){
  if(!currentUser||!supabase)return;const list=$("invitation-list");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت اطلاعات…";list.append(loading);
- const [{data:rows,error:re},{data:ts,error:te}]=await Promise.all([supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false}),supabase.from("invitation_templates").select("id,title,design_schema").eq("is_active",true).order("created_at",{ascending:false})]);
- if(re){message("دریافت دعوت‌نامه‌ها ناموفق بود: "+re.message,true,$("workspace-notice"));list.replaceChildren();return;}templates=ts||[];select.replaceChildren();addOption(select,"","بدون قالب (شروع ساده)");if(te)message("قالب‌ها فعلاً بارگذاری نشدند؛ می‌توانید بدون قالب شروع کنید.",true,$("workspace-notice"));else{templates.forEach(t=>addOption(select,t.id,t.title));renderTemplateGallery();}
+ const {data:rows,error:re}=await supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false});
+ if(re){message("دریافت دعوت‌نامه‌ها ناموفق بود: "+re.message,true,$("workspace-notice"));list.replaceChildren();return;}
  if(!rows?.length){const x=document.createElement("p");x.className="empty-state";x.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید.";list.replaceChildren(x);$("rsvp-overview")?.classList.add("hidden");return;}
  const ids=rows.map(r=>r.id),[{data:links,error:le},{data:designRows,error:de},data]=await Promise.all([supabase.from("invitation_links").select("id,invitation_id,slug,is_active").in("invitation_id",ids).order("created_at",{ascending:false}),supabase.from("invitation_designs").select("invitation_id,design_json").in("invitation_id",ids),loadRSVPRecords(ids)]);if(le)throw le;if(de)throw de;const designByInvitation=new Map((designRows||[]).map(d=>[d.invitation_id,d.design_json||{}]));
  cachedRecipients=data.recipients;cachedRsvpGuests=data.guests;
@@ -603,7 +603,6 @@ async function openDesignEditor(invitation) {
     for(const key of ["intro_text","description","date","time","location","address","custom_text"]) form.elements[key].value=getDesignText(editingDesign,key);
     if(form.elements.host)form.elements.host.value=getDesignText(editingDesign,"host");
     updatePrimaryTitleLabel(editingDesign);
-    form.elements.background_preset.value=typeof editingDesign.background_preset==="string"?editingDesign.background_preset:getDefaultBackgroundPreset(editingDesign);
     renderHeadingOptions(editingDesign);
     form.elements.heading_text.value=String(editingDesign.heading_text||"").trim()||form.elements.heading_text.value;
       const theme=["classic","rose","midnight"].includes(editingDesign.theme)?editingDesign.theme:"classic";
@@ -834,7 +833,6 @@ $("restore-saved-design").addEventListener("click",()=>{
   editingDesign={...editingDesign,category,theme:"classic",font_family:"vazirmatn",text_align:"center",accent_color:"#a27a3c",title_color:"#a27a3c",body_color:"#344054",heading_color:"#a27a3c",intro_color:"#344054",address_color:"#344054",custom_color:"#344054",background_color:"#fffdf5",background_image:"",card_layout:"classic",orientation:"portrait",heading_size:20,intro_size:17,title_size:30,body_size:15,address_size:15,custom_size:15,heading_font:"vazirmatn",intro_font:"vazirmatn",title_font:"vazirmatn",body_font:"vazirmatn",address_font:"vazirmatn",custom_font:"vazirmatn",title_weight:700,frame_style:"gold"};
   delete editingDesign.element_positions;
   resetDefaultBackgroundOnSave=true;
-  renderBackgroundPresetGallery(editingDesign);
   updateSizeLabels();
   renderDesignPreview(false);
   recordDesignHistory();
