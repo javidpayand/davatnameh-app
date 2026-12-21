@@ -134,7 +134,7 @@ try {
     selection.addRange(range);
   });
   await page.locator("#rich-text-color").fill("#123456");
-  await editor.waitForFunction(el => /color:\\s*rgb\\(18, 52, 86\\)|color:\\s*#123456/i.test(el.innerHTML), null, {timeout:3000});
+  await page.waitForFunction(() => /color:\\s*rgb\\(18, 52, 86\\)|color:\\s*#123456/i.test(document.querySelector("#rich-text-editor")?.innerHTML||""), null, {timeout:3000});
   await editor.evaluate(el => {
     const textNode = el.querySelector("span")?.firstChild || el.firstChild;
     const range = document.createRange();
@@ -145,7 +145,7 @@ try {
     selection.addRange(range);
   });
   await page.locator("#rich-text-size").selectOption("24");
-  await editor.waitForFunction(el => /font-size:\\s*24px/i.test(el.innerHTML), null, {timeout:3000});
+  await page.waitForFunction(() => /font-size:\\s*24px/i.test(document.querySelector("#rich-text-editor")?.innerHTML||""), null, {timeout:3000});
   await page.locator('[data-rich-command="bold"]').click();
   await page.waitForTimeout(1200);
   const richWrite = await page.evaluate(() => (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").at(-1)?.payload?.design_json);
