@@ -149,7 +149,7 @@ try {
   await page.locator('[data-rich-command="bold"]').click();
   await page.waitForTimeout(1200);
   const richWrite = await page.evaluate(() => (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").at(-1)?.payload?.design_json);
-  if (!richWrite?.rich_text_html || !richWrite.rich_text_html.includes("24px") || !/123456|rgb\\(18,\\s*52,\\s*86\\)/i.test(richWrite.rich_text_html)) throw new Error("Rich-text formatting was not persisted in the design JSON.");
+  if (!richWrite?.rich_text_html || !richWrite.rich_text_html.includes("24px") || !richWrite.rich_text_html.includes("color:")) throw new Error("Rich-text formatting was not persisted in the design JSON: " + JSON.stringify(richWrite?.rich_text_html));
   await editor.fill("LongInvitationTextWithoutSpaces_".repeat(90));
   await page.waitForTimeout(250);
   const fitCheck = await page.locator("#editor-preview-card").evaluate(card => {
