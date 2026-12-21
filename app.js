@@ -639,6 +639,9 @@ async function openDesignEditor(invitation) {
     form.elements.intro_size.value=editingDesign.intro_size??17;
     form.elements.title_size.value=editingDesign.title_size??30;
     form.elements.body_size.value=editingDesign.body_size??15;
+    form.elements.address_size.value=editingDesign.address_size??15;
+    form.elements.custom_size.value=editingDesign.custom_size??15;
+    for(const key of ["heading_font","intro_font","title_font","body_font","address_font","custom_font"])form.elements[key].value=["vazirmatn","serif","tahoma"].includes(editingDesign[key])?editingDesign[key]:"vazirmatn";
     form.elements.title_weight.value=String(editingDesign.title_weight||700);
     form.elements.frame_style.value=["none","gold","double"].includes(editingDesign.frame_style)?editingDesign.frame_style:"gold";
     updateSizeLabels();
@@ -674,6 +677,8 @@ function updateSizeLabels(){
   $("intro-size-value").textContent=form.elements.intro_size.value;
   $("title-size-value").textContent=form.elements.title_size.value;
   $("body-size-value").textContent=form.elements.body_size.value;
+  $("address-size-value").textContent=form.elements.address_size.value;
+  $("custom-size-value").textContent=form.elements.custom_size.value;
 }
 function updatePrimaryTitleLabel(design={}){
   const label=$("primary-title-label");
@@ -687,6 +692,10 @@ function collectDesignForm(){
   data.host=String(data.host||"");
   data.heading_size=Math.min(36,Math.max(12,Number(form.elements.heading_size.value)||20));
   data.intro_size=Math.min(32,Math.max(12,Number(form.elements.intro_size.value)||17));
+  data.address_size=Math.min(30,Math.max(12,Number(form.elements.address_size.value)||15));
+  data.custom_size=Math.min(30,Math.max(12,Number(form.elements.custom_size.value)||15));
+  const validFont=v=>["vazirmatn","serif","tahoma"].includes(v)?v:"vazirmatn";
+  for(const key of ["heading_font","intro_font","title_font","body_font","address_font","custom_font"])data[key]=validFont(form.elements[key]?.value);
   data.theme=form.elements.theme.value||"classic";
   data.category=getPresetCategory(data);
   data.background_preset=form.elements.background_preset.value||getDefaultBackgroundPreset(data);
@@ -845,11 +854,14 @@ function applyDesignStyles(card,design){
   const titleColor=/^#[0-9a-f]{6}$/i.test(design.title_color||"")?design.title_color:(accent||"#a27a3c");
   const bodyColor=/^#[0-9a-f]{6}$/i.test(design.body_color||"")?design.body_color:"#344054";
   const headingText=card.querySelector(".card-heading");
-  if(headingText)headingText.style.fontSize=`${Math.min(36,Math.max(12,Number(design.heading_size)||20))}px`;
+  const fontFor=key=>fonts[design[key]||design.font_family]||fonts.vazirmatn;
+  if(headingText){headingText.style.fontSize=`${Math.min(36,Math.max(12,Number(design.heading_size)||20))}px`;headingText.style.fontFamily=fontFor("heading_font");}
   const heading=card.querySelector("h1");
-  if(heading){heading.style.fontSize=`${Math.min(56,Math.max(20,Number(design.title_size)||30))}px`;heading.style.fontWeight=String(design.title_weight||700);heading.style.setProperty("color",titleColor,"important");}
-  card.querySelectorAll(".public-intro").forEach(el=>{el.style.fontSize=`${Math.min(32,Math.max(12,Number(design.intro_size)||17))}px`;el.style.setProperty("color",bodyColor,"important");});
-  card.querySelectorAll(".public-description,.public-location,.public-custom-text").forEach(el=>{el.style.fontSize=`${Math.min(30,Math.max(12,Number(design.body_size)||15))}px`;el.style.setProperty("color",bodyColor,"important");});
+  if(heading){heading.style.fontSize=`${Math.min(56,Math.max(20,Number(design.title_size)||30))}px`;heading.style.fontFamily=fontFor("title_font");heading.style.fontWeight=String(design.title_weight||700);heading.style.setProperty("color",titleColor,"important");}
+  card.querySelectorAll(".public-intro").forEach(el=>{el.style.fontSize=`${Math.min(32,Math.max(12,Number(design.intro_size)||17))}px`;el.style.fontFamily=fontFor("intro_font");el.style.setProperty("color",bodyColor,"important");});
+  card.querySelectorAll(".public-description").forEach(el=>{el.style.fontSize=`${Math.min(30,Math.max(12,Number(design.body_size)||15))}px`;el.style.fontFamily=fontFor("body_font");el.style.setProperty("color",bodyColor,"important");});
+  card.querySelectorAll(".public-location").forEach(el=>{el.style.fontSize=`${Math.min(30,Math.max(12,Number(design.address_size)||15))}px`;el.style.fontFamily=fontFor("address_font");el.style.setProperty("color",bodyColor,"important");});
+  card.querySelectorAll(".public-custom-text").forEach(el=>{el.style.fontSize=`${Math.min(30,Math.max(12,Number(design.custom_size)||15))}px`;el.style.fontFamily=fontFor("custom_font");el.style.setProperty("color",bodyColor,"important");});
 }
 function renderDesignPreview(scroll=true){
   const form=$("design-form"),card=$("editor-preview-card"),details=$("editor-preview-details");
