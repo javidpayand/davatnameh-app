@@ -7,6 +7,7 @@ wrangler.jsonc
 .assetsignore
 node_modules/
 **/node_modules/**
+ # Development-only test files; never publish them.
 tests/
 tests/**
 **/tests/**
