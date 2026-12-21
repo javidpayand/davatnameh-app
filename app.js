@@ -822,7 +822,7 @@ $("reset-element-positions").addEventListener("click",()=>{
   message("جای عناصر به چیدمان پیش‌فرض بازگشت و برای ذخیره خودکار در صف قرار گرفت.",false,$("editor-notice"));
 });
 $("editor-preview-card").addEventListener("pointerdown",event=>{
-  if(!positionModeEnabled||!editingInvitationId)return;
+  if(!positionModeEnabled||!editingInvitationId||designSaveInProgress)return;
   const wrapper=event.target.closest(".invitation-element");if(!wrapper)return;
   event.preventDefault();wrapper.setPointerCapture?.(event.pointerId);
   recordDesignHistory();
