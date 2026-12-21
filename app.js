@@ -1111,28 +1111,29 @@ function applyInlineStyleToSelection(style){
   notifyRichTextChange(next);
   return true;
 }
-function applyRichTextCommand(command){
+function applyRichTextCommand(command,value=null){
   if(!richTextEditor)return;
   const range=restoreRichTextSelection();
-  if(range&&!range.collapsed&&["bold","italic","underline"].includes(command)){
+  if(range&&["bold","italic","underline"].includes(command)){
     const firstText=range.startContainer.nodeType===Node.TEXT_NODE?range.startContainer:range.startContainer.firstChild;
     const computed=firstText?getComputedStyle(firstText.parentElement||richTextEditor):getComputedStyle(richTextEditor);
     let style={};
     if(command==="bold")style={fontWeight:Number(computed.fontWeight)>=600?"400":"700"};
     if(command==="italic")style={fontStyle:computed.fontStyle==="italic"?"normal":"italic"};
     if(command==="underline")style={textDecoration:computed.textDecorationLine.includes("underline")?"none":"underline"};
-    applyInlineStyleToSelection(style);
+    if(range.collapsed){document.execCommand(command,false,null);notifyRichTextChange();}
+    else applyInlineStyleToSelection(style);
     return;
   }
-  if(range&&!range.collapsed&&command==="foreColor"){
-    applyInlineStyleToSelection({color:arguments[1]});
+  if(range&&command==="foreColor"){
+    applyInlineStyleToSelection({color:value});
     return;
   }
-  if(range&&!range.collapsed&&command==="fontName"){
-    applyInlineStyleToSelection({fontFamily:arguments[1]});
+  if(range&&command==="fontName"){
+    applyInlineStyleToSelection({fontFamily:value});
     return;
   }
-  if(!range||range.collapsed)return;
+  if(!range)return;
   if(command.startsWith("justify")){
     document.execCommand(command,false,null);
     notifyRichTextChange();
@@ -1162,9 +1163,9 @@ $("rich-text-color")?.addEventListener("change",event=>applyRichTextCommand("for
 $("rich-text-font")?.addEventListener("change",event=>applyRichTextCommand("fontName",event.target.value));
 $("rich-text-size")?.addEventListener("change",event=>applyRichTextSize(event.target.value));
 $("rich-text-newline")?.addEventListener("mousedown",event=>event.preventDefault());
-$("rich-text-newline")?.addEventListener("click",()=>{const range=restoreRichTextSelection();if(range&&!range.collapsed){document.execCommand("insertLineBreak");notifyRichTextChange();}});
+$("rich-text-newline")?.addEventListener("click",()=>{const range=restoreRichTextSelection();if(range){document.execCommand("insertLineBreak");notifyRichTextChange();}});
 $("rich-text-paragraph")?.addEventListener("mousedown",event=>event.preventDefault());
-$("rich-text-paragraph")?.addEventListener("click",()=>{const range=restoreRichTextSelection();if(range&&!range.collapsed){document.execCommand("insertParagraph");notifyRichTextChange();}});
+$("rich-text-paragraph")?.addEventListener("click",()=>{const range=restoreRichTextSelection();if(range){document.execCommand("insertParagraph");notifyRichTextChange();}});
 $("rich-text-align-right")?.addEventListener("mousedown",event=>event.preventDefault());
 $("rich-text-align-right")?.addEventListener("click",()=>applyRichTextCommand("justifyRight"));
 $("rich-text-align-center")?.addEventListener("mousedown",event=>event.preventDefault());
