@@ -9,6 +9,7 @@ on:
       - feature/editor-autosave-history
       - feature/editor-per-block-colors
       - fix/invitation-text-layout-clipping
+      - fix/rich-text-layout-editor-ux
       - feature/unified-rich-text-editor
 
 permissions:

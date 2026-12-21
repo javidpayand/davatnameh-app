@@ -159,9 +159,46 @@ try {
   });
   const cardWidth = await page.locator("#editor-preview-card").evaluate(el=>el.clientWidth);
   for(const item of fitCheck){
-    if(item.left < -1 || item.right > cardWidth+1) throw new Error("Invitation text exceeds card width: "+JSON.stringify(item));
+    const cardHeight = await page.locator("#editor-preview-card").evaluate(el=>el.clientHeight);
+    if(item.left < -1 || item.right > cardWidth+1 || item.top < -1 || item.bottom > cardHeight+1) throw new Error("Invitation text exceeds card bounds: "+JSON.stringify({...item,cardWidth,cardHeight}));
     if(item.scrollWidth > item.clientWidth+2) throw new Error("Invitation text is horizontally clipped: "+JSON.stringify(item));
   }
+
+  // Drag the unified text block toward the lower-right edge and verify it remains inside the card.
+  await page.locator("#toggle-position-mode").click();
+  const dragStart = await page.locator('#editor-preview-card [data-element-key="rich_text"]').boundingBox();
+  const cardBox = await page.locator("#editor-preview-card").boundingBox();
+  if (!dragStart || !cardBox) throw new Error("Rich-text positioning target was not rendered.");
+  await page.mouse.move(dragStart.x+dragStart.width/2,dragStart.y+Math.min(24,dragStart.height/2));
+  await page.mouse.down();
+  await page.mouse.move(cardBox.x+cardBox.width+120,cardBox.y+cardBox.height+120,{steps:6});
+  await page.mouse.up();
+  await page.waitForTimeout(1200);
+  const draggedBounds = await page.locator('#editor-preview-card [data-element-key="rich_text"]').evaluate((node)=>{
+    const card=node.closest(".public-card"),a=node.getBoundingClientRect(),b=card.getBoundingClientRect();
+    return {left:a.left-b.left,right:a.right-b.left,top:a.top-b.top,bottom:a.bottom-b.top,cardWidth:card.clientWidth,cardHeight:card.clientHeight};
+  });
+  if(draggedBounds.left < -1 || draggedBounds.top < -1 || draggedBounds.right > draggedBounds.cardWidth+1 || draggedBounds.bottom > draggedBounds.cardHeight+1) throw new Error("Dragged rich text escaped the invitation card: "+JSON.stringify(draggedBounds));
+  const positionWrite = await page.evaluate(() => (window.__testWrites || []).filter(write => write.table === "invitation_designs" && write.action === "upsert").at(-1)?.payload?.design_json);
+  if(!positionWrite?.element_positions?.rich_text) throw new Error("Rich-text drag position was not persisted.");
+  await page.locator("#toggle-position-mode").click();
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(150);
+  const mobileLayout = await page.evaluate(() => {
+    const form=document.querySelector("#design-form"),preview=document.querySelector("#editor-preview-wrap");
+    const toolbar=document.querySelector(".rich-text-toolbar"),editor=document.querySelector("#rich-text-editor");
+    const fr=form.getBoundingClientRect(),pr=preview.getBoundingClientRect(),tr=toolbar.getBoundingClientRect(),er=editor.getBoundingClientRect();
+    return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,formTop:fr.top,previewTop:pr.top,toolbarLeft:tr.left,toolbarRight:tr.right,editorLeft:er.left,editorRight:er.right,toolbarColumns:getComputedStyle(toolbar).gridTemplateColumns};
+  });
+  const mobileCardBounds = await page.locator('#editor-preview-card [data-element-key="rich_text"]').evaluate(node=>{
+    const card=node.closest(".public-card"),a=node.getBoundingClientRect(),b=card.getBoundingClientRect();
+    return {left:a.left-b.left,right:a.right-b.left,top:a.top-b.top,bottom:a.bottom-b.top,cardWidth:card.clientWidth,cardHeight:card.clientHeight};
+  });
+  if(mobileCardBounds.left < -1 || mobileCardBounds.right > mobileCardBounds.cardWidth+1 || mobileCardBounds.top < -1 || mobileCardBounds.bottom > mobileCardBounds.cardHeight+1) throw new Error("Rich text escapes card after mobile resize: "+JSON.stringify(mobileCardBounds));
+  if(mobileLayout.documentWidth>mobileLayout.viewport+1) throw new Error("Editor page has horizontal overflow on mobile: "+JSON.stringify(mobileLayout));
+  if(mobileLayout.formTop>mobileLayout.previewTop) throw new Error("Mobile editor controls should appear before the preview: "+JSON.stringify(mobileLayout));
+  if(mobileLayout.toolbarLeft < -1 || mobileLayout.toolbarRight > mobileLayout.viewport+1 || mobileLayout.editorLeft < -1 || mobileLayout.editorRight > mobileLayout.viewport+1) throw new Error("Rich-text controls exceed mobile viewport: "+JSON.stringify(mobileLayout));
+
   const richBlocks = await form.locator(".legacy-text-fields fieldset.text-block-editor").count();
   console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy controls remain hidden and retained","selected text color formatting works","selected text size formatting works","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
