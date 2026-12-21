@@ -812,12 +812,14 @@ $("restore-saved-design").addEventListener("click",()=>{
 $("reset-element-positions").addEventListener("click",()=>{
   editingDesign={...editingDesign};delete editingDesign.element_positions;
   const card=$("editor-preview-card");applyElementPositions(card,{});
-  message("جای عناصر به چیدمان پیش‌فرض بازگشت؛ برای ثبت نهایی، طراحی کارت را ذخیره کنید.",false,$("editor-notice"));
+  recordDesignHistory();scheduleDesignAutosave();
+  message("جای عناصر به چیدمان پیش‌فرض بازگشت و برای ذخیره خودکار در صف قرار گرفت.",false,$("editor-notice"));
 });
 $("editor-preview-card").addEventListener("pointerdown",event=>{
   if(!positionModeEnabled||!editingInvitationId)return;
   const wrapper=event.target.closest(".invitation-element");if(!wrapper)return;
   event.preventDefault();wrapper.setPointerCapture?.(event.pointerId);
+  recordDesignHistory();
   const card=$("editor-preview-card"),key=wrapper.dataset.elementKey,point=positionFromPointer(card,event);
   const positions={...(editingDesign.element_positions||{}),[key]:point};
   editingDesign={...editingDesign,element_positions:positions};
@@ -834,6 +836,7 @@ $("editor-preview-card").addEventListener("pointermove",event=>{
 function finishElementDrag(event){
   if(!activePointerDrag||activePointerDrag.pointerId!==event.pointerId)return;
   activePointerDrag.wrapper.classList.remove("dragging");activePointerDrag=null;
+  recordDesignHistory();scheduleDesignAutosave();
 }
 $("editor-preview-card").addEventListener("pointerup",finishElementDrag);
 $("editor-preview-card").addEventListener("pointercancel",finishElementDrag);
@@ -891,7 +894,7 @@ function renderDesignPreview(scroll=true){
 }
 $("background-image-file").addEventListener("change",e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){e.target.value="";return message("فقط تصاویر JPG، PNG و WebP پذیرفته می‌شوند.",true,$("editor-notice"));}if(file.size>5*1024*1024){e.target.value="";return message("حجم تصویر نباید بیشتر از ۵ مگابایت باشد.",true,$("editor-notice"));}selectedBackgroundFile=file;$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl)URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=URL.createObjectURL(file);editingDesign.background_image_preview_url=backgroundPreviewObjectUrl;editingDesign.background_image="";delete editingDesign.background_image_signed_url;setBackgroundImagePreview(backgroundPreviewObjectUrl);$("background-image-notice").textContent="تصویر انتخاب شد؛ با ذخیره طراحی بارگذاری خواهد شد.";renderDesignPreview(false);});
 $("design-form").elements.background_image.addEventListener("input",()=>{if(!$("design-form").elements.background_image.value.trim())return;selectedBackgroundFile=null;$("background-image-file").value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}delete editingDesign.background_image_preview_url;});
-$("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);});
+$("remove-background-image").addEventListener("click",()=>{selectedBackgroundFile=null;$("background-image-file").value="";$("design-form").elements.background_image.value="";if(backgroundPreviewObjectUrl){URL.revokeObjectURL(backgroundPreviewObjectUrl);backgroundPreviewObjectUrl=null;}editingDesign={...editingDesign,background_image:"",background_image_path:""};delete editingDesign.background_image_signed_url;delete editingDesign.background_image_preview_url;setBackgroundImagePreview("");$("background-image-notice").textContent="تصویر دلخواه حذف شد؛ زمینه آماده یا نشانی HTTPS استفاده می‌شود.";renderDesignPreview(false);recordDesignHistory();scheduleDesignAutosave();});
 const designForm=$("design-form");
 function syncLiveDesignPreview(event){
   if($("design-editor").classList.contains("hidden"))return;
@@ -923,6 +926,10 @@ function getDesignFormSnapshot(){
     else if(field.type==="checkbox")values[field.name]=field.checked;
     else values[field.name]=field.value;
   }
+  values.__element_positions=editingDesign.element_positions||null;
+  values.__background_image_path=editingDesign.background_image_path||"";
+  values.__background_image_signed_url=editingDesign.background_image_signed_url||"";
+  values.__reset_default_background=!!resetDefaultBackgroundOnSave;
   return JSON.stringify(values);
 }
 function updateDesignHistoryButtons(){
@@ -957,8 +964,14 @@ function restoreDesignHistorySnapshot(snapshot){
     else if(field.type==="checkbox")field.checked=!!values[field.name];
     else field.value=values[field.name];
   }
+  editingDesign={...editingDesign};
+  if(values.__element_positions)editingDesign.element_positions=values.__element_positions;else delete editingDesign.element_positions;
+  editingDesign.background_image_path=values.__background_image_path||"";
+  if(values.__background_image_signed_url)editingDesign.background_image_signed_url=values.__background_image_signed_url;else delete editingDesign.background_image_signed_url;
+  resetDefaultBackgroundOnSave=!!values.__reset_default_background;
   designHistorySnapshot=snapshot;
   updateSizeLabels();renderDesignPreview(false);
+  setBackgroundImagePreview(editingDesign.background_image_signed_url||designForm.elements.background_image.value||"");
 }
 function moveDesignHistory(direction){
   const from=direction==="undo"?designUndoStack:designRedoStack;
