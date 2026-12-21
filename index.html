@@ -7,7 +7,7 @@
   <meta name="description" content="سامانه طراحی و مدیریت کارت دعوت">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261221-33">
+  <link rel="stylesheet" href="./styles.css?v=20261221-34">
   <title>دعوت‌نامه | طراحی کارت دعوت</title>
 </head>
 <body>
@@ -150,70 +150,16 @@
               <div id="rich-text-editor" class="rich-text-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="متن کامل دعوت‌نامه" dir="rtl" spellcheck="true"></div>
               <p class="rich-text-help">برای تغییر رنگ، اندازه یا قلم، ابتدا بخشی از متن را با انگشت یا ماوس انتخاب کنید. کل متن در همین کادر قابل ویرایش است.</p>
             </section>
-            <div class="legacy-text-fields hidden" aria-hidden="true">
-<fieldset class="text-block-editor">
-              <legend>۱. سربرگ</legend>
-              <label>متن پیشنهادی سربرگ<select name="heading_preset" aria-label="انتخاب متن سربرگ"></select></label>
-              <label>متن سربرگ<input name="heading_text" maxlength="140" required placeholder="متن بالای صفحه"></label>
-              <label>رنگ سربرگ<input name="heading_color" type="color" value="#a27a3c" aria-label="رنگ متن سربرگ"></label>
-              <label>قلم سربرگ<select name="heading_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
-              <label class="text-block-size-control">اندازه فونت سربرگ: <output id="heading-size-value">20</output> پیکسل
-                <input name="heading_size" type="range" min="12" max="36" step="1" value="20">
-              </label>
-            </fieldset>
-            <fieldset class="text-block-editor">
-              <legend>۲. متن کوتاه</legend>
-              <label>متن کوتاه و توضیح مقدماتی<textarea name="intro_text" maxlength="300" rows="2" placeholder="متن کوتاه متناسب با مراسم"></textarea></label>
-              <label>رنگ متن کوتاه<input name="intro_color" type="color" value="#344054" aria-label="رنگ متن کوتاه"></label>
-              <label>قلم متن کوتاه<select name="intro_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
-              <label class="text-block-size-control">اندازه فونت متن کوتاه: <output id="intro-size-value">17</output> پیکسل
-                <input name="intro_size" type="range" min="12" max="32" step="1" value="17">
-              </label>
-            </fieldset>
-            <fieldset class="text-block-editor">
-              <legend>۳. نام مرحوم / عنوان اصلی</legend>
-              <label id="primary-title-label">نام مرحوم یا عنوان اصلی<input name="card_title" maxlength="120" required></label>
-              <label>رنگ نام یا عنوان<input name="title_color" type="color" value="#a27a3c" aria-label="رنگ عنوان اصلی"></label>
-              <label>قلم نام یا عنوان<select name="title_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
-              <label class="text-block-size-control">اندازه فونت نام یا عنوان: <output id="title-size-value">30</output> پیکسل
-                <input name="title_size" type="range" min="20" max="56" step="1" value="30">
-              </label>
-            </fieldset>
-            <fieldset class="text-block-editor">
-              <legend>۴. متن بدنه و اصلی</legend>
-              <label>متن اصلی دعوت‌نامه یا آگهی<textarea name="description" maxlength="1600" rows="5" placeholder="متن اصلی مراسم را وارد کنید"></textarea></label>
-              <label>رنگ متن اصلی<input name="body_color" type="color" value="#344054" aria-label="رنگ متن اصلی"></label>
-              <label>قلم متن اصلی<select name="body_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
-              <label class="text-block-size-control">اندازه فونت متن اصلی: <output id="body-size-value">15</output> پیکسل
-                <input name="body_size" type="range" min="12" max="30" step="1" value="15">
-              </label>
-              <div class="form-grid">
-                <label>تاریخ مراسم<input name="date" maxlength="80" placeholder="تاریخ برگزاری مراسم"></label>
-                <label>ساعت مراسم<input name="time" maxlength="50" placeholder="ساعت برگزاری مراسم"></label>
-              </div>
-            </fieldset>
-            <fieldset class="text-block-editor">
-              <legend>۵. آدرس مکان</legend>
-              <label>نام مکان<input name="location" maxlength="160" placeholder="نام مسجد، تالار، سالن یا آرامستان"></label>
-              <label>نشانی کامل<input name="address" maxlength="300" placeholder="نشانی دقیق محل برگزاری"></label>
-              <label>رنگ آدرس مکان<input name="address_color" type="color" value="#344054" aria-label="رنگ آدرس مکان"></label>
-              <label>قلم آدرس مکان<select name="address_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
-              <label class="text-block-size-control">اندازه فونت آدرس: <output id="address-size-value">15</output> پیکسل
-                <input name="address_size" type="range" min="12" max="30" step="1" value="15">
-              </label>
-            </fieldset>
-            <fieldset class="text-block-editor">
-              <legend>۶. متن دلخواه</legend>
-              <label>توضیحات تکمیلی<textarea name="custom_text" maxlength="600" rows="3" placeholder="متن دلخواه و توضیحات تکمیلی"></textarea></label>
-              <label>رنگ متن دلخواه<input name="custom_color" type="color" value="#344054" aria-label="رنگ متن دلخواه"></label>
-              <label>قلم متن دلخواه<select name="custom_font"><option value="vazirmatn">وزیرمتن</option><option value="serif">کلاسیک</option><option value="tahoma">Tahoma</option></select></label>
-              <label class="text-block-size-control">اندازه فونت متن دلخواه: <output id="custom-size-value">15</output> پیکسل
-                <input name="custom_size" type="range" min="12" max="30" step="1" value="15">
-              </label>
-            </fieldset>
-            
-            </div>
-            <label class="legacy-host-field hidden">نام میزبان قدیمی<input name="host" maxlength="120"></label>
+            <div class="legacy-data-compat" hidden aria-hidden="true">
+              <select name="heading_preset"></select>
+              <input type="hidden" name="heading_text"><input type="hidden" name="heading_color" value="#a27a3c"><input type="hidden" name="heading_font" value="vazirmatn"><input type="hidden" name="heading_size" value="20">
+              <input type="hidden" name="intro_text"><input type="hidden" name="intro_color" value="#344054"><input type="hidden" name="intro_font" value="vazirmatn"><input type="hidden" name="intro_size" value="17">
+              <input type="hidden" name="card_title"><input type="hidden" name="title_color" value="#a27a3c"><input type="hidden" name="title_font" value="vazirmatn"><input type="hidden" name="title_size" value="30">
+              <input type="hidden" name="description"><input type="hidden" name="body_color" value="#344054"><input type="hidden" name="body_font" value="vazirmatn"><input type="hidden" name="body_size" value="15">
+              <input type="hidden" name="date"><input type="hidden" name="time"><input type="hidden" name="location"><input type="hidden" name="address"><input type="hidden" name="address_color" value="#344054"><input type="hidden" name="address_font" value="vazirmatn"><input type="hidden" name="address_size" value="15">
+              <input type="hidden" name="custom_text"><input type="hidden" name="custom_color" value="#344054"><input type="hidden" name="custom_font" value="vazirmatn"><input type="hidden" name="custom_size" value="15">
+              <output id="heading-size-value" hidden>20</output><output id="intro-size-value" hidden>17</output><output id="title-size-value" hidden>30</output><output id="body-size-value" hidden>15</output><output id="address-size-value" hidden>15</output><output id="custom-size-value" hidden>15</output>
+            </div>            <label class="legacy-host-field hidden">نام میزبان قدیمی<input name="host" maxlength="120"></label>
             <label>جهت کارت
               <select name="orientation" aria-label="جهت کارت">
                 <option value="portrait">عمودی</option>
@@ -233,14 +179,14 @@
             <fieldset class="advanced-design">
               <legend>تنظیمات پیشرفته طراحی</legend>
               <div class="form-grid">
-                <label>نوع قلم
+                <label>قلم پیش‌فرض متن
                   <select name="font_family">
                     <option value="vazirmatn">وزیرمتن</option>
                     <option value="serif">کلاسیک</option>
                     <option value="tahoma">Tahoma</option>
                   </select>
                 </label>
-                <label>چیدمان متن
+                <label>تراز پیش‌فرض متن
                   <select name="text_align">
                     <option value="center">وسط‌چین</option>
                     <option value="right">راست‌چین</option>
@@ -313,6 +259,6 @@
     </form>
   </section>
   <footer>© دعوت‌نامه — طراحی‌شده برای لحظه‌های خاص</footer>
-  <script type="module" src="./app.js?v=20261221-33"></script>
+  <script type="module" src="./app.js?v=20261221-34"></script>
 </body>
 </html>
