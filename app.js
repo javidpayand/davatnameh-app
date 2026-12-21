@@ -522,6 +522,21 @@ function preloadBackgroundImage(url){
   });
 }
 async function openOwnerCardPreview(invitation,slug=""){
+  // Flush pending autosave before reading the persisted design for the owner preview.
+  // Without this, switching tabs inside the 900ms debounce window shows stale text/layout.
+  if(editingInvitationId===invitation.id&&!$("design-editor").classList.contains("hidden")){
+    const hadPendingAutosave=designSaveTimer!==null;
+    clearTimeout(designSaveTimer);designSaveTimer=null;
+    if(designSaveInProgress)await new Promise(resolve=>designSaveWaiters.push(resolve));
+    if(hadPendingAutosave||designSavePending||designSaveLastError){
+      designSavePending=false;
+      await persistDesign({silent:true});
+    }
+    if(designSaveLastError){
+      message("پیش‌نمایش به‌روز نشد؛ ذخیره آخرین تغییرات ناموفق بود. اتصال را بررسی و دوباره ذخیره کنید.",true,$("editor-notice"));
+      return;
+    }
+  }
   const loadSequence=++cardPreviewLoadSequence;
   activeCardInvitation=invitation;publicSlug=slug||null;showCardView();
   const publishButton=$("publish-card-view"),shareButton=$("share-card-view");

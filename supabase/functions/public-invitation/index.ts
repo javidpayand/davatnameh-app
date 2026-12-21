@@ -41,7 +41,7 @@ async function resolvePublishedLink(slug: string) {
     return { error: "مهلت اعتبار این لینک به پایان رسیده است." };
   const { data: invitation, error: invitationError } = await db
     .from("invitations")
-    .select("id, title, status, published_at, template_id")
+    .select("id, title, status, published_at")
     .eq("id", link.invitation_id)
     .eq("status", "published")
     .maybeSingle();
@@ -59,12 +59,11 @@ Deno.serve(async (req: Request) => {
     const resolved = await resolvePublishedLink(slug);
     if (resolved.error) return json({ error: resolved.error }, 404);
     const invitation = resolved.invitation!;
-    const [{ data: design, error: designError }, templateResult] = await Promise.all([
-      db.from("invitation_designs").select("design_json, version, updated_at").eq("invitation_id", invitation.id).maybeSingle(),
-      invitation.template_id
-        ? db.from("invitation_templates").select("title, thumbnail, design_schema").eq("id", invitation.template_id).eq("is_active", true).maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-    ]);
+    const { data: design, error: designError } = await db
+      .from("invitation_designs")
+      .select("design_json, version, updated_at")
+      .eq("invitation_id", invitation.id)
+      .maybeSingle();
     if (designError) throw designError;
     const publicDesign = design?.design_json && typeof design.design_json === "object" ? { ...design.design_json } : {};
     const imagePath = typeof publicDesign.background_image_path === "string" ? publicDesign.background_image_path : "";
@@ -76,11 +75,6 @@ Deno.serve(async (req: Request) => {
       invitation: { title: invitation.title, published_at: invitation.published_at },
       design: publicDesign,
       design_version: design?.version ?? 1,
-      template: templateResult.data ? {
-        title: templateResult.data.title,
-        thumbnail: templateResult.data.thumbnail,
-        design_schema: templateResult.data.design_schema,
-      } : null,
     });
   } catch (error) {
     console.error("public-invitation error", error);

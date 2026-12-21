@@ -47,6 +47,11 @@ class Query {
   maybeSingle(){return this.exec(true);}
   async exec(single=false){
     if(this.action==="upsert" || this.action==="insert") {
+      if(this.action==="upsert" && this.table==="invitation_designs"){
+        const existing=rows.invitation_designs.find(row=>row.invitation_id===this.payload.invitation_id);
+        if(existing)Object.assign(existing,this.payload);
+        else rows.invitation_designs.push(this.payload);
+      }
       writes.push({table:this.table,action:this.action,payload:this.payload});
       if(this.action==="insert" && this.table==="invitations") return {data:{id:"browser-test-invitation"},error:null};
       return {data:null,error:null};
@@ -101,6 +106,16 @@ try {
   const initialMigratedText = await editor.innerText();
   if (!initialMigratedText.includes("متن اولیه") || !initialMigratedText.includes("متن اصلی آزمایشی")) throw new Error("Legacy invitation text was not migrated into the unified editor.");
   await editor.fill("متن ویرایش‌شده برای آزمون\nخط دوم");
+
+  // Switch to the owner card immediately, before the 900ms autosave debounce.
+  await page.locator('.app-tab[data-tab="card"]').click();
+  await page.locator("#card-view-card .rich-text-content").waitFor({state:"visible",timeout:5000});
+  const immediatePreviewText=await page.locator("#card-view-card .rich-text-content").innerText();
+  if(!immediatePreviewText.includes("متن ویرایش‌شده برای آزمون")) throw new Error("Owner card preview displayed stale content after an immediate tab switch: "+immediatePreviewText);
+  const previewWrite=await page.evaluate(()=>(window.__testWrites||[]).filter(write=>write.table==="invitation_designs"&&write.action==="upsert").at(-1)?.payload?.design_json);
+  if(!previewWrite?.rich_text_html?.includes("متن ویرایش‌شده برای آزمون")) throw new Error("Pending editor changes were not flushed before opening the card preview.");
+  await page.locator('.app-tab[data-tab="workspace"]').click();
+  await editor.waitFor({state:"visible"});
 
 
   await page.locator("#undo-design").waitFor({state:"visible"});
