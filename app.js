@@ -838,24 +838,31 @@ function ensureDecoration(card){
   return decoration;
 }
 function applyElementPositions(card,positions={}){
+  if(!card)return;
+  // Remove a previous content-driven minimum before measuring the current rich text.
+  card.style.minHeight="";
   const cardWidth=Math.max(1,card.clientWidth||card.getBoundingClientRect().width);
   card.querySelectorAll(".invitation-element").forEach(wrapper=>{
     wrapper.style.left="";wrapper.style.top="";wrapper.style.position="";wrapper.style.transform="";wrapper.style.width="";
     const key=wrapper.dataset.elementKey,point=positions&&positions[key];
-    if(point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))){
-      wrapper.style.width=key==="title"?"90%":"86%";
-      wrapper.style.position="absolute";
-      wrapper.style.transform="translate(-50%,-50%)";
-      let cardHeight=Math.max(1,card.clientHeight||card.getBoundingClientRect().height);
-      let elementHeight=Math.max(1,wrapper.offsetHeight);
-      if(elementHeight+32>cardHeight){card.style.minHeight=(elementHeight+32)+"px";cardHeight=Math.max(card.clientHeight,card.getBoundingClientRect().height);}
-      const halfWidth=wrapper.offsetWidth/2,halfHeight=wrapper.offsetHeight/2;
-      const minX=(halfWidth+12)/cardWidth*100,maxX=100-minX;
-      const minY=(halfHeight+12)/cardHeight*100,maxY=100-minY;
-      const x=Math.max(minX,Math.min(maxX,Number(point.x)));
-      const y=Math.max(minY,Math.min(maxY,Number(point.y)));
-      Object.assign(wrapper.style,{left:x+"%",top:y+"%"});
+    if(!point||!Number.isFinite(Number(point.x))||!Number.isFinite(Number(point.y)))return;
+    const targetWidth=key==="title"?"90%":key==="rich_text"?"92%":"86%";
+    wrapper.style.width=targetWidth;
+    wrapper.style.maxWidth="calc(100% - 32px)";
+    wrapper.style.position="absolute";
+    wrapper.style.transform="translate(-50%,-50%)";
+    let cardHeight=Math.max(1,card.clientHeight||card.getBoundingClientRect().height);
+    const elementHeight=Math.max(1,wrapper.offsetHeight);
+    if(elementHeight+48>cardHeight){
+      card.style.minHeight=(elementHeight+48)+"px";
+      cardHeight=Math.max(card.clientHeight,card.getBoundingClientRect().height);
     }
+    const halfWidth=wrapper.offsetWidth/2,halfHeight=wrapper.offsetHeight/2;
+    const minX=Math.min(50,(halfWidth+16)/cardWidth*100),maxX=100-minX;
+    const minY=Math.min(50,(halfHeight+24)/cardHeight*100),maxY=100-minY;
+    const x=Math.max(minX,Math.min(maxX,Number(point.x)));
+    const y=Math.max(minY,Math.min(maxY,Number(point.y)));
+    Object.assign(wrapper.style,{left:x+"%",top:y+"%"});
   });
   card.classList.toggle("position-mode",positionModeEnabled&&!card.closest(".public-page")?.classList.contains("hidden"));
 }
@@ -871,8 +878,8 @@ function positionFromPointer(card,event,wrapper){
   const rect=card.getBoundingClientRect();
   const width=Math.max(1,rect.width),height=Math.max(1,rect.height);
   const halfWidth=(wrapper?.offsetWidth||0)/2,halfHeight=(wrapper?.offsetHeight||0)/2;
-  const minX=(halfWidth+12)/width*100,maxX=100-minX;
-  const minY=(halfHeight+12)/height*100,maxY=100-minY;
+  const minX=Math.min(50,(halfWidth+16)/width*100),maxX=100-minX;
+  const minY=Math.min(50,(halfHeight+24)/height*100),maxY=100-minY;
   const rawX=((event.clientX-rect.left)/width)*100,rawY=((event.clientY-rect.top)/height)*100;
   return {x:Math.max(minX,Math.min(maxX,rawX)),y:Math.max(minY,Math.min(maxY,rawY))};
 }
