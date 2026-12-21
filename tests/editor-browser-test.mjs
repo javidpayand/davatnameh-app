@@ -111,6 +111,20 @@ try {
     return span?{text:span.textContent,weight:getComputedStyle(span).fontWeight}:null;
   });
   if(!selectedStyle||Number(selectedStyle.weight)<600) throw new Error("Bold did not apply to the selected text only: "+JSON.stringify(selectedStyle));
+  await page.getByRole("button",{name:"ضخیم"}).click();
+  const toggledOff=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor");
+    const span=[...root.querySelectorAll("span")].filter(el=>el.textContent==="ویرایش‌شده"&&!el.querySelector("span")).at(-1);
+    return span?getComputedStyle(span).fontWeight:null;
+  });
+  if(!toggledOff||Number(toggledOff)>=600) throw new Error("Bold toggle did not remove bold from the selected text: "+toggledOff);
+  await page.getByRole("button",{name:"ضخیم"}).click();
+  const toggledOn=await page.evaluate(()=>{
+    const root=document.querySelector("#rich-text-editor");
+    const span=[...root.querySelectorAll("span")].filter(el=>el.textContent==="ویرایش‌شده"&&!el.querySelector("span")).at(-1);
+    return span?getComputedStyle(span).fontWeight:null;
+  });
+  if(!toggledOn||Number(toggledOn)<600) throw new Error("Bold toggle did not reapply bold to the selected text: "+toggledOn);
   await page.locator("#rich-text-color").fill("#c62828");
   await page.locator("#rich-text-font").selectOption("Georgia");
   await page.locator("#rich-text-size").selectOption("24");
