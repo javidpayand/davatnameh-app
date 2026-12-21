@@ -90,7 +90,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#design-editor")?.dataset.designLoading === "false", null, {timeout:10000});
   const backgroundUrlField = page.locator('#design-form input[name="background_image"]');
   if (await backgroundUrlField.count() !== 1 || await backgroundUrlField.isVisible()) throw new Error("Manual background URL entry should be removed from the design screen.");
-  if (!(await page.locator("#background-image-file").isVisible())) throw new Error("The working background image upload control must remain visible.");
+  if (await page.locator("#background-image-file").count() !== 1 || !(await page.locator('label[for="background-image-file"]').isVisible())) throw new Error("The background image upload control and its visible label must remain available.");
   if (await page.locator(".background-upload-box").innerText().then(text=>!text.includes("JPG، PNG"))) throw new Error("Background upload instructions are missing.");
   const form = page.locator("#design-form");
   const editor = page.locator("#rich-text-editor");
