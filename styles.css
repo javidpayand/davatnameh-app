@@ -443,3 +443,10 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
   .rich-text-toolbar select,.rich-text-toolbar input[type=color]{width:100%;min-width:0}
   .rich-text-editor{min-height:250px;max-height:58vh;overscroll-behavior:contain}
 }
+
+.advanced-design-details{padding:0;overflow:hidden}
+.advanced-design-details>summary{min-height:48px;display:flex;align-items:center;padding:12px 16px;cursor:pointer;list-style:none;font-size:13px;font-weight:700;color:#245b43}
+.advanced-design-details>summary::-webkit-details-marker{display:none}
+.advanced-design-details>summary:after{content:"＋";margin-inline-start:auto;font-size:18px;color:#548b71}
+.advanced-design-details[open]>summary:after{content:"−"}
+.advanced-design-details>.form-grid{padding:4px 16px 16px}
