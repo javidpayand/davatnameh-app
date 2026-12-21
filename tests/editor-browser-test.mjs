@@ -166,3 +166,5 @@ try {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
 }
+
+// Unified rich-text editor migration and formatting regression coverage.
