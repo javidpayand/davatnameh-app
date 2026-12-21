@@ -121,10 +121,12 @@ try {
   if (await form.locator(".legacy-text-fields").isVisible()) throw new Error("Legacy six-block controls must not be visible in the new editor.");
   await editor.fill("متن نمونه برای قالب‌بندی\nخط دوم دعوت‌نامه");
   await editor.evaluate(el => {
-    const textNode = el.firstChild;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const textNode = walker.nextNode();
+    if (!textNode) throw new Error("No text node found for color formatting.");
     const range = document.createRange();
     range.setStart(textNode, 0);
-    range.setEnd(textNode, 4);
+    range.setEnd(textNode, Math.min(4, textNode.textContent.length));
     const selection = window.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
