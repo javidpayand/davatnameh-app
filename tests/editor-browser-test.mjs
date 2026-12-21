@@ -18,7 +18,7 @@ const server = createServer(async (req,res) => {
 await new Promise(resolve => server.listen(4173,"127.0.0.1",resolve));
 
 const mockModule = `
-const writes = [];
+const writes = [];\nwindow.__testWrites = writes;
 const user = { id:"browser-test-user", email:"browser-test@example.invalid", user_metadata:{full_name:"Browser Test"} };
 const rows = {
   profiles:[{full_name:"Browser Test",phone:null}],
@@ -106,7 +106,7 @@ try {
   const redoValue = await intro.inputValue();
   if (redoValue !== "متن ویرایش‌شده برای آزمون") throw new Error("Redo did not restore the edited intro text: " + redoValue);
   await page.waitForTimeout(1200);
-  if (!afterAutosave && !await page.locator("#design-save-status").textContent()) throw new Error("Autosave status was not rendered.");
+  if (!autosaveResult.status && !await page.locator("#design-save-status").textContent()) throw new Error("Autosave status was not rendered.");
   const fieldsets = await form.locator("fieldset.text-block-editor").count();
   if (fieldsets !== 6) throw new Error("Expected six fixed text blocks, found " + fieldsets);
   console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","autosave timer/status executes","undo restores prior value","redo restores edited value","six fixed text-block editors remain"],fieldsets,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
