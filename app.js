@@ -462,7 +462,7 @@ async function loadAdminUsers(){
   select.replaceChildren(fragment);
  }
  if(!users.length){
-  if(!select.options.length){const option=document.createElement("option");option.value="";option.textContent="کاربری ثبت نشده است.";select.append(option);}
+  const option=document.createElement("option");option.value="";option.textContent="کاربری ثبت نشده است.";select.replaceChildren(option);
   const empty=document.createElement("p");empty.className="empty-state";empty.textContent="کاربری ثبت نشده است.";detail.replaceChildren(empty);return;
  }
  select.value=users.some(user=>user.id===previousId)?previousId:users[0].id;
