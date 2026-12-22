@@ -66,16 +66,33 @@ function getClient() {
   });
 }
 async function loadProfile(user) {
+  // Start from a locked-down state until the database confirms the account role and permissions.
   currentUser = user;
+  currentRole = "user";
+  currentPermissions = {};
+  $("admin-users-section").classList.add("hidden");
   $("user-email").textContent = user.email || "—";
   $("user-name").textContent = user.user_metadata?.full_name || "کاربر";
-  $("user-role").textContent = "کاربر عادی";
-  currentRole = "user";
-  const [{data:profile},{data:roleRow},{data:permissionRows}] = await Promise.all([
+  $("user-role").textContent = "در حال بررسی دسترسی…";
+  const [profileResult, roleResult, permissionsResult] = await Promise.all([
     supabase.from("profiles").select("full_name,phone").eq("user_id",user.id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle(),
     supabase.from("user_permissions").select("permission_code,is_allowed").eq("user_id",user.id)
   ]);
+  // Never silently downgrade a failed authorization lookup to a normal account.
+  const lookupError = profileResult.error || roleResult.error || permissionsResult.error;
+  if (lookupError) {
+    currentUser = null;
+    currentRole = "user";
+    currentPermissions = {};
+    $("user-role").textContent = "دسترسی تأیید نشد";
+    showMode("login");
+    message("بررسی نقش و دسترسی حساب ناموفق بود. برای جلوگیری از ورود با سطح دسترسی نامشخص، دوباره تلاش کنید. " + lookupError.message,true);
+    throw lookupError;
+  }
+  const profile = profileResult.data;
+  const roleRow = roleResult.data;
+  const permissionRows = permissionsResult.data;
   if (profile?.full_name) $("user-name").textContent = profile.full_name;
   currentRole = ["admin","super_admin"].includes(roleRow?.role) ? roleRow.role : "user";
   currentPermissions = Object.fromEntries((permissionRows||[]).map(p=>[p.permission_code,p.is_allowed]));
