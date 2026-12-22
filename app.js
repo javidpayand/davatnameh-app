@@ -341,20 +341,20 @@ function parseInvitationEventDate(value){
   return null;
 }
 function isInvitationDatePast(value){const date=parseInvitationEventDate(value);if(!date)return false;const today=new Date();today.setHours(0,0,0,0);date.setHours(0,0,0,0);return date<today;}
-async function deleteInvitationPermanently(invitation){
+async function deleteInvitationPermanently(invitation,button=null){
  if(!currentUser||!supabase||!invitation?.id)return;
  const title=invitation.title||"این دعوت‌نامه";
  if(!confirm("دعوت‌نامه «"+title+"» برای همیشه حذف شود؟ لینک انتشار، طراحی، فهرست مدعوین و پاسخ‌های مرتبط نیز حذف خواهند شد. این عملیات برگشت‌پذیر نیست."))return;
- const button=Array.from(document.querySelectorAll(".dashboard-invitation-item .subtle-danger")).find(el=>el.closest(".dashboard-invitation-item")?.querySelector("strong")?.textContent===title);
  if(button){button.disabled=true;button.textContent="در حال حذف…";}
  try{
   const {data:design,error:designError}=await supabase.from("invitation_designs").select("design_json").eq("invitation_id",invitation.id).maybeSingle();if(designError)throw designError;
+  let storageWarning="";
+  if(design?.design_json?.background_image_path){try{await deleteStoredBackground(design.design_json.background_image_path,invitation.id);}catch(storageError){storageWarning=" تصویر زمینه پاک نشد: "+storageError.message;}}
   const {data,error}=await supabase.from("invitations").delete().eq("id",invitation.id).eq("owner_id",currentUser.id).select("id");if(error)throw error;
   if(!data?.length)throw new Error("حذف دعوت‌نامه از پایگاه داده تأیید نشد؛ ممکن است دسترسی کافی نداشته باشید.");
-  if(design?.design_json?.background_image_path){try{await deleteStoredBackground(design.design_json.background_image_path,invitation.id);}catch(storageError){console.warn("Invitation deleted; background cleanup failed:",storageError);}}
   if(activeCardInvitation?.id===invitation.id){activeCardInvitation=null;publicSlug=null;}
   if(editingInvitationId===invitation.id){editingInvitationId=null;editingInvitation=null;$("design-editor").classList.add("hidden");}
-  await loadWorkspace();message("دعوت‌نامه «"+title+"» و اطلاعات وابسته آن حذف شد.",false,$("workspace-notice"));
+  await loadWorkspace();message("دعوت‌نامه «"+title+"» و اطلاعات وابسته آن حذف شد."+storageWarning,!!storageWarning,$("workspace-notice"));
  }finally{if(button){button.disabled=false;button.textContent="حذف دائم";}}
 }
 async function loadWorkspace(){
@@ -369,7 +369,7 @@ async function loadWorkspace(){
  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="ویرایش طراحی";edit.addEventListener("click",()=>{activeCardInvitation=row;publicSlug=link?.slug||null;showWorkspace();openDesignEditor(row);});actions.append(edit);
  const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده کارت";view.addEventListener("click",()=>openOwnerCardPreview(row,link?.slug||""));actions.append(view);
  const manage=document.createElement("button");manage.type="button";manage.className="btn secondary";manage.textContent="مدیریت مدعوین و پاسخ‌ها";manage.addEventListener("click",()=>openRsvpManager(row).catch(e=>message("بارگذاری گزارش پاسخ‌ها ناموفق بود: "+e.message,true,$("rsvp-recipient-notice"))));actions.append(manage);
- const remove=document.createElement("button");remove.type="button";remove.className="btn subtle-danger";remove.textContent="حذف دائم";remove.addEventListener("click",()=>deleteInvitationPermanently(row).catch(error=>message("حذف دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"))));actions.append(remove);
+ const remove=document.createElement("button");remove.type="button";remove.className="btn subtle-danger";remove.textContent="حذف دائم";remove.addEventListener("click",event=>deleteInvitationPermanently(row,event.currentTarget).catch(error=>message("حذف دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"))));actions.append(remove);
  if(link){const share=document.createElement("button");share.type="button";share.className="btn secondary";share.textContent="ارسال لینک";share.addEventListener("click",()=>shareInvitation(row.title,link.slug,share));actions.append(share);}
  card.append(actions);list.append(card);});
 }
