@@ -110,6 +110,17 @@ try {
   if (await page.locator('#design-form label:has-text("قلم پیش‌فرض متن"), #design-form label:has-text("تراز پیش‌فرض متن"), #design-form label:has-text("رنگ تأکیدی"), #design-form label:has-text("رنگ پس‌زمینه")').count()) throw new Error("Removed advanced design settings are still visible.");
   if (await page.locator(".background-upload-box").innerText().then(text=>!text.includes("JPG، PNG"))) throw new Error("Background upload instructions are missing.");
   const form = page.locator("#design-form");
+  const orientationControl=form.locator('select[name="orientation"]');
+  await orientationControl.selectOption("landscape");
+  await page.waitForFunction(()=>{
+    const card=document.querySelector("#editor-preview-card"),r=card.getBoundingClientRect();
+    return card.dataset.orientation==="landscape" && r.width>r.height;
+  },null,{timeout:3000});
+  await orientationControl.selectOption("portrait");
+  await page.waitForFunction(()=>{
+    const card=document.querySelector("#editor-preview-card"),r=card.getBoundingClientRect();
+    return card.dataset.orientation==="portrait" && r.height>r.width;
+  },null,{timeout:3000});
   const editor = page.locator("#rich-text-editor");
   if (!(await editor.isVisible())) throw new Error("Unified rich-text editor is not visible.");
   const initialMigratedText = await editor.innerText();
@@ -304,7 +315,7 @@ try {
   if(mobileLayout.toolbarLeft < -1 || mobileLayout.toolbarRight > mobileLayout.viewport+1 || mobileLayout.editorLeft < -1 || mobileLayout.editorRight > mobileLayout.viewport+1) throw new Error("Rich-text controls exceed mobile viewport: "+JSON.stringify(mobileLayout));
 
   const richBlocks = await form.locator(".legacy-text-fields fieldset.text-block-editor").count();
-  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy compatibility values remain stored without duplicate fieldsets","selected text color formatting works","selected text size formatting works","cross-element partial selection survives toolbar focus","unselected text remains unchanged","single instance of each editor control","manual background URL field is hidden","background image upload remains available","template, theme, and preset-background galleries are removed","rich text is autosaved","long text stays inside the card"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
+  console.log(JSON.stringify({passed:true,checks:["editor opens with isolated Supabase mock","legacy six-block copy migrates into one visible editor","legacy compatibility values remain stored without duplicate fieldsets","selected text color formatting works","selected text size formatting works","cross-element partial selection survives toolbar focus","unselected text remains unchanged","single instance of each editor control","manual background URL field is hidden","background image upload remains available","template, theme, and preset-background galleries are removed","rich text is autosaved","long text stays inside the card","portrait and landscape orientation switch updates actual card dimensions"],richBlocks,undoValue,redoValue,saveStatus:await page.locator("#design-save-status").textContent()}));
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
