@@ -80,6 +80,7 @@ export function createClient(){
 }
 `;
 
+// Orientation assertions run before the long-content layout regression checks.
 const browser = await chromium.launch({headless:true,args:["--no-sandbox"]});
 try {
   const page = await browser.newPage({viewport:{width:1365,height:900}});
