@@ -341,39 +341,22 @@ function parseInvitationEventDate(value){
   return null;
 }
 function isInvitationDatePast(value){const date=parseInvitationEventDate(value);if(!date)return false;const today=new Date();today.setHours(0,0,0,0);date.setHours(0,0,0,0);return date<today;}
-async function deleteExpiredInvitations(){
-  const button=$("delete-expired-invitations"),notice=$("expired-invitations-notice");
-  if(!currentUser||!supabase)return;
-  button.disabled=true;button.textContent="در حال بررسی…";notice.classList.add("hidden");
-  try{
-    const {data:rows,error}=await supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null);
-    if(error)throw error;
-    if(!rows?.length){message("دعوت‌نامه‌ای برای بررسی وجود ندارد.",false,notice);return;}
-    const ids=rows.map(x=>x.id);
-    const {data:designRows,error:designError}=await supabase.from("invitation_designs").select("invitation_id,design_json").in("invitation_id",ids);
-    if(designError)throw designError;
-    const designs=new Map((designRows||[]).map(x=>[x.invitation_id,x.design_json||{}]));
-    const parseable=rows.filter(x=>parseInvitationEventDate(designs.get(x.id)?.date));
-    const expired=rows.filter(x=>isInvitationDatePast(designs.get(x.id)?.date));
-    if(!expired.length){message("کارت تاریخ‌گذشته‌ای با تاریخ قابل تشخیص پیدا نشد."+(rows.length>parseable.length?" "+(rows.length-parseable.length)+" کارت تاریخ قابل تشخیص ندارند یا سال آن‌ها ثبت نشده است؛ برای جلوگیری از حذف اشتباه، نگه داشته شدند.":""),false,notice);return;}
-    if(!confirm("تعداد "+expired.length+" کارت با تاریخ مراسمِ گذشته پیدا شد. با حذف آن‌ها، لینک‌ها، فهرست مدعوین و پاسخ‌های مرتبط نیز به‌صورت دائمی حذف می‌شوند. ادامه می‌دهید؟"))return;
-    let deleted=0;const failures=[];
-    for(const row of expired){
-      const design=designs.get(row.id)||{};
-      try{
-        if(design.background_image_path)await deleteStoredBackground(design.background_image_path,row.id);
-        const {data,error:deleteError}=await supabase.from("invitations").delete().eq("id",row.id).eq("owner_id",currentUser.id).select("id");
-        if(deleteError)throw deleteError;
-        if(data?.length)deleted++;
-        else failures.push(row.title+": حذف از پایگاه داده تأیید نشد.");
-      }catch(error){failures.push(row.title+": "+(error.message||"خطای نامشخص"));}
-    }
-    await loadWorkspace();
-    message(deleted+" کارت تاریخ‌گذشته حذف شد."+(failures.length?" "+failures.length+" مورد حذف نشد: "+failures.join(" | "):""),failures.length>0||storageWarnings>0,notice);
-  }catch(error){message("بررسی یا حذف کارت‌های تاریخ‌گذشته ناموفق بود: "+error.message,true,notice);}
-  finally{button.disabled=false;button.textContent="حذف کارت‌های تاریخ‌گذشته";}
+async function deleteInvitationPermanently(invitation,button=null){
+ if(!currentUser||!supabase||!invitation?.id)return;
+ const title=invitation.title||"این دعوت‌نامه";
+ if(!confirm("دعوت‌نامه «"+title+"» برای همیشه حذف شود؟ لینک انتشار، طراحی، فهرست مدعوین و پاسخ‌های مرتبط نیز حذف خواهند شد. این عملیات برگشت‌پذیر نیست."))return;
+ if(button){button.disabled=true;button.textContent="در حال حذف…";}
+ try{
+  const {data:design,error:designError}=await supabase.from("invitation_designs").select("design_json").eq("invitation_id",invitation.id).maybeSingle();if(designError)throw designError;
+  let storageWarning="";
+  if(design?.design_json?.background_image_path){try{await deleteStoredBackground(design.design_json.background_image_path,invitation.id);}catch(storageError){storageWarning=" تصویر زمینه پاک نشد: "+storageError.message;}}
+  const {data,error}=await supabase.from("invitations").delete().eq("id",invitation.id).eq("owner_id",currentUser.id).select("id");if(error)throw error;
+  if(!data?.length)throw new Error("حذف دعوت‌نامه از پایگاه داده تأیید نشد؛ ممکن است دسترسی کافی نداشته باشید.");
+  if(activeCardInvitation?.id===invitation.id){activeCardInvitation=null;publicSlug=null;}
+  if(editingInvitationId===invitation.id){editingInvitationId=null;editingInvitation=null;$("design-editor").classList.add("hidden");}
+  await loadWorkspace();message("دعوت‌نامه «"+title+"» و اطلاعات وابسته آن حذف شد."+storageWarning,!!storageWarning,$("workspace-notice"));
+ }finally{if(button){button.disabled=false;button.textContent="حذف دائم";}}
 }
-
 async function loadWorkspace(){
  if(!currentUser||!supabase)return;const list=$("invitation-list");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت اطلاعات…";list.append(loading);
  const {data:rows,error:re}=await supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false});
@@ -386,6 +369,7 @@ async function loadWorkspace(){
  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="ویرایش طراحی";edit.addEventListener("click",()=>{activeCardInvitation=row;publicSlug=link?.slug||null;showWorkspace();openDesignEditor(row);});actions.append(edit);
  const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده کارت";view.addEventListener("click",()=>openOwnerCardPreview(row,link?.slug||""));actions.append(view);
  const manage=document.createElement("button");manage.type="button";manage.className="btn secondary";manage.textContent="مدیریت مدعوین و پاسخ‌ها";manage.addEventListener("click",()=>openRsvpManager(row).catch(e=>message("بارگذاری گزارش پاسخ‌ها ناموفق بود: "+e.message,true,$("rsvp-recipient-notice"))));actions.append(manage);
+ const remove=document.createElement("button");remove.type="button";remove.className="btn subtle-danger";remove.textContent="حذف دائم";remove.addEventListener("click",event=>deleteInvitationPermanently(row,event.currentTarget).catch(error=>message("حذف دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"))));actions.append(remove);
  if(link){const share=document.createElement("button");share.type="button";share.className="btn secondary";share.textContent="ارسال لینک";share.addEventListener("click",()=>shareInvitation(row.title,link.slug,share));actions.append(share);}
  card.append(actions);list.append(card);});
 }
@@ -458,44 +442,34 @@ function adminUsersMessage(text,error=false){const el=$("admin-users-notice");if
 async function adminUsersAction(payload){const {data,error}=await supabase.functions.invoke("admin-users",{body:payload});if(error)throw error;if(data?.error)throw new Error(data.error);return data;}
 async function loadAdminUsers(){
  if(currentRole!=="super_admin"||!currentUser)return;
- const list=$("admin-users-list");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت کاربران…";list.append(loading);
- const data=await adminUsersAction({action:"list",page:1});list.replaceChildren();
- if(!data.users?.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="کاربری ثبت نشده است.";list.append(empty);return;}
+ const select=$("admin-user-select"),detail=$("admin-user-detail");if(!select||!detail)return;
+ const previousId=select.value;detail.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت کاربران…";detail.append(loading);
+ const data=await adminUsersAction({action:"list",page:1}),users=data.users||[];select.replaceChildren();
+ if(!users.length){const option=document.createElement("option");option.value="";option.textContent="کاربری ثبت نشده است.";select.append(option);detail.replaceChildren();const empty=document.createElement("p");empty.className="empty-state";empty.textContent="کاربری ثبت نشده است.";detail.append(empty);return;}
+ users.forEach(user=>{const option=document.createElement("option");option.value=user.id;option.textContent=(user.full_name||"بدون نام")+" — "+(user.email||"بدون ایمیل");select.append(option);});
+ select.value=users.some(user=>user.id===previousId)?previousId:users[0].id;
  const permissionLabels=[["dashboard","داشبورد مدیریتی"],["workspace","صفحه کاری و طراحی دعوت‌نامه"],["card","مشاهده و انتشار کارت"],["rsvp","مدیریت مدعوین و پاسخ‌ها"]];
- data.users.forEach(user=>{
-  const row=document.createElement("article");row.className="admin-user-row";
-  const info=document.createElement("div");info.className="admin-user-info";
-  const name=document.createElement("strong");name.textContent=user.full_name||"بدون نام";
-  const email=document.createElement("span");email.textContent="نام کاربری: "+(user.email||"بدون ایمیل");
-  const meta=document.createElement("small");meta.textContent="نقش: "+(user.role==="super_admin"?"سوپر مدیر":user.role==="admin"?"مدیر برنامه":"کاربر عادی")+(user.phone?" · همراه: "+user.phone:"")+" · ثبت‌نام: "+new Date(user.created_at).toLocaleDateString("fa-IR")+(user.last_sign_in_at?" · آخرین ورود: "+new Date(user.last_sign_in_at).toLocaleDateString("fa-IR"):" · هنوز وارد نشده");
-  info.append(name,email,meta);row.append(info);
-  const controls=document.createElement("div");controls.className="admin-user-controls";
-  const protectedUser=user.role==="super_admin";
-  const role=document.createElement("select");role.setAttribute("aria-label","نقش کاربر");[["user","کاربر عادی"],["admin","مدیر برنامه"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;role.append(o);});role.value=user.role==="super_admin"?"user":user.role;role.disabled=protectedUser;
-  role.addEventListener("change",async()=>{role.disabled=true;try{await adminUsersAction({action:"set-role",user_id:user.id,role:role.value});adminUsersMessage("نقش کاربر به‌روزرسانی شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);role.value=user.role==="super_admin"?"user":user.role;role.disabled=protectedUser;}});
-  controls.append(role);
-  const suspended=!!(user.banned_until&&new Date(user.banned_until)>new Date());
-  const status=document.createElement("button");status.type="button";status.className="btn secondary";status.textContent=suspended?"فعال‌سازی":"غیرفعال‌سازی";status.disabled=protectedUser;
-  status.addEventListener("click",async()=>{status.disabled=true;try{await adminUsersAction({action:"set-status",user_id:user.id,suspended:!suspended});adminUsersMessage(suspended?"حساب کاربر فعال شد.":"حساب کاربر غیرفعال شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);status.disabled=protectedUser;}});
-  controls.append(status);
+ const renderSelectedUser=()=>{
+  const user=users.find(item=>item.id===select.value);detail.replaceChildren();if(!user)return;
+  const row=document.createElement("article");row.className="admin-user-row";const info=document.createElement("div");info.className="admin-user-info";
+  const name=document.createElement("strong");name.textContent=user.full_name||"بدون نام";const email=document.createElement("span");email.textContent="نام کاربری: "+(user.email||"بدون ایمیل");
+  const meta=document.createElement("small");meta.textContent="نقش: "+(user.role==="super_admin"?"سوپر مدیر":user.role==="admin"?"مدیر برنامه":"کاربر عادی")+(user.phone?" · همراه: "+user.phone:"")+" · ثبت‌نام: "+new Date(user.created_at).toLocaleDateString("fa-IR")+(user.last_sign_in_at?" · آخرین ورود: "+new Date(user.last_sign_in_at).toLocaleDateString("fa-IR"):" · هنوز وارد نشده");info.append(name,email,meta);row.append(info);
+  const controls=document.createElement("div");controls.className="admin-user-controls";const protectedUser=user.role==="super_admin";
+  const role=document.createElement("select");role.setAttribute("aria-label","نقش کاربر");[["user","کاربر عادی"],["admin","مدیر برنامه"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;role.append(o);});role.value=protectedUser?"user":user.role;role.disabled=protectedUser;
+  role.addEventListener("change",async()=>{role.disabled=true;try{await adminUsersAction({action:"set-role",user_id:user.id,role:role.value});adminUsersMessage("نقش کاربر به‌روزرسانی شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);role.value=protectedUser?"user":user.role;role.disabled=protectedUser;}});controls.append(role);
+  const suspended=!!(user.banned_until&&new Date(user.banned_until)>new Date());const status=document.createElement("button");status.type="button";status.className="btn secondary";status.textContent=suspended?"فعال‌سازی":"غیرفعال‌سازی";status.disabled=protectedUser;
+  status.addEventListener("click",async()=>{status.disabled=true;try{await adminUsersAction({action:"set-status",user_id:user.id,suspended:!suspended});adminUsersMessage(suspended?"حساب کاربر فعال شد.":"حساب کاربر غیرفعال شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);status.disabled=protectedUser;}});controls.append(status);
   const recovery=document.createElement("button");recovery.type="button";recovery.className="btn secondary";recovery.textContent="ارسال لینک بازیابی رمز";recovery.disabled=protectedUser||!user.email;
-  recovery.addEventListener("click",async()=>{if(!confirm("لینک بازیابی رمز عبور برای "+user.email+" ارسال شود؟"))return;recovery.disabled=true;try{await adminUsersAction({action:"send-password-recovery",user_id:user.id});adminUsersMessage("درخواست ارسال لینک بازیابی ثبت شد.");}catch(e){adminUsersMessage(e.message,true);}finally{recovery.disabled=protectedUser||!user.email;}});
-  controls.append(recovery);
+  recovery.addEventListener("click",async()=>{if(!confirm("لینک بازیابی رمز عبور برای "+user.email+" ارسال شود؟"))return;recovery.disabled=true;try{await adminUsersAction({action:"send-password-recovery",user_id:user.id});adminUsersMessage("درخواست ارسال لینک بازیابی ثبت شد.");}catch(e){adminUsersMessage(e.message,true);}finally{recovery.disabled=protectedUser||!user.email;}});controls.append(recovery);
   const del=document.createElement("button");del.type="button";del.className="btn subtle-danger";del.textContent="حذف دائمی";del.disabled=protectedUser;
-  del.addEventListener("click",async()=>{if(!confirm("حساب «"+(user.full_name||user.email)+"» برای همیشه حذف شود؟ تمام دعوت‌نامه‌های متعلق به او به‌همراه لینک‌ها، فهرست مدعوین، پاسخ‌ها و تصاویرشان نیز دائماً حذف می‌شوند. سازمان‌های متعلق به او حذف می‌شوند؛ دعوت‌نامه‌های متعلق به سایر کاربران باقی می‌مانند. این عملیات برگشت‌پذیر نیست."))return;del.disabled=true;try{await adminUsersAction({action:"delete",user_id:user.id});adminUsersMessage("حساب کاربر حذف شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);del.disabled=protectedUser;}});
-  controls.append(del);row.append(controls);
-  if(!protectedUser){
-   const perms=document.createElement("div");perms.className="admin-user-permissions";const heading=document.createElement("strong");heading.textContent="دسترسی به بخش‌های برنامه";perms.append(heading);
-   const grid=document.createElement("div");grid.className="admin-permission-grid";
-   permissionLabels.forEach(([code,label])=>{const lab=document.createElement("label");const cb=document.createElement("input");cb.type="checkbox";cb.checked=user.permissions?.[code]!==false;cb.addEventListener("change",async()=>{cb.disabled=true;try{await adminUsersAction({action:"set-permission",user_id:user.id,permission_code:code,is_allowed:cb.checked});adminUsersMessage("دسترسی «"+label+"» به‌روزرسانی شد.");}catch(e){cb.checked=!cb.checked;adminUsersMessage(e.message,true);}finally{cb.disabled=false;}});lab.append(cb,document.createTextNode(label));grid.append(lab);});
-   perms.append(grid);row.append(perms);
-  }
-  list.append(row);
- });
- if(data.has_more){const note=document.createElement("p");note.className="admin-users-help";note.textContent="فهرست فعلی ۲۰۰ کاربر اول را نشان می‌دهد.";list.append(note);}
+  del.addEventListener("click",async()=>{if(!confirm("حساب «"+(user.full_name||user.email)+"» برای همیشه حذف شود؟ تمام دعوت‌نامه‌های متعلق به او به‌همراه لینک‌ها، فهرست مدعوین، پاسخ‌ها و تصاویرشان نیز دائماً حذف می‌شوند. سازمان‌های متعلق به او حذف می‌شوند؛ دعوت‌نامه‌های متعلق به سایر کاربران باقی می‌مانند. این عملیات برگشت‌پذیر نیست."))return;del.disabled=true;try{await adminUsersAction({action:"delete",user_id:user.id});adminUsersMessage("حساب کاربر حذف شد.");await loadAdminUsers();}catch(e){adminUsersMessage(e.message,true);del.disabled=protectedUser;}});controls.append(del);row.append(controls);
+  if(!protectedUser){const perms=document.createElement("div");perms.className="admin-user-permissions";const heading=document.createElement("strong");heading.textContent="دسترسی به بخش‌های برنامه";perms.append(heading);const grid=document.createElement("div");grid.className="admin-permission-grid";
+   permissionLabels.forEach(([code,label])=>{const lab=document.createElement("label");const cb=document.createElement("input");cb.type="checkbox";cb.checked=user.permissions?.[code]!==false;cb.addEventListener("change",async()=>{cb.disabled=true;try{await adminUsersAction({action:"set-permission",user_id:user.id,permission_code:code,is_allowed:cb.checked});adminUsersMessage("دسترسی «"+label+"» به‌روزرسانی شد.");}catch(e){cb.checked=!cb.checked;adminUsersMessage(e.message,true);}finally{cb.disabled=false;}});lab.append(cb,document.createTextNode(label));grid.append(lab);});perms.append(grid);row.append(perms);}
+  detail.append(row);if(data.has_more){const note=document.createElement("p");note.className="admin-users-help";note.textContent="فهرست فعلی ۲۰۰ کاربر اول را نشان می‌دهد.";detail.append(note);}
+ };
+ select.onchange=renderSelectedUser;renderSelectedUser();
 }
 $("refresh-admin-users").addEventListener("click",()=>loadAdminUsers().catch(e=>adminUsersMessage(e.message,true)));
-
 function showPublicPage(){document.body.classList.add("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("card-view-page").classList.add("hidden");$("app-tabs").classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.remove("hidden");}
 function renderCardSurface(card,details,title,design={}){
   renderInvitationText(card,design.card_title||title||"دعوت‌نامه",design,details);
@@ -610,7 +584,7 @@ async function openDesignEditor(invitation) {
   notice.classList.add("hidden");
   panel.dataset.designLoading="true";
   panel.classList.remove("hidden");
-  panel.scrollIntoView({behavior:"smooth",block:"start"});
+  requestAnimationFrame(()=>panel.scrollIntoView({behavior:"auto",block:"start"}));
 
   const applyFormValues=(design={})=>{
     editingDesign=withInvitationCopyDefaults(design&&typeof design==="object"?design:{});
@@ -920,7 +894,7 @@ function renderDesignPreview(scroll=true){
   const notice=$("editor-notice");
   try{
     if(!form||!card||!details)throw new Error("بخش نمایش زنده در صفحه پیدا نشد.");
-    const design={...collectDesignForm(),background_image_signed_url:editingDesign.background_image_signed_url||""};
+    const design={...collectDesignForm(),background_image_signed_url:editingDesign.background_image_signed_url||"",background_image_preview_url:editingDesign.background_image_preview_url||""};
     renderInvitationText(card,form.elements.card_title.value.trim()||"عنوان دعوت‌نامه",design,details);
     applyDesignStyles(card,design);
     applyElementPositions(card,design.element_positions||{});
@@ -1272,7 +1246,7 @@ async function start() {
 document.addEventListener("click",e=>{const target=e.target.closest("[data-show]"); if(target) showMode(target.dataset.show);});
 $("back-home").addEventListener("click",showHome);
 $("refresh-invitations").addEventListener("click",()=>loadWorkspace().catch(e=>message(e.message,true,$("workspace-notice"))));
-$("delete-expired-invitations").addEventListener("click",deleteExpiredInvitations);
+
 
 $("rsvp-recipient-form").addEventListener("submit",async e=>{e.preventDefault();if(!activeRsvpInvitation||!currentUser)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form),name=String(f.get("name")||"").trim(),phone=normalizePhone(f.get("phone"));if(name.length<2||phone.length<7)return message("نام و شماره همراه معتبر وارد کنید.",true,$("rsvp-recipient-notice"));button.disabled=true;try{const {data:recipient,error}=await supabase.from("invitation_recipients").insert({invitation_id:activeRsvpInvitation.id,name,phone}).select("id").single();if(error)throw error;const {data:oldGuests}=await supabase.from("invitation_guests").select("id").eq("invitation_id",activeRsvpInvitation.id).eq("phone",phone).is("recipient_id",null).order("created_at",{ascending:false}).limit(1);if(oldGuests?.length)await supabase.from("invitation_guests").update({recipient_id:recipient.id}).eq("id",oldGuests[0].id);form.reset();message("مدعو با موفقیت اضافه شد.",false,$("rsvp-recipient-notice"));await refreshRsvpManager();await loadWorkspace();}catch(error){message(error.message.includes("invitation_recipients_invitation_phone_key")?"این شماره قبلاً برای همین دعوت‌نامه ثبت شده است.":error.message,true,$("rsvp-recipient-notice"));}finally{button.disabled=false;}});
 $("export-rsvp-csv").addEventListener("click",()=>{if(!activeRsvpInvitation)return;const rs=cachedRecipients.filter(r=>r.invitation_id===activeRsvpInvitation.id),rows=[["نام","شماره همراه","وضعیت","تعداد همراهان","پیام","زمان پاسخ"],...rs.map(r=>{const x=getRecipientResponse(r,cachedRsvpGuests).rsvp;return [r.name,r.phone,rsvpLabel(x?.response),x?.guests_count??"",x?.note??"",x?.created_at??""];})],csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="invitees-"+activeRsvpInvitation.id+".csv";a.click();URL.revokeObjectURL(url);});

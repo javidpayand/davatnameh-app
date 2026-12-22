@@ -89,6 +89,7 @@ try {
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(() => document.querySelector("#app-tabs") && !document.querySelector("#app-tabs").classList.contains("hidden"),{timeout:15000}).catch(()=>{});
+  if(!(await page.locator(".dashboard-dropdown").evaluate(el=>el.open))) await page.locator(".dashboard-dropdown > summary").click();
   await page.locator("#invitation-list .invitation-item").waitFor({state:"visible",timeout:10000});
   await page.getByRole("button",{name:"ویرایش طراحی"}).click();
   await page.locator("#design-editor").waitFor({state:"visible"});
@@ -98,7 +99,15 @@ try {
   const backgroundUrlField = page.locator('#design-form input[name="background_image"]');
   if (await backgroundUrlField.count() !== 1 || await backgroundUrlField.isVisible()) throw new Error("Manual background URL entry should be removed from the design screen.");
   if (await page.locator("#background-image-file").count() !== 1 || !(await page.locator(".background-upload-box > label").isVisible())) throw new Error("The background image upload control and its visible label must remain available.");
+  await page.locator("#background-image-file").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pZ8AAAAASUVORK5CYII=","base64")});
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector("#editor-preview-card")).backgroundImage.includes("blob:"),null,{timeout:3000});
+  await page.locator("#remove-background-image").click();
+
   if (await page.locator("#template-select, #template-gallery, #draft-background-gallery, #background-preset-gallery, .theme-picker").count()) throw new Error("Template, theme preset, and preset-background selectors must be removed.");
+  if (await page.locator("#delete-expired-invitations").count()) throw new Error("Expired-invitation bulk deletion control should be removed.");
+  if (await page.locator(".dashboard-dropdown").count()!==1) throw new Error("Invitation summary should be a collapsible dashboard section.");
+  if (await page.locator("#admin-user-select").count()!==1) throw new Error("Admin user management should use a user dropdown.");
+  if (await page.locator('#design-form label:has-text("قلم پیش‌فرض متن"), #design-form label:has-text("تراز پیش‌فرض متن"), #design-form label:has-text("رنگ تأکیدی"), #design-form label:has-text("رنگ پس‌زمینه")').count()) throw new Error("Removed advanced design settings are still visible.");
   if (await page.locator(".background-upload-box").innerText().then(text=>!text.includes("JPG، PNG"))) throw new Error("Background upload instructions are missing.");
   const form = page.locator("#design-form");
   const editor = page.locator("#rich-text-editor");
@@ -277,6 +286,8 @@ try {
   await page.locator("#toggle-position-mode").click();
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(150);
+  const toolbarColumnCount=await page.locator(".rich-text-toolbar").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  if(toolbarColumnCount!==4) throw new Error("Mobile rich-text toolbar should have four columns; found "+toolbarColumnCount);
   const mobileLayout = await page.evaluate(() => {
     const form=document.querySelector("#design-form"),preview=document.querySelector("#editor-preview-wrap");
     const toolbar=document.querySelector(".rich-text-toolbar"),editor=document.querySelector("#rich-text-editor");

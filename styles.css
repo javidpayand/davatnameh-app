@@ -385,3 +385,40 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
  .design-editor-layout>.design-form,.design-editor-layout>.editor-preview-wrap{min-width:0}
  .editor-actions{position:relative}
 }
+
+/* Dashboard and mobile editor polish — 2026-12-22 */
+.dashboard-dropdown{margin-top:22px;border:1px solid #e1e9e1;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(23,59,51,.04)}
+.dashboard-dropdown-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;cursor:pointer;list-style:none}
+.dashboard-dropdown-summary::-webkit-details-marker{display:none}
+.dashboard-dropdown-summary>span:first-child{display:grid;gap:4px}
+.dashboard-dropdown-summary strong{font-size:17px;color:#23483c}
+.dashboard-dropdown-actions{display:flex;align-items:center;gap:12px}
+.dropdown-chevron{font-size:24px;color:#548b71;transition:transform .15s ease}
+.dashboard-dropdown[open] .dropdown-chevron{transform:rotate(180deg)}
+.dashboard-dropdown-content{padding:0 14px 14px;border-top:1px solid #edf1ec}
+.dashboard-dropdown .invitation-list{padding-top:12px}
+.dashboard-invitation-item .invitation-actions .subtle-danger{background:#fff0ee;color:#a33b30;border:1px solid #f0d2cd}
+.dashboard-invitation-item .invitation-actions .subtle-danger:hover{background:#ffe7e2}
+.admin-user-picker-label{display:block;margin:12px 0 7px;font-size:13px;font-weight:700;color:#355b4b}
+.admin-user-select{width:100%;min-height:48px;padding:10px 13px;border:1px solid #d8e3d9;border-radius:11px;background:#fbfdfb;color:#23483c;font:inherit}
+.admin-user-detail{margin-top:12px;min-width:0}
+#design-editor{scroll-margin-top:12px;overflow-anchor:none;contain:layout style}
+.design-editor-layout,.design-form,.editor-preview-wrap{min-width:0;overflow-anchor:none}
+#editor-preview-card{transition:none!important;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .dashboard-dropdown-summary{padding:13px}.dashboard-dropdown-summary strong{font-size:15px}
+ .dashboard-dropdown-actions{gap:7px}.dashboard-dropdown-actions .btn{padding:8px 10px;font-size:11px}
+ .dashboard-dropdown-content{padding-inline:9px}
+ .dashboard-invitation-item .invitation-actions .btn{flex:1 1 calc(50% - 8px);min-width:0}
+ .admin-user-select{font-size:13px}
+ .rich-text-toolbar{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;align-items:stretch}
+ .rich-text-toolbar label{grid-column:span 2;min-width:0;width:100%;font-size:10px}
+ .rich-text-toolbar button{grid-column:span 1;min-width:0;width:100%;min-height:36px;padding:6px 3px;font-size:10px;line-height:1.35;white-space:normal}
+ .rich-text-toolbar input[type=color],.rich-text-toolbar select{min-height:36px;height:36px;padding:3px;font-size:11px}
+ .design-editor-layout{display:flex!important;flex-direction:column!important;gap:12px!important}
+ .design-editor-layout>.design-form{order:1!important}
+ .design-editor-layout>.editor-preview-wrap{order:2!important;position:relative!important;top:auto!important;max-height:none!important;overflow:visible!important}
+ #editor-preview-card{aspect-ratio:3/4;min-height:0;transition:none!important}
+ #editor-preview-card[data-orientation="landscape"]{aspect-ratio:4/3}
+}
+.dashboard-dropdown-tools{display:flex;justify-content:flex-end;padding-top:10px}
