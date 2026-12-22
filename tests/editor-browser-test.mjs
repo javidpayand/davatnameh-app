@@ -99,6 +99,10 @@ try {
   if (await backgroundUrlField.count() !== 1 || await backgroundUrlField.isVisible()) throw new Error("Manual background URL entry should be removed from the design screen.");
   if (await page.locator("#background-image-file").count() !== 1 || !(await page.locator(".background-upload-box > label").isVisible())) throw new Error("The background image upload control and its visible label must remain available.");
   if (await page.locator("#template-select, #template-gallery, #draft-background-gallery, #background-preset-gallery, .theme-picker").count()) throw new Error("Template, theme preset, and preset-background selectors must be removed.");
+  if (await page.locator("#delete-expired-invitations").count()) throw new Error("Expired-invitation bulk deletion control should be removed.");
+  if (await page.locator(".dashboard-dropdown").count()!==1) throw new Error("Invitation summary should be a collapsible dashboard section.");
+  if (await page.locator("#admin-user-select").count()!==1) throw new Error("Admin user management should use a user dropdown.");
+  if (await page.locator('#design-form label:has-text("قلم پیش‌فرض متن"), #design-form label:has-text("تراز پیش‌فرض متن"), #design-form label:has-text("رنگ تأکیدی"), #design-form label:has-text("رنگ پس‌زمینه")').count()) throw new Error("Removed advanced design settings are still visible.");
   if (await page.locator(".background-upload-box").innerText().then(text=>!text.includes("JPG، PNG"))) throw new Error("Background upload instructions are missing.");
   const form = page.locator("#design-form");
   const editor = page.locator("#rich-text-editor");

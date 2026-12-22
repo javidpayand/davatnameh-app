@@ -81,12 +81,14 @@
     <section id="dashboard" class="dashboard hidden">
       <div class="dashboard-head"><div><span class="eyebrow">مرکز مدیریت دعوت‌نامه‌ها</span><h2>خوش آمدید، <span id="user-name">کاربر</span></h2></div><button id="logout" class="btn secondary">خروج</button></div>
       <div class="account-card"><div><small>ایمیل حساب</small><strong id="user-email">—</strong></div><div><small>نوع حساب</small><strong id="user-role">کاربر عادی</strong></div></div>
-      <section class="dashboard-invitations" aria-labelledby="dashboard-invitations-title"><div class="section-title"><div><span class="eyebrow">نمای کلی</span><h3 id="dashboard-invitations-title">خلاصه دعوت‌نامه‌های شما</h3></div><div class="invitation-list-actions"><button id="delete-expired-invitations" class="btn secondary" type="button">حذف کارت‌های تاریخ‌گذشته</button><button id="refresh-invitations" class="btn secondary" type="button">به‌روزرسانی</button></div></div><p id="expired-invitations-notice" class="notice hidden" role="status"></p><div id="invitation-list" class="invitation-list"><p class="empty-state">در حال دریافت دعوت‌نامه‌ها…</p></div></section>
+      <details class="dashboard-invitations dashboard-dropdown" aria-labelledby="dashboard-invitations-title"><summary class="dashboard-dropdown-summary"><span><span class="eyebrow">نمای کلی</span><strong id="dashboard-invitations-title">خلاصه دعوت‌نامه‌های شما</strong></span><span class="dashboard-dropdown-actions"><button id="refresh-invitations" class="btn secondary" type="button">به‌روزرسانی</button><span class="dropdown-chevron" aria-hidden="true">⌄</span></span></summary><div class="dashboard-dropdown-content"><div id="invitation-list" class="invitation-list"><p class="empty-state">در حال دریافت دعوت‌نامه‌ها…</p></div></div></details>
       <section id="admin-users-section" class="admin-users-section hidden" aria-labelledby="admin-users-title">
         <div class="section-title"><div><span class="eyebrow">ویژه سوپر مدیر</span><h3 id="admin-users-title">مدیریت کاربران و دسترسی‌ها</h3></div><button id="refresh-admin-users" class="btn secondary" type="button">به‌روزرسانی کاربران</button></div>
         <p class="admin-users-help">فقط سوپر مدیر می‌تواند نقش کاربران، دسترسی بخش‌ها، وضعیت حساب و حذف دائمی را مدیریت کند. نقش مدیر برنامه برای ساخت، طراحی و انتشار دعوت‌نامه است. نام کاربری همان ایمیل ثبت‌شده است؛ بازیابی رمز از طریق ارسال لینک به ایمیل انجام می‌شود. حساب‌های سوپر مدیر از این فهرست قابل تغییر یا حذف نیستند.</p>
         <div id="admin-users-notice" class="notice hidden" role="status"></div>
-        <div id="admin-users-list" class="admin-users-list"><p class="empty-state">برای دریافت فهرست کاربران، به‌روزرسانی را انتخاب کنید.</p></div>
+        <label class="admin-user-picker-label" for="admin-user-select">انتخاب کاربر</label>
+        <select id="admin-user-select" class="admin-user-select" aria-label="انتخاب کاربر برای مدیریت"><option value="">برای دریافت فهرست کاربران، به‌روزرسانی را انتخاب کنید.</option></select>
+        <div id="admin-user-detail" class="admin-user-detail"><p class="empty-state">پس از دریافت فهرست، یک کاربر را انتخاب کنید.</p></div>
       </section>
     <section id="rsvp-page" class="rsvp-page hidden" aria-labelledby="rsvp-manager-title">
       <div class="rsvp-page-head">
@@ -157,22 +159,10 @@
 <details class="advanced-design advanced-design-details">
               <summary>تنظیمات پیشرفته طراحی</summary>
               <div class="form-grid">
-                <label>قلم پیش‌فرض متن
-                  <select name="font_family">
-                    <option value="vazirmatn">وزیرمتن</option>
-                    <option value="serif">کلاسیک</option>
-                    <option value="tahoma">Tahoma</option>
-                  </select>
-                </label>
-                <label>تراز پیش‌فرض متن
-                  <select name="text_align">
-                    <option value="center">وسط‌چین</option>
-                    <option value="right">راست‌چین</option>
-                    <option value="left">چپ‌چین</option>
-                  </select>
-                </label>
-                <label>رنگ تأکیدی<input name="accent_color" type="color" value="#a27a3c"></label>
-                <label>رنگ پس‌زمینه<input name="background_color" type="color" value="#fffdf5"></label>
+                <input type="hidden" name="font_family" value="vazirmatn">
+                <input type="hidden" name="text_align" value="center">
+                <input type="hidden" name="accent_color" value="#a27a3c">
+                <input type="hidden" name="background_color" value="#fffdf5">
                 <input name="background_image" type="hidden" value="">
                 <div class="background-upload-box">
                   <label for="background-image-file">یا تصویر دلخواه را از دستگاه انتخاب کنید</label>
