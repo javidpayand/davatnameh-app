@@ -469,6 +469,7 @@ async function loadAdminUsers(){
  };
  select.onchange=renderSelectedUser;renderSelectedUser();
 }
+$("refresh-admin-users").addEventListener("click",()=>loadAdminUsers().catch(e=>adminUsersMessage(e.message,true)));
 function showPublicPage(){document.body.classList.add("guest-mode");ui.welcome.classList.add("hidden");ui.auth.classList.add("hidden");ui.dashboard.classList.add("hidden");workspacePage().classList.add("hidden");$("card-view-page").classList.add("hidden");$("app-tabs").classList.add("hidden");$("rsvp-page").classList.add("hidden");$("public-invitation").classList.remove("hidden");}
 function renderCardSurface(card,details,title,design={}){
   renderInvitationText(card,design.card_title||title||"دعوت‌نامه",design,details);
