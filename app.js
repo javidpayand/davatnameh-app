@@ -443,10 +443,28 @@ async function adminUsersAction(payload){const {data,error}=await supabase.funct
 async function loadAdminUsers(){
  if(currentRole!=="super_admin"||!currentUser)return;
  const select=$("admin-user-select"),detail=$("admin-user-detail");if(!select||!detail)return;
- const previousId=select.value;detail.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت کاربران…";detail.append(loading);
- const data=await adminUsersAction({action:"list",page:1}),users=data.users||[];select.replaceChildren();
- if(!users.length){const option=document.createElement("option");option.value="";option.textContent="کاربری ثبت نشده است.";select.append(option);detail.replaceChildren();const empty=document.createElement("p");empty.className="empty-state";empty.textContent="کاربری ثبت نشده است.";detail.append(empty);return;}
- users.forEach(user=>{const option=document.createElement("option");option.value=user.id;option.textContent=(user.full_name||"بدون نام")+" — "+(user.email||"بدون ایمیل");select.append(option);});
+ // Refresh data before touching the visible panel. Replacing the detail with a
+ // temporary loading row causes scroll anchoring and a visible jump on mobile.
+ const previousId=select.value;
+ detail.setAttribute("aria-busy","true");
+ let data;
+ try {
+  data=await adminUsersAction({action:"list",page:1});
+ } finally {
+  detail.removeAttribute("aria-busy");
+ }
+ const users=data.users||[];
+ const nextOptions=users.map(user=>({id:user.id,label:(user.full_name||"بدون نام")+" — "+(user.email||"بدون ایمیل")}));
+ const optionsMatch=select.options.length===nextOptions.length&&nextOptions.every((item,index)=>select.options[index]?.value===item.id&&select.options[index]?.textContent===item.label);
+ if(!optionsMatch) {
+  const fragment=document.createDocumentFragment();
+  nextOptions.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.label;fragment.append(option);});
+  select.replaceChildren(fragment);
+ }
+ if(!users.length){
+  if(!select.options.length){const option=document.createElement("option");option.value="";option.textContent="کاربری ثبت نشده است.";select.append(option);}
+  const empty=document.createElement("p");empty.className="empty-state";empty.textContent="کاربری ثبت نشده است.";detail.replaceChildren(empty);return;
+ }
  select.value=users.some(user=>user.id===previousId)?previousId:users[0].id;
  const permissionLabels=[["dashboard","داشبورد مدیریتی"],["workspace","صفحه کاری و طراحی دعوت‌نامه"],["card","مشاهده و انتشار کارت"],["rsvp","مدیریت مدعوین و پاسخ‌ها"]];
  const renderSelectedUser=()=>{
