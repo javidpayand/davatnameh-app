@@ -871,7 +871,11 @@ function applyDesignStyles(card,design){
   card.style.backgroundSize="cover";
   card.style.backgroundPosition="center";
   card.dataset.layout=["classic","compact","poster"].includes(design.card_layout)?design.card_layout:"classic";
-  card.dataset.orientation=design.orientation==="landscape"?"landscape":"portrait";
+  const orientation=design.orientation==="landscape"?"landscape":"portrait";
+  card.dataset.orientation=orientation;
+  card.style.setProperty("aspect-ratio",orientation==="landscape"?"4 / 3":"3 / 4","important");
+  card.style.setProperty("height","auto","important");
+  card.style.setProperty("min-height","0","important");
   card.dataset.frame=["none","gold","double"].includes(design.frame_style)?design.frame_style:"gold";
   const titleColor=/^#[0-9a-f]{6}$/i.test(design.title_color||"")?design.title_color:(accent||"#a27a3c");
   const bodyColor=/^#[0-9a-f]{6}$/i.test(design.body_color||"")?design.body_color:"#344054";
@@ -914,6 +918,12 @@ window.addEventListener("resize",()=>{
   editorPositionResizeFrame=requestAnimationFrame(()=>{
     if($("design-editor")?.classList.contains("hidden"))return;
     const design=collectDesignForm();
+    for(const card of document.querySelectorAll("#editor-preview-card,#card-view-card,#public-card")){
+      const orientation=card.dataset.orientation==="landscape"?"landscape":"portrait";
+      card.style.setProperty("height","auto","important");
+      card.style.setProperty("aspect-ratio",orientation==="landscape"?"4 / 3":"3 / 4","important");
+      card.style.setProperty("min-height","0","important");
+    }
     applyElementPositions($("editor-preview-card"),design.element_positions||{});
   });
 });

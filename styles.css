@@ -422,3 +422,8 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
  #editor-preview-card[data-orientation="landscape"]{aspect-ratio:4/3}
 }
 .dashboard-dropdown-tools{display:flex;justify-content:flex-end;padding-top:10px}
+
+
+/* Release 20261222-41: enforce the selected invitation orientation in every preview surface. */
+#editor-preview-card[data-orientation="landscape"],#card-view-card[data-orientation="landscape"],#public-card[data-orientation="landscape"]{aspect-ratio:4/3!important;min-height:0!important}
+#editor-preview-card[data-orientation="portrait"],#card-view-card[data-orientation="portrait"],#public-card[data-orientation="portrait"]{aspect-ratio:3/4!important;min-height:0!important}
