@@ -873,11 +873,9 @@ function applyDesignStyles(card,design){
   card.dataset.layout=["classic","compact","poster"].includes(design.card_layout)?design.card_layout:"classic";
   const orientation=design.orientation==="landscape"?"landscape":"portrait";
   card.dataset.orientation=orientation;
-  const cardWidth=card.getBoundingClientRect().width||card.clientWidth;
   card.style.setProperty("aspect-ratio",orientation==="landscape"?"4 / 3":"3 / 4","important");
+  card.style.setProperty("height","auto","important");
   card.style.setProperty("min-height","0","important");
-  if(cardWidth>0)card.style.setProperty("height",`${cardWidth/(orientation==="landscape"?(4/3):(3/4))}px`,"important");
-  else card.style.removeProperty("height");
   card.dataset.frame=["none","gold","double"].includes(design.frame_style)?design.frame_style:"gold";
   const titleColor=/^#[0-9a-f]{6}$/i.test(design.title_color||"")?design.title_color:(accent||"#a27a3c");
   const bodyColor=/^#[0-9a-f]{6}$/i.test(design.body_color||"")?design.body_color:"#344054";
@@ -922,8 +920,7 @@ window.addEventListener("resize",()=>{
     const design=collectDesignForm();
     for(const card of document.querySelectorAll("#editor-preview-card,#card-view-card,#public-card")){
       const orientation=card.dataset.orientation==="landscape"?"landscape":"portrait";
-      const width=card.getBoundingClientRect().width||card.clientWidth;
-      if(width>0)card.style.setProperty("height",`${width/(orientation==="landscape"?(4/3):(3/4))}px`,"important");
+      card.style.setProperty("height","auto","important");
       card.style.setProperty("aspect-ratio",orientation==="landscape"?"4 / 3":"3 / 4","important");
       card.style.setProperty("min-height","0","important");
     }
