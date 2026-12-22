@@ -421,3 +421,4 @@ body.guest-mode #public-invitation .public-card{margin:0 auto}
  #editor-preview-card{aspect-ratio:3/4;min-height:0;transition:none!important}
  #editor-preview-card[data-orientation="landscape"]{aspect-ratio:4/3}
 }
+.dashboard-dropdown-tools{display:flex;justify-content:flex-end;padding-top:10px}
