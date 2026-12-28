@@ -1308,7 +1308,7 @@ $("new-invitation-form").addEventListener("submit",async e=>{
 $("logout").addEventListener("click",async()=>{const {error}=await supabase.auth.signOut(); if(error) message(error.message,true);});
 window.addEventListener("online",()=>ui.connection.textContent="آنلاین");
 window.addEventListener("offline",()=>ui.connection.textContent="آفلاین — امکانات حساب نیازمند اینترنت است");
-if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 $("rsvp-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!publicSlug)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form);
   button.disabled=true;button.textContent="در حال ثبت…";
