@@ -149,16 +149,20 @@
               <input type="hidden" name="date"><input type="hidden" name="time"><input type="hidden" name="location"><input type="hidden" name="address"><input type="hidden" name="address_color" value="#344054"><input type="hidden" name="address_font" value="vazirmatn"><input type="hidden" name="address_size" value="15">
               <input type="hidden" name="custom_text"><input type="hidden" name="custom_color" value="#344054"><input type="hidden" name="custom_font" value="vazirmatn"><input type="hidden" name="custom_size" value="15">
               <output id="heading-size-value" hidden>20</output><output id="intro-size-value" hidden>17</output><output id="title-size-value" hidden>30</output><output id="body-size-value" hidden>15</output><output id="address-size-value" hidden>15</output><output id="custom-size-value" hidden>15</output>
-            </div>            <label class="legacy-host-field hidden">نام میزبان قدیمی<input name="host" maxlength="120"></label>
-            <label>جهت کارت
-              <select name="orientation" aria-label="جهت کارت">
-                <option value="portrait">عمودی</option>
-                <option value="landscape">افقی</option>
-              </select>
-            </label>
-<details class="advanced-design advanced-design-details">
-              <summary>تنظیمات پیشرفته طراحی</summary>
+            </div>
+            <label class="legacy-host-field hidden">نام میزبان قدیمی<input name="host" maxlength="120"></label>
+            <section class="advanced-design design-settings-panel" aria-labelledby="design-settings-title">
+              <div class="design-settings-heading">
+                <strong id="design-settings-title">تنظیمات طراحی</strong>
+                <small>تمام گزینه‌های ظاهری و چیدمان کارت در یک بخش</small>
+              </div>
               <div class="form-grid">
+                <label>جهت کارت
+                  <select name="orientation" aria-label="جهت کارت">
+                    <option value="portrait">عمودی</option>
+                    <option value="landscape">افقی</option>
+                  </select>
+                </label>
                 <input type="hidden" name="font_family" value="vazirmatn">
                 <input type="hidden" name="text_align" value="center">
                 <input type="hidden" name="accent_color" value="#a27a3c">
@@ -193,7 +197,7 @@
                   </select>
                 </label>
               </div>
-            </details>
+            </section>
             <div class="editor-actions"><button class="btn secondary" id="undo-design" type="button" disabled>↶ بازگشت</button><button class="btn secondary" id="redo-design" type="button" disabled>↷ انجام دوباره</button><button class="btn primary" type="submit">ذخیره طراحی کارت</button><button id="restore-saved-design" class="btn secondary" type="button">بازگردانی به تنظیمات پیش‌فرض</button><small id="design-save-status" role="status" aria-live="polite">همه تغییرات ذخیره شده‌اند</small></div>
             <div class="position-tools"><button id="toggle-position-mode" class="btn secondary" type="button" aria-pressed="false">فعال‌کردن جابه‌جایی عناصر</button><button id="reset-element-positions" class="btn secondary" type="button">بازنشانی جای عناصر</button><small id="position-mode-help">برای تعیین جای دقیق عنوان و جزئیات، حالت جابه‌جایی را فعال کنید.</small></div>
           </form>
