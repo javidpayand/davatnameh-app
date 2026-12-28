@@ -1,10 +1,10 @@
-const CACHE = "davatnameh-shell-v34";
+const CACHE = "davatnameh-shell-v35";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=20261228-40",
-  "./app.js?v=20261228-45",
-  "./offline-store.js?v=20261228-44",
+  "./app.js?v=20261228-46",
+  "./offline-store.js?v=20261228-46",
   "./manifest.webmanifest",
   "./icon.svg"
 ];
