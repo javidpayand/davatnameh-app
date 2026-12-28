@@ -1,13 +1,89 @@
-const CACHE = "davatnameh-shell-v30";
-const ASSETS = ["./","./index.html","./styles.css?v=20261228-40","./app.js?v=20261228-41","./manifest.webmanifest","./icon.svg","./assets/invitation-backgrounds/wedding.svg","./assets/invitation-backgrounds/engagement.svg","./assets/invitation-backgrounds/birthday.svg","./assets/invitation-backgrounds/opening.svg","./assets/invitation-backgrounds/graduation.svg","./assets/invitation-backgrounds/formal.svg","./assets/invitation-backgrounds/general.svg","./assets/invitation-backgrounds/memorial.svg","./assets/invitation-backgrounds/nowruz.svg","./assets/invitation-backgrounds/yalda.svg","./assets/invitation-backgrounds/chaharshanbe.svg","./assets/invitation-backgrounds/sizdahbedar.svg","./assets/invitation-backgrounds/mehrgan.svg","./assets/invitation-backgrounds/sepandarmazgan.svg","./assets/invitation-backgrounds/sdeh.svg","./assets/invitation-backgrounds/tirgan.svg"];
-self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener("activate", event => event.waitUntil(
-  caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())
-));
+const CACHE = "davatnameh-shell-v31";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css?v=20261228-40",
+  "./app.js?v=20261228-42",
+  "./manifest.webmanifest",
+  "./icon.svg"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys
+          .filter(key => key.startsWith("davatnameh-shell-") && key !== CACHE)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+async function cacheSuccessfulResponse(cache, request, response) {
+  if (!response || !response.ok || response.type === "opaque") return;
+  const cacheControl = response.headers.get("cache-control") || "";
+  if (/no-store/i.test(cacheControl)) return;
+  try {
+    await cache.put(request, response.clone());
+  } catch {
+    // A cache write failure must never block the network response.
+  }
+}
+
 self.addEventListener("fetch", event => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
-  event.respondWith(fetch(event.request).then(response => {
-    const copy=response.clone(); caches.open(CACHE).then(c=>c.put(event.request,copy)); return response;
-  }).catch(()=>caches.match(event.request).then(r=>r || caches.match("./index.html"))));
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  const isNavigation = request.mode === "navigate";
+  const isStaticAsset = /\.(?:css|js|mjs|svg|png|jpe?g|webp|ico|webmanifest|woff2?)$/i.test(url.pathname);
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+
+    if (isStaticAsset) {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+
+      try {
+        const response = await fetch(request);
+        event.waitUntil(cacheSuccessfulResponse(cache, request, response));
+        return response;
+      } catch {
+        return new Response("این فایل در حالت آفلاین در دسترس نیست.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    }
+
+    try {
+      const response = await fetch(request);
+      event.waitUntil(cacheSuccessfulResponse(cache, request, response));
+      return response;
+    } catch {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+
+      if (isNavigation) {
+        const appShell = await cache.match("./") || await cache.match("./index.html");
+        if (appShell) return appShell;
+      }
+
+      return new Response("اتصال برقرار نیست و این محتوا در حافظه آفلاین موجود نیست.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
+    }
+  })());
 });
