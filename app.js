@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+let createClient = null;
 
 const SUPABASE_URL = "https://dhnnaycfkkpixenklscj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_oBzgo4u_QIWJB0KPgCMUZQ_xQ4Bt-U1";
@@ -1243,6 +1243,17 @@ async function persistDesign({silent=false}={}){
 }
 $("design-form").addEventListener("submit",async e=>{e.preventDefault();await persistDesign({silent:false});});
 async function start() {
+  // Load the online data client only when the network is available.
+  // A failed CDN import must not prevent the cached application shell from opening.
+  try {
+    const supabaseModule = await import("https://esm.sh/@supabase/supabase-js@2");
+    createClient = supabaseModule.createClient;
+  } catch (error) {
+    ui.connection.textContent = navigator.onLine ? "اتصال به سرویس آنلاین برقرار نشد" : "آفلاین";
+    showHome();
+    message("برنامه در حالت آفلاین باز شده است؛ ورود، دریافت و ذخیره اطلاعات تا برقراری اینترنت در دسترس نیست.", false);
+    return;
+  }
   supabase=getClient();
   if (!supabase) { ui.connection.textContent="کلید عمومی تنظیم نشده"; showMode("login"); message("کلید عمومی پروژه Supabase در دسترس نیست.",true); return; }
   ui.connection.textContent="اتصال به سامانه آماده است";
