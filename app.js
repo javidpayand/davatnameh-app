@@ -1386,7 +1386,7 @@ $("new-invitation-form").addEventListener("submit",async e=>{
   if(!title) return;
   submit.disabled=true; submit.textContent="در حال ایجاد…";
   try {
-    const {data:invitation,error}=await supabase.from("invitations").insert({owner_id:currentUser.id,title,status:"draft",template_id:null}).select("id").single();
+    const {data:invitation,error}=await supabase.from("invitations").insert({owner_id:currentUser.id,title,status:"draft",template_id:null}).select("id,title,status,created_at").single();
     if(error) throw error;
     const initialDesign=withInvitationCopyDefaults({category:"عمومی",version:1});
     const {error:designError}=await supabase.from("invitation_designs").insert({invitation_id:invitation.id,design_json:initialDesign});
@@ -1394,9 +1394,10 @@ $("new-invitation-form").addEventListener("submit",async e=>{
       await supabase.from("invitations").delete().eq("id",invitation.id).eq("owner_id",currentUser.id);
       throw designError;
     }
-    activeCardInvitation={id:invitation.id,title,status:"draft"};publicSlug=null;
-    form.reset(); message("پیش‌نویس دعوت‌نامه با موفقیت ساخته شد.",false,$("workspace-notice"));
-    await loadWorkspace();
+    activeCardInvitation={id:invitation.id,title:invitation.title||title,status:invitation.status||"draft",created_at:invitation.created_at};publicSlug=null;
+    form.reset(); message("پیش‌نویس ساخته شد؛ صفحه طراحی در حال باز شدن است.",false,$("workspace-notice"));
+    try { await loadWorkspace(); } catch(refreshError) { console.warn("Workspace refresh after draft creation failed:",refreshError); }
+    await openDesignEditor(activeCardInvitation);
   } catch(error) { message("ایجاد دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice")); }
   finally {submit.disabled=false; submit.textContent="ایجاد پیش‌نویس";}
 });
