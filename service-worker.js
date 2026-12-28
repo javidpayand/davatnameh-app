@@ -57,7 +57,7 @@ self.addEventListener("fetch", event => {
 
       try {
         const response = await fetch(request);
-        event.waitUntil(cacheSuccessfulResponse(cache, request, response));
+        await cacheSuccessfulResponse(cache, request, response);
         return response;
       } catch {
         return new Response("این فایل در حالت آفلاین در دسترس نیست.", {
@@ -69,7 +69,7 @@ self.addEventListener("fetch", event => {
 
     try {
       const response = await fetch(request);
-      event.waitUntil(cacheSuccessfulResponse(cache, request, response));
+      await cacheSuccessfulResponse(cache, request, response);
       return response;
     } catch {
       const cached = await cache.match(request);
