@@ -1,4 +1,4 @@
-import { getSnapshot, putSnapshot } from "./offline-store.js?v=20261228-44";
+import { getSnapshot, putSnapshot, enqueueOperation, listOperations, updateOperation, removeOperation } from "./offline-store.js?v=20261228-46";
 
 let createClient = null;
 let offlineMode = false;
@@ -585,6 +585,25 @@ async function openOwnerCardPreview(invitation,slug=""){
     if(loadSequence===cardPreviewLoadSequence)message("",false,$("card-view-notice"));
   }catch(error){if(loadSequence===cardPreviewLoadSequence)message("بارگذاری کارت ناموفق بود: "+error.message,true,$("card-view-notice"));}
 }
+async function syncPublicRsvpQueue(slug){
+ if(!slug||!navigator.onLine)return {sent:0,pending:0,failed:0};
+ const namespace="public:"+slug;
+ let operations=[];
+ try{operations=await listOperations(namespace);}catch(error){return {sent:0,pending:0,failed:0,error};}
+ let sent=0,pending=0,failed=0;
+ for(const op of operations.filter(item=>item.type==="public-rsvp"&&item.payload?.slug===slug)){
+  try{
+   await updateOperation(op.id,{status:"syncing",last_error:null});
+   const response=await fetch(`${SUPABASE_URL}/functions/v1/submit-invitation-rsvp`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...op.payload,request_id:op.idempotency_key})});
+   let data={};try{data=await response.json();}catch{}
+   if(!response.ok){const errorText=data.error||"ارسال پاسخ به سرور ناموفق بود.";if(response.status>=400&&response.status<500){await updateOperation(op.id,{status:"failed",last_error:errorText});failed++;}else{await updateOperation(op.id,{status:"pending",last_error:errorText});pending++;}continue;}
+   await removeOperation(op.id);sent++;
+   const storageKey="davatnameh-rsvp-request:"+slug;let saved=null;try{saved=JSON.parse(localStorage.getItem(storageKey)||"null");}catch{}
+   if(saved?.requestId===op.idempotency_key){try{localStorage.removeItem(storageKey);}catch{}}
+  }catch(error){await updateOperation(op.id,{status:"pending",last_error:error.message}).catch(()=>{});pending++;}
+ }
+ return {sent,pending,failed};
+}
 async function openPublicInvitation(slug,asOwner=false,invitation=null){
   publicSlug=slug;ownerCardView=asOwner;
   if(asOwner){activeCardInvitation=invitation||activeCardInvitation;const publishButton=$("publish-card-view"),shareButton=$("share-card-view");if(activeCardInvitation){publishButton.disabled=false;publishButton.textContent=activeCardInvitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";shareButton.disabled=activeCardInvitation.status!=="published";}else{publishButton.disabled=true;shareButton.disabled=true;}}
@@ -609,6 +628,7 @@ async function openPublicInvitation(slug,asOwner=false,invitation=null){
     renderCardSurface(publicCard,details,data.invitation?.title,design);
     message(navigator.onLine?"": "این دعوت‌نامه از حافظه محلی نمایش داده می‌شود.",false,$(asOwner?"card-view-notice":"public-notice"));
     if(!asOwner)$("rsvp-form").classList.remove("hidden");
+    if(!asOwner&&navigator.onLine){const syncResult=await syncPublicRsvpQueue(slug);if(syncResult.sent)message(syncResult.sent+" پاسخ ذخیره‌شده با موفقیت همگام شد.",false,$("public-notice"));else if(syncResult.pending||syncResult.failed)message("پاسخ‌های ذخیره‌شده: "+syncResult.pending+" در انتظار ارسال، "+syncResult.failed+" نیازمند بررسی.",true,$("public-notice"));}
   }catch(error){message(error.message,true,$(asOwner?"card-view-notice":"public-notice"));$(asOwner?"card-view-title":"public-title").textContent="دعوت‌نامه در دسترس نیست";}
 }
 
@@ -1381,23 +1401,29 @@ $("new-invitation-form").addEventListener("submit",async e=>{
   finally {submit.disabled=false; submit.textContent="ایجاد پیش‌نویس";}
 });
 $("logout").addEventListener("click",async()=>{const {error}=await supabase.auth.signOut(); if(error) message(error.message,true);});
-window.addEventListener("online",()=>{ui.connection.textContent="اتصال برقرار شد؛ در حال بازیابی نشست…";if(!supabase)start().catch(e=>message("بازیابی اتصال ناموفق بود: "+e.message,true));});
+window.addEventListener("online",async()=>{ui.connection.textContent="اتصال برقرار شد؛ در حال بازیابی اطلاعات…";if(publicSlug){const result=await syncPublicRsvpQueue(publicSlug);if(result.sent)message(result.sent+" پاسخ آفلاین همگام شد.",false,$("public-notice"));else if(result.pending||result.failed)message("وضعیت همگام‌سازی: "+result.pending+" در انتظار، "+result.failed+" ناموفق.",true,$("public-notice"));}if(!supabase)start().catch(e=>message("بازیابی اتصال ناموفق بود: "+e.message,true));});
 window.addEventListener("offline",()=>ui.connection.textContent="آفلاین — امکانات حساب نیازمند اینترنت است");
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 $("rsvp-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!publicSlug)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form);
-  const payload={slug:publicSlug,name:f.get("name"),phone:normalizePhone(f.get("phone")),response:f.get("response"),guests_count:Number(f.get("guests_count")),note:f.get("note")};
+  const payload={slug:publicSlug,name:String(f.get("name")||"").trim(),phone:normalizePhone(f.get("phone")),response:f.get("response"),guests_count:Number(f.get("guests_count")),note:String(f.get("note")||"").trim()};
   const fingerprint=JSON.stringify(payload),storageKey="davatnameh-rsvp-request:"+publicSlug;
   let saved=null;try{saved=JSON.parse(localStorage.getItem(storageKey)||"null");}catch{}
   const requestId=saved?.fingerprint===fingerprint&&saved?.requestId?saved.requestId:crypto.randomUUID();
   try{localStorage.setItem(storageKey,JSON.stringify({fingerprint,requestId}));}catch{}
-  button.disabled=true;button.textContent="در حال ثبت…";
+  button.disabled=true;button.textContent="در حال ذخیره…";
   try{
-    const response=await fetch(`${SUPABASE_URL}/functions/v1/submit-invitation-rsvp`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,request_id:requestId})});
-    const data=await response.json();if(!response.ok)throw new Error(data.error||"ثبت پاسخ ناموفق بود.");
-    try{localStorage.removeItem(storageKey);}catch{}
-    message(data.message||"پاسخ شما ثبت شد.",false,$("public-notice"));form.reset();
-  }catch(error){message(error.message+" اگر پاسخ به سرور رسیده ولی تأیید دریافت نشده باشد، تلاش دوباره با همین شناسه از ثبت تکراری جلوگیری می‌کند.",true,$("public-notice"));}
+    await enqueueOperation("public:"+publicSlug,"public-rsvp",payload,requestId);
+    if(!navigator.onLine){
+      message("پاسخ شما روی همین دستگاه ذخیره شد و پس از اتصال اینترنت ارسال می‌شود. تا آن زمان پاسخ نهایی ثبت‌شده محسوب نمی‌شود.",false,$("public-notice"));
+      form.reset();
+    }else{
+      const result=await syncPublicRsvpQueue(publicSlug);
+      if(result.sent){message("پاسخ شما با موفقیت به سرور ارسال شد.",false,$("public-notice"));form.reset();}
+      else if(result.failed){message("پاسخ در صف باقی مانده اما سرور آن را نپذیرفت. "+(result.error?.message||"اطلاعات را بررسی کنید."),true,$("public-notice"));}
+      else{message("پاسخ شما به‌صورت محلی ذخیره شد و در انتظار همگام‌سازی است.",false,$("public-notice"));form.reset();}
+    }
+  }catch(error){message("ذخیره پاسخ در حافظه این دستگاه ناموفق بود؛ اطلاعات فرم پاک نشد. "+error.message,true,$("public-notice"));}
   finally{button.disabled=false;button.textContent="ثبت پاسخ";}
 });
 const initialSlug=new URLSearchParams(location.search).get("invite");if(initialSlug)openPublicInvitation(initialSlug);else start();
