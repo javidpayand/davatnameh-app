@@ -60,6 +60,7 @@ function showDashboard() {
   }
   document.body.classList.remove("guest-mode");
   ui.welcome.classList.add("hidden"); ui.auth.classList.add("hidden"); workspacePage().classList.add("hidden"); $("card-view-page").classList.add("hidden"); $("public-invitation").classList.add("hidden"); $("rsvp-page").classList.add("hidden"); ui.dashboard.classList.remove("hidden"); $("app-tabs").classList.remove("hidden"); setActiveTab("management");
+  $("start-design").classList.toggle("hidden",!hasPermission("workspace"));
 }
 
 function getClient() {
@@ -113,6 +114,7 @@ $("app-tabs").addEventListener("click",async e=>{
  }
 });
 document.querySelectorAll("[data-open-workspace]").forEach(b=>b.addEventListener("click",showWorkspace));
+$("start-design").addEventListener("click",()=>{showWorkspace();requestAnimationFrame(()=>{const field=$("new-invitation-form")?.elements?.title;if(field){field.focus({preventScroll:true});field.scrollIntoView({behavior:"smooth",block:"center"});}});});
 $("publish-card-view").addEventListener("click",async event=>{
   // Capture currentTarget before the first await; Event.currentTarget becomes null afterwards.
   const button=event.currentTarget;
