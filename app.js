@@ -592,9 +592,14 @@ async function openPublicInvitation(slug,asOwner=false,invitation=null){
   try{
     let data=null;
     if(navigator.onLine){
-      const response=await fetch(`${SUPABASE_URL}/functions/v1/public-invitation?slug=${encodeURIComponent(slug)}`);
-      data=await response.json();if(!response.ok)throw new Error(data.error||"دعوت‌نامه پیدا نشد.");
-      await putSnapshot("public","invite:"+slug,{...data,cached_at:new Date().toISOString()}).catch(()=>{});
+      try{
+        const response=await fetch(`${SUPABASE_URL}/functions/v1/public-invitation?slug=${encodeURIComponent(slug)}`);
+        data=await response.json();if(!response.ok)throw new Error(data.error||"دعوت‌نامه پیدا نشد.");
+        await putSnapshot("public","invite:"+slug,{...data,cached_at:new Date().toISOString()}).catch(()=>{});
+      }catch(networkError){
+        data=await getSnapshot("public","invite:"+slug);
+        if(!data)throw networkError;
+      }
     }else{
       data=await getSnapshot("public","invite:"+slug);
       if(!data)throw new Error("نسخه آفلاین این دعوت‌نامه در این دستگاه ذخیره نشده است.");
@@ -1297,7 +1302,7 @@ async function start() {
     const cached=await getSnapshot(user.id,"profile").catch(()=>null);
     if(!cached){showHome();message("اطلاعات این حساب هنوز روی دستگاه ذخیره نشده است؛ یک‌بار با اینترنت وارد شوید.",false);return;}
     offlineMode=true;supabase=null;currentUser=user;currentRole="user";
-    currentPermissions={workspace:cached.permissions?.workspace===true,card:cached.permissions?.card===true,rsvp:cached.permissions?.rsvp===true};
+    currentPermissions={workspace:cached.role==="super_admin"||cached.permissions?.workspace===true,card:cached.role==="super_admin"||cached.permissions?.card===true,rsvp:cached.role==="super_admin"||cached.permissions?.rsvp===true};
     $("user-email").textContent=cached.email||user.email||"—";$("user-name").textContent=cached.name||"کاربر";$("user-role").textContent="حساب آفلاین";
     $("admin-users-section").classList.add("hidden");
     if(hasPermission("workspace"))showWorkspace();else if(hasPermission("card"))showCardView();else showHome();
@@ -1311,6 +1316,7 @@ async function start() {
     await restoreOfflineAccount();
     return;
   }
+  if(!navigator.onLine){await restoreOfflineAccount();return;}
   offlineMode=false;
   supabase=getClient();
   if (!supabase) { ui.connection.textContent="کلید عمومی تنظیم نشده"; showMode("login"); message("کلید عمومی پروژه Supabase در دسترس نیست.",true); return; }
