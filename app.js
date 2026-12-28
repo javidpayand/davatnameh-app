@@ -1386,10 +1386,18 @@ window.addEventListener("offline",()=>ui.connection.textContent="آفلاین �
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 $("rsvp-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!publicSlug)return;const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form);
+  const payload={slug:publicSlug,name:f.get("name"),phone:normalizePhone(f.get("phone")),response:f.get("response"),guests_count:Number(f.get("guests_count")),note:f.get("note")};
+  const fingerprint=JSON.stringify(payload),storageKey="davatnameh-rsvp-request:"+publicSlug;
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(storageKey)||"null");}catch{}
+  const requestId=saved?.fingerprint===fingerprint&&saved?.requestId?saved.requestId:crypto.randomUUID();
+  try{localStorage.setItem(storageKey,JSON.stringify({fingerprint,requestId}));}catch{}
   button.disabled=true;button.textContent="در حال ثبت…";
   try{
-    const response=await fetch(`${SUPABASE_URL}/functions/v1/submit-invitation-rsvp`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:publicSlug,name:f.get("name"),phone:normalizePhone(f.get("phone")),response:f.get("response"),guests_count:Number(f.get("guests_count")),note:f.get("note")})});
-    const data=await response.json();if(!response.ok)throw new Error(data.error||"ثبت پاسخ ناموفق بود.");message(data.message||"پاسخ شما ثبت شد.",false,$("public-notice"));form.reset();
-  }catch(error){message(error.message,true,$("public-notice"));}finally{button.disabled=false;button.textContent="ثبت پاسخ";}
+    const response=await fetch(`${SUPABASE_URL}/functions/v1/submit-invitation-rsvp`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,request_id:requestId})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"ثبت پاسخ ناموفق بود.");
+    try{localStorage.removeItem(storageKey);}catch{}
+    message(data.message||"پاسخ شما ثبت شد.",false,$("public-notice"));form.reset();
+  }catch(error){message(error.message+" اگر پاسخ به سرور رسیده ولی تأیید دریافت نشده باشد، تلاش دوباره با همین شناسه از ثبت تکراری جلوگیری می‌کند.",true,$("public-notice"));}
+  finally{button.disabled=false;button.textContent="ثبت پاسخ";}
 });
 const initialSlug=new URLSearchParams(location.search).get("invite");if(initialSlug)openPublicInvitation(initialSlug);else start();
