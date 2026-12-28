@@ -1,4 +1,7 @@
+import { getSnapshot, putSnapshot } from "./offline-store.js?v=20261228-44";
+
 let createClient = null;
+let offlineMode = false;
 
 const SUPABASE_URL = "https://dhnnaycfkkpixenklscj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_oBzgo4u_QIWJB0KPgCMUZQ_xQ4Bt-U1";
@@ -89,6 +92,8 @@ async function loadProfile(user) {
   currentPermissions = Object.fromEntries((permissionRows||[]).map(p=>[p.permission_code,p.is_allowed]));
   $("user-role").textContent = currentRole === "super_admin" ? "سوپر مدیر" : currentRole === "admin" ? "مدیر برنامه" : "کاربر عادی";
   $("admin-users-section").classList.toggle("hidden", currentRole !== "super_admin");
+  await putSnapshot(user.id,"profile",{email:user.email||"",name:$("user-name").textContent,role:currentRole,permissions:currentPermissions}).catch(()=>{});
+  offlineMode=false;
   showDashboard();
   await loadWorkspace();
   if(currentRole === "super_admin") await loadAdminUsers().catch(e=>adminUsersMessage(e.message,true));
@@ -365,21 +370,51 @@ async function deleteInvitationPermanently(invitation,button=null){
   await loadWorkspace();message("دعوت‌نامه «"+title+"» و اطلاعات وابسته آن حذف شد."+storageWarning,!!storageWarning,$("workspace-notice"));
  }finally{if(button){button.disabled=false;button.textContent="حذف دائم";}}
 }
+function renderWorkspaceSnapshot(snapshot){
+ const rows=snapshot?.rows||[],links=snapshot?.links||[],designRows=snapshot?.designRows||[];
+ cachedRecipients=snapshot?.recipients||[];cachedRsvpGuests=snapshot?.guests||[];
+ const list=$("invitation-list"),designByInvitation=new Map(designRows.map(d=>[d.invitation_id,d.design_json||{}]));
+ const latest=new Map();links.forEach(l=>{if(l.is_active&&!latest.has(l.invitation_id))latest.set(l.invitation_id,l);});
+ list.replaceChildren();
+ if(!rows.length){const x=document.createElement("p");x.className="empty-state";x.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید.";list.append(x);$("rsvp-overview")?.classList.add("hidden");return;}
+ rows.forEach(row=>{
+  const card=document.createElement("article");card.className="invitation-item dashboard-invitation-item";
+  const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");
+  title.textContent=row.title;meta.textContent=(row.status==="draft"?"پیش‌نویس":row.status==="published"?"منتشرشده":"بایگانی‌شده")+" · ایجاد: "+new Date(row.created_at).toLocaleDateString("fa-IR");info.append(title,meta);card.append(info);
+  const link=latest.get(row.id),design=designByInvitation.get(row.id)||{},guests=cachedRecipients.filter(r=>r.invitation_id===row.id),replied=guests.filter(r=>!!getRecipientResponse(r,cachedRsvpGuests).rsvp).length,details=document.createElement("small");
+  details.className="invitation-rsvp-mini";const eventInfo=[design.date,design.time,design.location].filter(Boolean).join(" · ");details.textContent=eventInfo?"اطلاعات مراسم: "+eventInfo:"اطلاعات تاریخ و مکان هنوز تکمیل نشده است";card.append(details);
+  const mini=document.createElement("small");mini.className="invitation-rsvp-mini";mini.textContent=guests.length?"مدعو: "+guests.length+" · پاسخ‌داده: "+replied+" · بی‌پاسخ: "+(guests.length-replied):"هنوز فهرست مدعوین ثبت نشده است";card.append(mini);
+  const actions=document.createElement("div");actions.className="invitation-actions";
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="ویرایش طراحی";edit.addEventListener("click",()=>{if(offlineMode){message("ویرایش آفلاین در مرحله بعدی فعال می‌شود؛ فعلاً اطلاعات ذخیره‌شده فقط قابل مشاهده است.",true,$("workspace-notice"));return;}activeCardInvitation=row;publicSlug=link?.slug||null;showWorkspace();openDesignEditor(row);});actions.append(edit);
+  const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده کارت";view.disabled=offlineMode;view.title=offlineMode?"نمایش آفلاین کارت در مرحله بعدی فعال می‌شود":"";view.addEventListener("click",()=>openOwnerCardPreview(row,link?.slug||""));actions.append(view);
+  const manage=document.createElement("button");manage.type="button";manage.className="btn secondary";manage.textContent="مدیریت مدعوین و پاسخ‌ها";manage.disabled=offlineMode;manage.addEventListener("click",()=>openRsvpManager(row).catch(e=>message("بارگذاری گزارش پاسخ‌ها ناموفق بود: "+e.message,true,$("rsvp-recipient-notice"))));actions.append(manage);
+  const remove=document.createElement("button");remove.type="button";remove.className="btn subtle-danger";remove.textContent="حذف دائم";remove.disabled=offlineMode;remove.addEventListener("click",event=>deleteInvitationPermanently(row,event.currentTarget).catch(error=>message("حذف دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"))));actions.append(remove);
+  if(link){const share=document.createElement("button");share.type="button";share.className="btn secondary";share.textContent="ارسال لینک";share.disabled=offlineMode;share.addEventListener("click",()=>shareInvitation(row.title,link.slug,share));actions.append(share);}
+  card.append(actions);list.append(card);
+ });
+}
 async function loadWorkspace(){
- if(!currentUser||!supabase)return;const list=$("invitation-list");list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت اطلاعات…";list.append(loading);
+ if(!currentUser)return;
+ const list=$("invitation-list");
+ if(!supabase||offlineMode){
+  const cached=await getSnapshot(currentUser.id,"workspace").catch(()=>null);
+  if(cached){renderWorkspaceSnapshot(cached);message("نسخه محلی اطلاعات نمایش داده می‌شود؛ آخرین همگام‌سازی: "+(cached.saved_at?new Date(cached.saved_at).toLocaleString("fa-IR"):"نامشخص"),false,$("workspace-notice"));}
+  else{list.replaceChildren();const x=document.createElement("p");x.className="empty-state";x.textContent="برای این حساب هنوز نسخه آفلاین ذخیره نشده است. یک‌بار با اینترنت وارد برنامه شوید.";list.append(x);}
+  return;
+ }
+ list.replaceChildren();const loading=document.createElement("p");loading.className="empty-state";loading.textContent="در حال دریافت اطلاعات…";list.append(loading);
  const {data:rows,error:re}=await supabase.from("invitations").select("id,title,status,created_at").eq("owner_id",currentUser.id).is("organization_id",null).order("created_at",{ascending:false});
- if(re){message("دریافت دعوت‌نامه‌ها ناموفق بود: "+re.message,true,$("workspace-notice"));list.replaceChildren();return;}
- if(!rows?.length){const x=document.createElement("p");x.className="empty-state";x.textContent="هنوز دعوت‌نامه‌ای نساخته‌اید. اولین پیش‌نویس خود را ایجاد کنید.";list.replaceChildren(x);$("rsvp-overview")?.classList.add("hidden");return;}
- const ids=rows.map(r=>r.id),[{data:links,error:le},{data:designRows,error:de},data]=await Promise.all([supabase.from("invitation_links").select("id,invitation_id,slug,is_active").in("invitation_id",ids).order("created_at",{ascending:false}),supabase.from("invitation_designs").select("invitation_id,design_json").in("invitation_id",ids),loadRSVPRecords(ids)]);if(le)throw le;if(de)throw de;const designByInvitation=new Map((designRows||[]).map(d=>[d.invitation_id,d.design_json||{}]));
- cachedRecipients=data.recipients;cachedRsvpGuests=data.guests;
- const latest=new Map();(links||[]).forEach(l=>{if(l.is_active&&!latest.has(l.invitation_id))latest.set(l.invitation_id,l);});list.replaceChildren();
- rows.forEach(row=>{const card=document.createElement("article");card.className="invitation-item dashboard-invitation-item";const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small");title.textContent=row.title;meta.textContent=(row.status==="draft"?"پیش‌نویس":row.status==="published"?"منتشرشده":"بایگانی‌شده")+" · ایجاد: "+new Date(row.created_at).toLocaleDateString("fa-IR");info.append(title,meta);card.append(info);const link=latest.get(row.id),design=designByInvitation.get(row.id)||{},guests=cachedRecipients.filter(r=>r.invitation_id===row.id),replied=guests.filter(r=>!!getRecipientResponse(r,cachedRsvpGuests).rsvp).length,details=document.createElement("small");details.className="invitation-rsvp-mini";const eventInfo=[design.date,design.time,design.location].filter(Boolean).join(" · ");details.textContent=eventInfo?"اطلاعات مراسم: "+eventInfo:"اطلاعات تاریخ و مکان هنوز تکمیل نشده است";card.append(details);const mini=document.createElement("small");mini.className="invitation-rsvp-mini";mini.textContent=guests.length?"مدعو: "+guests.length+" · پاسخ‌داده: "+replied+" · بی‌پاسخ: "+(guests.length-replied):"هنوز فهرست مدعوین ثبت نشده است";card.append(mini);const actions=document.createElement("div");actions.className="invitation-actions";
- const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="ویرایش طراحی";edit.addEventListener("click",()=>{activeCardInvitation=row;publicSlug=link?.slug||null;showWorkspace();openDesignEditor(row);});actions.append(edit);
- const view=document.createElement("button");view.type="button";view.className="btn secondary";view.textContent="مشاهده کارت";view.addEventListener("click",()=>openOwnerCardPreview(row,link?.slug||""));actions.append(view);
- const manage=document.createElement("button");manage.type="button";manage.className="btn secondary";manage.textContent="مدیریت مدعوین و پاسخ‌ها";manage.addEventListener("click",()=>openRsvpManager(row).catch(e=>message("بارگذاری گزارش پاسخ‌ها ناموفق بود: "+e.message,true,$("rsvp-recipient-notice"))));actions.append(manage);
- const remove=document.createElement("button");remove.type="button";remove.className="btn subtle-danger";remove.textContent="حذف دائم";remove.addEventListener("click",event=>deleteInvitationPermanently(row,event.currentTarget).catch(error=>message("حذف دعوت‌نامه ناموفق بود: "+error.message,true,$("workspace-notice"))));actions.append(remove);
- if(link){const share=document.createElement("button");share.type="button";share.className="btn secondary";share.textContent="ارسال لینک";share.addEventListener("click",()=>shareInvitation(row.title,link.slug,share));actions.append(share);}
- card.append(actions);list.append(card);});
+ if(re){const cached=await getSnapshot(currentUser.id,"workspace").catch(()=>null);if(cached){renderWorkspaceSnapshot(cached);message("اتصال به سرور برقرار نشد؛ نسخه محلی نمایش داده می‌شود.",false,$("workspace-notice"));return;}message("دریافت دعوت‌نامه‌ها ناموفق بود: "+re.message,true,$("workspace-notice"));list.replaceChildren();return;}
+ const ids=(rows||[]).map(r=>r.id);
+ const [{data:links,error:le},{data:designRows,error:de},data]=ids.length?await Promise.all([
+  supabase.from("invitation_links").select("id,invitation_id,slug,is_active").in("invitation_id",ids).order("created_at",{ascending:false}),
+  supabase.from("invitation_designs").select("invitation_id,design_json").in("invitation_id",ids),
+  loadRSVPRecords(ids)
+ ]):[{data:[],error:null},{data:[],error:null},{recipients:[],guests:[]}];
+ if(le)throw le;if(de)throw de;
+ const snapshot={rows:rows||[],links:links||[],designRows:designRows||[],recipients:data.recipients||[],guests:data.guests||[],saved_at:new Date().toISOString()};
+ await putSnapshot(currentUser.id,"workspace",snapshot).catch(()=>{});
+ renderWorkspaceSnapshot(snapshot);
 }
 async function openRsvpManager(invitation){if(!hasPermission("rsvp")||!hasPermission("dashboard")){message("دسترسی به مدیریت مدعوین برای این حساب فعال نیست.",true,$("notice"));return;}activeRsvpInvitation=invitation;showDashboard();$("rsvp-page").classList.remove("hidden");$("rsvp-manager-title").textContent="مدعوین و پاسخ‌ها: "+invitation.title;$("rsvp-manager-subtitle").textContent="گزارش اختصاصی دعوت‌نامه «"+invitation.title+"»";$("rsvp-manager").classList.remove("hidden");$("rsvp-recipient-notice").classList.add("hidden");await refreshRsvpManager();$("rsvp-page").scrollIntoView({behavior:"smooth",block:"start"});}
 async function refreshRsvpManager(){if(!activeRsvpInvitation||!supabase)return;const id=activeRsvpInvitation.id,[a,b]=await Promise.all([supabase.from("invitation_recipients").select("id,invitation_id,name,phone,created_at").eq("invitation_id",id).order("created_at"),supabase.from("invitation_guests").select("id,invitation_id,recipient_id,name,phone,created_at,invitation_rsvps!invitation_rsvps_guest_id_fkey(response,guests_count,note,created_at)").eq("invitation_id",id).order("created_at",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;const rs=a.data||[],gs=b.data||[];cachedRecipients=cachedRecipients.filter(r=>r.invitation_id!==id).concat(rs);cachedRsvpGuests=cachedRsvpGuests.filter(g=>g.invitation_id!==id).concat(gs);const c={accepted:0,declined:0,maybe:0,pending:0};rs.forEach(r=>{const x=getRecipientResponse(r,gs).rsvp;if(!x)c.pending++;else c[x.response]++;});$("rsvp-manager-stats").replaceChildren(createStatCard("کل مدعوین",rs.length,"neutral"),createStatCard("پذیرفته‌اند",c.accepted,"accepted"),createStatCard("بدون پاسخ",c.pending,"pending"),createStatCard("رد کرده‌اند",c.declined,"declined"),createStatCard("نامطمئن",c.maybe,"maybe"));const list=$("rsvp-recipient-list");list.replaceChildren();if(!rs.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="هنوز مدعوی ثبت نشده است. نام و شماره همراه را اضافه کنید تا پاسخ‌ها قابل پیگیری باشند.";list.append(empty);return;}
@@ -551,14 +586,24 @@ async function openOwnerCardPreview(invitation,slug=""){
   }catch(error){if(loadSequence===cardPreviewLoadSequence)message("بارگذاری کارت ناموفق بود: "+error.message,true,$("card-view-notice"));}
 }
 async function openPublicInvitation(slug,asOwner=false,invitation=null){
-  publicSlug=slug;ownerCardView=asOwner;if(asOwner){activeCardInvitation=invitation||activeCardInvitation;const publishButton=$("publish-card-view"),shareButton=$("share-card-view");if(activeCardInvitation){publishButton.disabled=false;publishButton.textContent=activeCardInvitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";shareButton.disabled=activeCardInvitation.status!=="published";}else{publishButton.disabled=true;shareButton.disabled=true;}}if(asOwner){showCardView();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری کارت…",false,$("card-view-notice"));}else{showPublicPage();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری دعوت‌نامه…",false,$("public-notice"));}
+  publicSlug=slug;ownerCardView=asOwner;
+  if(asOwner){activeCardInvitation=invitation||activeCardInvitation;const publishButton=$("publish-card-view"),shareButton=$("share-card-view");if(activeCardInvitation){publishButton.disabled=false;publishButton.textContent=activeCardInvitation.status==="published"?"کپی لینک دعوت":"انتشار دعوت‌نامه";shareButton.disabled=activeCardInvitation.status!=="published";}else{publishButton.disabled=true;shareButton.disabled=true;}}
+  if(asOwner){showCardView();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری کارت…",false,$("card-view-notice"));}else{showPublicPage();$("rsvp-form").classList.add("hidden");message("در حال بارگذاری دعوت‌نامه…",false,$("public-notice"));}
   try{
-    const response=await fetch(`${SUPABASE_URL}/functions/v1/public-invitation?slug=${encodeURIComponent(slug)}`);
-    const data=await response.json();if(!response.ok)throw new Error(data.error||"دعوت‌نامه پیدا نشد.");
+    let data=null;
+    if(navigator.onLine){
+      const response=await fetch(`${SUPABASE_URL}/functions/v1/public-invitation?slug=${encodeURIComponent(slug)}`);
+      data=await response.json();if(!response.ok)throw new Error(data.error||"دعوت‌نامه پیدا نشد.");
+      await putSnapshot("public","invite:"+slug,{...data,cached_at:new Date().toISOString()}).catch(()=>{});
+    }else{
+      data=await getSnapshot("public","invite:"+slug);
+      if(!data)throw new Error("نسخه آفلاین این دعوت‌نامه در این دستگاه ذخیره نشده است.");
+    }
     const design=data.design&&typeof data.design==="object"?data.design:{};
     const publicCard=$(asOwner?"card-view-card":"public-card"),details=$(asOwner?"card-view-details":"public-details");
     renderCardSurface(publicCard,details,data.invitation?.title,design);
-    message("",false,$(asOwner?"card-view-notice":"public-notice"));if(!asOwner)$("rsvp-form").classList.remove("hidden");
+    message(navigator.onLine?"": "این دعوت‌نامه از حافظه محلی نمایش داده می‌شود.",false,$(asOwner?"card-view-notice":"public-notice"));
+    if(!asOwner)$("rsvp-form").classList.remove("hidden");
   }catch(error){message(error.message,true,$(asOwner?"card-view-notice":"public-notice"));$(asOwner?"card-view-title":"public-title").textContent="دعوت‌نامه در دسترس نیست";}
 }
 
@@ -1243,17 +1288,30 @@ async function persistDesign({silent=false}={}){
 }
 $("design-form").addEventListener("submit",async e=>{e.preventDefault();await persistDesign({silent:false});});
 async function start() {
-  // Load the online data client only when the network is available.
-  // A failed CDN import must not prevent the cached application shell from opening.
+  const restoreOfflineAccount=async()=>{
+    ui.connection.textContent="آفلاین — اطلاعات ذخیره‌شده";
+    let stored=null;
+    try{stored=JSON.parse(localStorage.getItem("sb-dhnnaycfkkpixenklscj-auth-token")||"null");}catch{}
+    const user=stored?.user||stored?.currentSession?.user||null;
+    if(!user?.id){showHome();message("برای استفاده آفلاین، ابتدا باید با اینترنت وارد حساب شوید.",false);return;}
+    const cached=await getSnapshot(user.id,"profile").catch(()=>null);
+    if(!cached){showHome();message("اطلاعات این حساب هنوز روی دستگاه ذخیره نشده است؛ یک‌بار با اینترنت وارد شوید.",false);return;}
+    offlineMode=true;supabase=null;currentUser=user;currentRole="user";
+    currentPermissions={workspace:cached.permissions?.workspace===true,card:cached.permissions?.card===true,rsvp:cached.permissions?.rsvp===true};
+    $("user-email").textContent=cached.email||user.email||"—";$("user-name").textContent=cached.name||"کاربر";$("user-role").textContent="حساب آفلاین";
+    $("admin-users-section").classList.add("hidden");
+    if(hasPermission("workspace"))showWorkspace();else if(hasPermission("card"))showCardView();else showHome();
+    await loadWorkspace();
+    message("حالت آفلاین فعال است. این نسخه فقط داده‌های قبلاً ذخیره‌شده را نمایش می‌دهد؛ عملیات تغییردهنده هنوز فعال نشده‌اند.",false,$("notice"));
+  };
   try {
     const supabaseModule = await import("https://esm.sh/@supabase/supabase-js@2");
     createClient = supabaseModule.createClient;
   } catch (error) {
-    ui.connection.textContent = navigator.onLine ? "اتصال به سرویس آنلاین برقرار نشد" : "آفلاین";
-    showHome();
-    message("برنامه در حالت آفلاین باز شده است؛ ورود، دریافت و ذخیره اطلاعات تا برقراری اینترنت در دسترس نیست.", false);
+    await restoreOfflineAccount();
     return;
   }
+  offlineMode=false;
   supabase=getClient();
   if (!supabase) { ui.connection.textContent="کلید عمومی تنظیم نشده"; showMode("login"); message("کلید عمومی پروژه Supabase در دسترس نیست.",true); return; }
   ui.connection.textContent="اتصال به سامانه آماده است";
@@ -1317,7 +1375,7 @@ $("new-invitation-form").addEventListener("submit",async e=>{
   finally {submit.disabled=false; submit.textContent="ایجاد پیش‌نویس";}
 });
 $("logout").addEventListener("click",async()=>{const {error}=await supabase.auth.signOut(); if(error) message(error.message,true);});
-window.addEventListener("online",()=>ui.connection.textContent="آنلاین");
+window.addEventListener("online",()=>{ui.connection.textContent="اتصال برقرار شد؛ در حال بازیابی نشست…";if(!supabase)start().catch(e=>message("بازیابی اتصال ناموفق بود: "+e.message,true));});
 window.addEventListener("offline",()=>ui.connection.textContent="آفلاین — امکانات حساب نیازمند اینترنت است");
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 $("rsvp-form").addEventListener("submit",async e=>{
